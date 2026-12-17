@@ -93,6 +93,77 @@ export const SECTIONS: Record<string, Section> = {
       registerImage: "", registerTitle: "Welcome to Mini Bunny", registerText: "Create an account for faster checkout.",
     },
   },
+  sizes: {
+    label: "Size charts",
+    help: "The size guide page, the size assistant and the product size popup. Clear a list to hide that tab.",
+    fields: [
+      t("clothingTitle", "Clothing chart title"), area("clothingText", "Clothing chart text"),
+      list("clothing", "Clothing sizes (smallest first)", [t("size", "Size code (as on products)"), t("age", "Age"), t("weight", "Weight"), t("height", "Height"), t("chest", "Chest"), t("tip", "Fit tip"), t("fitNote", "Assistant advice"), t("minKg", "Assistant picks this from weight (kg)"), t("minCm", "or from height (cm)"), t("minMonths", "or from age (months)")]),
+      t("sleepTitle", "Sleep guide title"), area("sleepText", "Sleep guide text"), list("sleep", "Sleep cards", [t("tag", "Small label"), t("title", "Title"), area("text", "Text")]),
+      t("feedingTitle", "Feeding guide title"), area("feedingText", "Feeding guide text"), list("feeding", "Feeding cards", [t("tag", "Small label"), t("title", "Title"), area("text", "Text")]),
+      t("travelTitle", "Carrier guide title"), area("travelText", "Carrier guide text"), list("travel", "Carrier cards", [t("tag", "Small label"), t("title", "Title"), area("text", "Text")]),
+      list("measure", "How to measure", [t("title", "Title"), area("text", "Text")]),
+      area("sizingTip", "Sizing tip at the bottom"),
+    ],
+    defaults: {
+      clothingTitle: "Baby & Toddler Clothing Size Chart", clothingText: "Use weight and height first; age is only a guide.",
+      clothing: [
+        {"size": "0-3M", "age": "0–3 Months", "weight": "3.0 – 5.5 kg", "height": "50 – 61 cm", "chest": "40 cm", "tip": "Fold-over scratch mittens", "fitNote": "Gentle easy-snap access for newborns.", "minKg": "", "minCm": "", "minMonths": ""},
+        {"size": "3-6M", "age": "3–6 Months", "weight": "5.5 – 7.5 kg", "height": "61 – 67 cm", "chest": "43 cm", "tip": "2-way diaper zip", "fitNote": "Snug, soft fit with a gentle neckline.", "minKg": "5", "minCm": "60", "minMonths": "2.5"},
+        {"size": "6-12M", "age": "6–12 Months", "weight": "7.5 – 9.5 kg", "height": "67 – 76 cm", "chest": "46 cm", "tip": "Non-slip crawler knees", "fitNote": "A cosy fit with room for growth and diapers.", "minKg": "6.8", "minCm": "66", "minMonths": "5"},
+        {"size": "12-18M", "age": "12–18 Months", "weight": "9.5 – 11.5 kg", "height": "76 – 83 cm", "chest": "49 cm", "tip": "Roomy diaper bottom", "fitNote": "Comfortable length for active exploring.", "minKg": "9", "minCm": "74", "minMonths": "10"},
+        {"size": "18-24M", "age": "18–24 Months", "weight": "11.5 – 13.5 kg", "height": "83 – 90 cm", "chest": "52 cm", "tip": "Active stretch waist", "fitNote": "Diaper room and extra leg length for early walking.", "minKg": "10.5", "minCm": "80", "minMonths": "15"},
+        {"size": "2-3Y", "age": "2–3 Years", "weight": "13.5 – 15.5 kg", "height": "90 – 98 cm", "chest": "54 cm", "tip": "Easy pull-on design", "fitNote": "Plenty of comfort and stretch for toddlers.", "minKg": "12.5", "minCm": "88", "minMonths": "20"},
+        {"size": "3-4Y", "age": "3–4 Years", "weight": "15.5 – 18.0 kg", "height": "98 – 105 cm", "chest": "56 cm", "tip": "Pre-shrunk cotton", "fitNote": "Relaxed chest room for active toddlers.", "minKg": "14.5", "minCm": "98", "minMonths": "30"},
+        {"size": "4-5Y", "age": "4–5 Years", "weight": "18.0 – 21.0 kg", "height": "105 – 112 cm", "chest": "58 cm", "tip": "Reinforced seams", "fitNote": "Room to move for bigger kids.", "minKg": "18", "minCm": "105", "minMonths": "48"},
+      ],
+      sleepTitle: "Sleepwear & TOG ratings", sleepText: "TOG measures how warm a sleeping bag or swaddle is.",
+      sleep: [
+        {"tag": "0.5 TOG · Summer", "title": "Warm / AC rooms (24°C – 27°C)", "text": "Single layer bamboo or muslin. A short-sleeve bodysuit or just a diaper underneath."},
+        {"tag": "1.0 TOG · All season", "title": "Standard comfort (20°C – 23°C)", "text": "Double layer cotton with a long-sleeve sleepsuit or bodysuit."},
+        {"tag": "2.5 TOG · Winter", "title": "Cooler weather (16°C – 19°C)", "text": "Padded sleep bag. Avoid loose blankets in the crib."},
+      ],
+      feedingTitle: "Bottle nipple flow stages", feedingText: "Pick the flow to suit your baby's age and feeding.",
+      feeding: [
+        {"tag": "0–3 Months", "title": "Stage 1: Slow flow", "text": "Slow flow helps prevent gulping and gas in newborns."},
+        {"tag": "3–6 Months", "title": "Stage 2: Medium flow", "text": "Slightly faster as sucking gets stronger."},
+        {"tag": "6–12+ Months", "title": "Stage 3: Fast flow", "text": "Steady faster flow for bigger feeds."},
+        {"tag": "6M+ thick liquids", "title": "Y-cut: Variable flow", "text": "For thickened formula or cereal feeds."},
+      ],
+      travelTitle: "Baby carrier guide", travelText: "Keep hips in the natural M position.",
+      travel: [
+        {"tag": "Inward front carry", "title": "0–6 Months (3.5 – 7.5 kg)", "text": "Supports head and neck, knees higher than bottom."},
+        {"tag": "Outward front carry", "title": "6–12 Months (7.5 – 11.5 kg)", "text": "For babies with steady head control."},
+        {"tag": "Back carry", "title": "12–36 Months (10 – 20 kg)", "text": "A padded waist belt moves the weight to your hips."},
+      ],
+      measure: [
+        {"title": "Length / Height", "text": "Lay baby flat and measure from the top of the head to the heel."},
+        {"title": "Weight", "text": "Use a recent weight. It is often the most reliable sizing guide."},
+        {"title": "Chest", "text": "Measure around the fullest part of the chest, under the arms."},
+        {"title": "Waist", "text": "Measure gently around the tummy, just above the diaper."},
+      ],
+      sizingTip: "Every baby grows at their own pace. If yours is at the top of a size, choose one size up.",
+    },
+  },
+  chat: {
+    label: "WhatsApp popup",
+    help: "The floating WhatsApp button. It appears once a number is set under Contact, delivery & sign-in. Write {baby} in a message to include the saved baby's name.",
+    fields: [
+      t("name", "Popup name"), t("tagline", "Line under the name"), t("button", "Floating button label"),
+      t("greetingTitle", "Greeting"), area("greeting", "Greeting text"),
+      list("actions", "Quick buttons", [t("title", "Button title"), t("note", "Small text"), area("message", "Message sent on WhatsApp")]),
+    ],
+    defaults: {
+      name: "Mini Bunny", tagline: "Chat with us on WhatsApp", button: "WhatsApp",
+      greetingTitle: "Assalamu Alaikum! 🐰", greeting: "Welcome to Mini Bunny. How can we help you today?",
+      actions: [
+        { title: "Size & fabric advice", note: "Sizes and fabric questions", message: "Hi Mini Bunny! I need size and fabric advice for {baby}." },
+        { title: "Gift ideas", note: "Ideas for gifting", message: "Hi Mini Bunny! Can you help me choose a gift for a baby?" },
+        { title: "Cash on Delivery order", note: "Order by chat", message: "Hi Mini Bunny! I would like to place a Cash on Delivery order." },
+        { title: "Track my delivery", note: "Ask about your parcel", message: "Hi Mini Bunny! Could you help me track my order?" },
+      ],
+    },
+  },
 }
 
 export function withDefaults(key: string, raw?: string | null): any {

@@ -1,3 +1,4 @@
+import { getContent } from "@/lib/siteContentServer"
 import ContentPage from "@/components/store/ContentPage"
 import { getPageOverride } from "@/lib/pageOverride"
 import { Metadata } from "next"
@@ -7,7 +8,7 @@ import { Sparkles, Heart, ShieldCheck, Truck, RotateCcw } from "lucide-react"
 
 export const metadata: Metadata = {
   title: "Baby Size & Department Buying Guide — Mini Bunny",
-  description: "Find the perfect fit across all 9 departments: Baby Clothing (0-5Y), Swaddle TOG ratings, Feeding Bottle Nipple flow stages, and Carrier ergonomics.",
+  description: "Find the perfect fit for baby clothing, sleepwear, bottle nipples and carriers.",
 }
 
 export const revalidate = 300
@@ -15,6 +16,7 @@ export const revalidate = 300
 export default async function SizeGuidePage() {
   const custom = await getPageOverride("size-guide")
   if (custom) return <ContentPage title={custom.title} content={custom.content} />
+  const content = await getContent("sizes")
   return (
     <div className="pb-20 bg-[#F8FCFF]">
       {/* Hero */}
@@ -25,7 +27,7 @@ export default async function SizeGuidePage() {
         <div className="relative z-10 max-w-2xl mx-auto space-y-3">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 text-[#FFCCD5] font-bold text-xs uppercase tracking-widest">
             <Sparkles className="w-3.5 h-3.5" />
-            9-Department Fit & Buying Guide
+            Fit & Buying Guide
           </div>
           <h1 className="text-3xl md:text-5xl font-heading font-extrabold tracking-tight">
             Baby & Kids Buying Guide
@@ -41,7 +43,7 @@ export default async function SizeGuidePage() {
         <SizeGuideAssistant />
 
         {/* Multi-Department Tabbed Guide */}
-        <MultiDepartmentGuide />
+        <MultiDepartmentGuide content={content} />
 
         {/* How to Measure Your Baby */}
         <div className="space-y-4">
@@ -49,15 +51,10 @@ export default async function SizeGuidePage() {
             <span>📏</span> How to Measure Your Baby
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs text-[#55636F]">
-            {[
-              { name: "Length / Height", desc: "Lay baby flat on their back and measure straight from top of head to heel." },
-              { name: "Weight", desc: "Use baby's most recent pediatrician weight. Weight is often the most accurate sizing guide." },
-              { name: "Chest", desc: "Measure around the fullest part of baby's chest under the arms." },
-              { name: "Waist", desc: "Measure gently around baby's tummy just above the diaper line." },
-            ].map((m) => (
-              <div key={m.name} className="flex gap-2.5 p-4 bg-white border border-[#D4ECFD] rounded-2xl shadow-2xs">
-                <span className="font-bold text-[#0D4478] shrink-0">{m.name}:</span>
-                <span>{m.desc}</span>
+            {content.measure.map((m: any, i: number) => (
+              <div key={i} className="flex gap-2.5 p-4 bg-white border border-[#D4ECFD] rounded-2xl shadow-2xs">
+                <span className="font-bold text-[#0D4478] shrink-0">{m.title}:</span>
+                <span>{m.text}</span>
               </div>
             ))}
           </div>
@@ -70,7 +67,7 @@ export default async function SizeGuidePage() {
             <span>Mini Bunny Parent Guarantee & Sizing Tip</span>
           </div>
           <p className="leading-relaxed">
-            Every baby grows at their own pace! If your baby is on the higher end of a weight or height bracket, or if you prefer extra diaper room, we always recommend choosing one size up.
+            {content.sizingTip}
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 text-[#0D4478] font-bold text-xs">
             <div className="flex items-center gap-2 bg-white p-3 rounded-2xl border border-[#D4ECFD]">

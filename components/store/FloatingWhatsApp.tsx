@@ -14,7 +14,7 @@ export default function FloatingWhatsApp() {
   // product pages already have an in-page WhatsApp order button + sticky bar; avoid overlap on phones
   const hideOnMobile = /^\/shop\/[^/]+/.test(pathname || "") || pathname === "/cart" || pathname === "/checkout"
   const { activeChild } = useParentProfile()
-  const { whatsapp, deliveryDhaka, deliveryOutside } = useStoreInfo()
+  const { whatsapp, chat } = useStoreInfo()
 
   const handleChat = (initialMessage: string) => {
     const link = buildWaLink(whatsapp, initialMessage)
@@ -23,6 +23,9 @@ export default function FloatingWhatsApp() {
   }
 
   if (!whatsapp) return null
+
+  const baby = activeChild?.babyName ? `my baby ${activeChild.babyName} (${activeChild.recommendedSize || "0-3M"})` : "my baby"
+  const icons = [Baby, Gift, ShoppingBag, Truck]
 
   return (
     <div className={`fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] md:bottom-6 right-4 sm:right-6 z-40 flex-col items-end gap-3 print:hidden ${hideOnMobile ? "hidden md:flex" : "flex"}`}>
@@ -36,10 +39,10 @@ export default function FloatingWhatsApp() {
                 <BunnyIcon className="w-6 h-6 text-white" />
               </div>
               <div>
-                <p className="font-heading font-black text-sm">Mini Bunny Concierge</p>
+                <p className="font-heading font-black text-sm">{chat.name}</p>
                 <p className="text-[11px] text-white/90 flex items-center gap-1.5">
                   <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
-                  Live Sizing & WhatsApp Orders
+                  {chat.tagline}
                 </p>
               </div>
             </div>
@@ -55,90 +58,30 @@ export default function FloatingWhatsApp() {
           {/* Body */}
           <div className="p-4 space-y-3 bg-[#F8FCFF]/70 text-xs overflow-y-auto">
             <div className="p-3 bg-white rounded-2xl border border-[#D4ECFD] shadow-xs text-[#0D4478] space-y-1">
-              <p className="font-bold flex items-center gap-1">
-                <span>Assalamu Alaikum!</span>
-                <span>🐰</span>
-              </p>
-              <p className="text-[11px] text-[#55636F] leading-relaxed">
-                Welcome to Mini Bunny. How can our baby care specialists assist you today?
-              </p>
+              <p className="font-bold">{chat.greetingTitle}</p>
+              <p className="text-[11px] text-[#55636F] leading-relaxed">{chat.greeting}</p>
             </div>
 
-            {/* Quick Action Prompts */}
             <div className="space-y-1.5 pt-1">
-              <button
-                type="button"
-                onClick={() =>
-                  handleChat(
-                    activeChild?.babyName
-                      ? `Hi Mini Bunny! I need size and fabric advice for my baby ${activeChild.babyName} (${activeChild.recommendedSize || "0-3M"}).`
-                      : "Hi Mini Bunny! I need size and fabric advice for my baby."
-                  )
-                }
-                className="w-full text-left p-2.5 bg-white hover:bg-[#FFF0F3] border border-[#D4ECFD] hover:border-[#F3849B] rounded-2xl text-[11px] font-bold text-[#0D4478] transition-all flex items-center gap-2.5 group shadow-2xs"
-              >
-                <div className="w-7 h-7 rounded-xl bg-[#FFF0F3] text-[#C4336A] flex items-center justify-center shrink-0">
-                  <Baby className="w-4 h-4" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="truncate">Baby Sizing & Fabric Advice</p>
-                  <p className="text-[11px] text-[#55636F] font-normal">Sizes and fabric questions</p>
-                </div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() =>
-                  handleChat(
-                    "Hi Mini Bunny! Can you help me select a luxury gift hamper / newborn gift set for a baby shower?"
-                  )
-                }
-                className="w-full text-left p-2.5 bg-white hover:bg-[#E3F3FE] border border-[#D4ECFD] hover:border-[#1F74B2] rounded-2xl text-[11px] font-bold text-[#0D4478] transition-all flex items-center gap-2.5 group shadow-2xs"
-              >
-                <div className="w-7 h-7 rounded-xl bg-[#E3F3FE] text-[#17639B] flex items-center justify-center shrink-0">
-                  <Gift className="w-4 h-4" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="truncate">Baby Shower & Gift Sets</p>
-                  <p className="text-[11px] text-[#55636F] font-normal">Ideas for gifting</p>
-                </div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() =>
-                  handleChat(
-                    "Hi Mini Bunny! I would like to place a quick Cash-on-Delivery (COD) order via WhatsApp."
-                  )
-                }
-                className="w-full text-left p-2.5 bg-white hover:bg-[#EBF8F2] border border-[#D4ECFD] hover:border-[#2ECC71] rounded-2xl text-[11px] font-bold text-[#0D4478] transition-all flex items-center gap-2.5 group shadow-2xs"
-              >
-                <div className="w-7 h-7 rounded-xl bg-[#EBF8F2] text-[#1F7A46] flex items-center justify-center shrink-0">
-                  <ShoppingBag className="w-4 h-4" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="truncate">Quick Cash-on-Delivery Order</p>
-                  <p className="text-[11px] text-[#55636F] font-normal">Order by chat</p>
-                </div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() =>
-                  handleChat(
-                    "Hi Mini Bunny! Could you please help me track my courier order status?"
-                  )
-                }
-                className="w-full text-left p-2.5 bg-white hover:bg-[#EEF8FF] border border-[#D4ECFD] hover:border-[#1F74B2] rounded-2xl text-[11px] font-bold text-[#0D4478] transition-all flex items-center gap-2.5 group shadow-2xs"
-              >
-                <div className="w-7 h-7 rounded-xl bg-[#EEF8FF] text-[#1F74B2] flex items-center justify-center shrink-0">
-                  <Truck className="w-4 h-4" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="truncate">Track Courier Delivery</p>
-                  <p className="text-[11px] text-[#55636F] font-normal">Dhaka {deliveryDhaka} · Outside {deliveryOutside}</p>
-                </div>
-              </button>
+              {chat.actions.filter((a) => a.title && a.message).map((action, i) => {
+                const Icon = icons[i % icons.length]
+                return (
+                  <button
+                    key={i}
+                    type="button"
+                    onClick={() => handleChat(action.message.replaceAll("{baby}", baby))}
+                    className="w-full text-left p-2.5 bg-white hover:bg-[#E3F3FE] border border-[#D4ECFD] hover:border-[#1F74B2] rounded-2xl text-[11px] font-bold text-[#0D4478] transition-all flex items-center gap-2.5 shadow-2xs"
+                  >
+                    <div className="w-7 h-7 rounded-xl bg-[#E3F3FE] text-[#17639B] flex items-center justify-center shrink-0">
+                      <Icon className="w-4 h-4" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="truncate">{action.title}</p>
+                      <p className="text-[11px] text-[#55636F] font-normal">{action.note}</p>
+                    </div>
+                  </button>
+                )
+              })}
             </div>
           </div>
         </div>
@@ -149,11 +92,11 @@ export default function FloatingWhatsApp() {
         type="button"
         onClick={() => setIsOpen(!isOpen)}
         className="group relative flex items-center gap-2.5 px-4 py-3.5 bg-[#25D366] hover:bg-[#1EBE5D] text-[#083158] rounded-full shadow-xl hover:shadow-2xl transition-all duration-300 hover:scale-105"
-        aria-label="WhatsApp Shopping Concierge"
+        aria-label="Chat on WhatsApp"
       >
         <MessageCircle className="w-5 h-5 fill-white" />
         <span className="hidden sm:inline font-bold text-xs tracking-wide">
-          WhatsApp Concierge
+          {chat.button}
         </span>
         <span className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-[#F3849B] border-2 border-white rounded-full animate-ping" />
         <span className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-[#F3849B] border-2 border-white rounded-full" />

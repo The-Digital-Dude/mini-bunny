@@ -8,6 +8,7 @@ import { useAddonStore } from "@/store/useAddonStore"
 import { useCompareStore } from "@/store/useCompareStore"
 import { useParentProfile } from "@/hooks/useParentProfile"
 import { calculateBabySize } from "@/components/store/SizeQuiz"
+import { useStoreInfo } from "@/components/store/StoreInfo"
 import NotifyMeForm from "@/components/store/NotifyMeForm"
 import SizeGuideModal from "@/components/store/SizeGuideModal"
 import WhatsAppOrderButton from "@/components/store/WhatsAppOrderButton"
@@ -54,9 +55,10 @@ export default function VariantSelector({
     }
   }, [profile, sizes])
 
+  const { sizes: sizeRows } = useStoreInfo()
   const calculatedAssistant = useMemo(() => {
-    return calculateBabySize({ ageMonths: assistantAge, weightKg: assistantWeight })
-  }, [assistantAge, assistantWeight])
+    return calculateBabySize({ ageMonths: assistantAge, weightKg: assistantWeight }, sizeRows)
+  }, [assistantAge, assistantWeight, sizeRows])
 
   const activeVariant = useMemo(() => {
     return variants.find((v: any) => v.size === selectedSize && v.color === selectedColor)
@@ -288,6 +290,7 @@ export default function VariantSelector({
                 </div>
               </div>
 
+              {calculatedAssistant && (
               <div className="pt-2 flex items-center justify-between bg-white p-3 rounded-2xl border border-[#D4ECFD]">
                 <div>
                   <span className="text-[11px] text-[#55636F] block">Recommended Size:</span>
@@ -308,6 +311,7 @@ export default function VariantSelector({
                   </button>
                 )}
               </div>
+              )}
             </div>
           )}
 

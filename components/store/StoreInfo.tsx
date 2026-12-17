@@ -2,7 +2,12 @@
 
 import { createContext, useContext } from "react"
 
+export type SizeRow = { size: string; age: string; weight: string; height: string; chest: string; tip: string; fitNote: string; minKg: string; minCm: string; minMonths: string }
+export type Chat = { name: string; tagline: string; button: string; greetingTitle: string; greeting: string; actions: { title: string; note: string; message: string }[] }
+
 export type StoreInfo = {
+  sizes: SizeRow[]
+  chat: Chat
   whatsapp: string
   deliveryDhaka: string
   deliveryOutside: string
@@ -13,6 +18,7 @@ export type StoreInfo = {
 }
 
 const Ctx = createContext<StoreInfo>({
+  sizes: [], chat: { name: "", tagline: "", button: "", greetingTitle: "", greeting: "", actions: [] },
   whatsapp: "", deliveryDhaka: "", deliveryOutside: "", ages: [],
   giftWrap: { enabled: false, charge: 0, text: "", messages: [] },
   providers: [],

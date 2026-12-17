@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { Sparkles, Ruler, Weight, Calendar, Check, RotateCcw, ArrowRight, X } from "lucide-react"
 import { BunnyIcon } from "./BunnyLogo"
+import { useStoreInfo, type SizeRow } from "./StoreInfo"
 
 export type BabyAssistantInput = {
   ageMonths: number
@@ -19,85 +20,12 @@ export type BabySizeRecommendation = {
   heightRange: string
 }
 
-export function calculateBabySize(input: BabyAssistantInput): BabySizeRecommendation {
-  const { ageMonths, weightKg, heightCm } = input
-
-  // Sizing standard thresholds (weight and height weighted with room-to-grow preference)
-  if (weightKg >= 14.5 || (heightCm && heightCm >= 98) || ageMonths >= 30) {
-    return {
-      sizeCode: "3-4Y",
-      sizeLabel: "3-4 Years",
-      fitNote: "Provides optimal mobility and relaxed chest room for active toddlers.",
-      ageRange: "3–4 Years",
-      weightRange: "15.0 – 18.5 kg",
-      heightRange: "98 – 105 cm",
-    }
-  }
-
-  if (weightKg >= 12.5 || (heightCm && heightCm >= 88) || ageMonths >= 20) {
-    return {
-      sizeCode: "2-3Y",
-      sizeLabel: "2-3 Years",
-      fitNote: "Perfect for growing toddlers with plenty of comfort and flexible stretch.",
-      ageRange: "2–3 Years",
-      weightRange: "12.5 – 15.0 kg",
-      heightRange: "90 – 98 cm",
-    }
-  }
-
-  if (weightKg >= 10.5 || (heightCm && heightCm >= 80) || ageMonths >= 15) {
-    return {
-      sizeCode: "18-24M",
-      sizeLabel: "18-24 Months",
-      fitNote: "Designed with diaper room and extra leg length for crawling & early walking.",
-      ageRange: "18–24 Months",
-      weightRange: "11.0 – 13.5 kg",
-      heightRange: "83 – 90 cm",
-    }
-  }
-
-  if (weightKg >= 9.0 || (heightCm && heightCm >= 74) || ageMonths >= 10) {
-    return {
-      sizeCode: "12-18M",
-      sizeLabel: "12-18 Months",
-      fitNote: "Great for active exploration with non-binding cuffs and comfortable torso length.",
-      ageRange: "12–18 Months",
-      weightRange: "9.5 – 11.5 kg",
-      heightRange: "76 – 83 cm",
-    }
-  }
-
-  // Example match: 5 months, 7kg -> Recommended 6-12 Months
-  if (weightKg >= 6.8 || (heightCm && heightCm >= 66) || ageMonths >= 5) {
-    return {
-      sizeCode: "6-12M",
-      sizeLabel: "6-12 Months",
-      fitNote: "Recommended size ensures a cozy, non-restrictive fit with comfortable room for growth and cloth/disposable diapers.",
-      ageRange: "6–12 Months",
-      weightRange: "7.5 – 9.5 kg",
-      heightRange: "67 – 76 cm",
-    }
-  }
-
-  if (weightKg >= 5.0 || (heightCm && heightCm >= 60) || ageMonths >= 2.5) {
-    return {
-      sizeCode: "3-6M",
-      sizeLabel: "3-6 Months",
-      fitNote: "Snug, ultra-soft fit with foldover scratch mittens and gentle neckline.",
-      ageRange: "3–6 Months",
-      weightRange: "5.5 – 7.5 kg",
-      heightRange: "61 – 67 cm",
-    }
-  }
-
-  return {
-    sizeCode: "0-3M",
-    sizeLabel: "0-3 Months (Newborn)",
-    fitNote: "Tailored for delicate newborns with gentle umbilical cord protection and easy-snap access.",
-    ageRange: "0–3 Months",
-    weightRange: "3.0 – 5.5 kg",
-    heightRange: "50 – 61 cm",
-  }
+/** The largest size whose weight, height or age mark the baby has reached. */
+export function calculateBabySize({ ageMonths, weightKg, heightCm }: BabyAssistantInput, rows: SizeRow[]): BabySizeRecommendation | null {
+  const reached = (min: string, value?: number) => Number(min) > 0 && !!value && value >= Number(min)
+  const row = [...rows].reverse().find((r) => reached(r.minKg, weightKg) || reached(r.minCm, heightCm) || reached(r.minMonths, ageMonths)) ?? rows[0]
+  if (!row) return null
+  return { sizeCode: row.size, sizeLabel: row.age || row.size, fitNote: row.fitNote, ageRange: row.age, weightRange: row.weight, heightRange: row.height }
 }
 
 export function BabyAssistantWidget({
@@ -109,6 +37,7 @@ export function BabyAssistantWidget({
   onFilterShop?: (size: string) => void
   embedded?: boolean
 }) {
+  const { sizes } = useStoreInfo()
   const [ageMonths, setAgeMonths] = useState<number>(5)
   const [weightKg, setWeightKg] = useState<number>(7.0)
   const [heightCm, setHeightCm] = useState<number>(66)
@@ -116,7 +45,8 @@ export function BabyAssistantWidget({
   const [result, setResult] = useState<BabySizeRecommendation | null>(null)
 
   const handleCalculate = () => {
-    const rec = calculateBabySize({ ageMonths, weightKg, heightCm })
+    const rec = calculateBabySize({ ageMonths, weightKg, heightCm }, sizes)
+    if (!rec) return
     setResult(rec)
     setHasCalculated(true)
   }

@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react"
 import { X, Ruler, Sparkles } from "lucide-react"
+import { useStoreInfo } from "@/components/store/StoreInfo"
 import { BabyAssistantWidget } from "@/components/store/SizeQuiz"
 
 type SizeGuide = {
@@ -10,6 +11,7 @@ type SizeGuide = {
 }
 
 export default function SizeGuideModal({ categoryId, sizeChartImage }: { categoryId: string; sizeChartImage?: string | null }) {
+  const { sizes } = useStoreInfo()
   const [open, setOpen] = useState(false)
   const [guide, setGuide] = useState<SizeGuide | null>(null)
   const [activeTab, setActiveTab] = useState<"assistant" | "chart">("assistant")
@@ -117,8 +119,8 @@ export default function SizeGuideModal({ categoryId, sizeChartImage }: { categor
                   )}
 
                   {!guide && !sizeChartImage && (
-                    <div className="text-sm text-[#55636F] text-center py-8">
-                      Standard Baby Sizing: 0-3M (3-5.5kg), 3-6M (5.5-7.5kg), 6-12M (7.5-9.5kg), 12-18M (9.5-11.5kg), 18-24M (11.5-13.5kg), 2-3Y (12.5-15kg), 3-4Y (15-18.5kg).
+                    <div className="text-sm text-[#55636F] text-center py-4 space-y-1">
+                      {sizes.map((r) => <p key={r.size}><strong className="text-[#0D4478]">{r.size}</strong> · {r.weight} · {r.height}</p>)}
                     </div>
                   )}
                 </div>

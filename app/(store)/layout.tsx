@@ -72,8 +72,10 @@ export default async function StoreLayout({
     socialTiktok: settingsMap.social_tiktok || "",
   }
 
-  const [storeContent, giftContent] = await Promise.all([getContent("store"), getContent("gifts")])
+  const [storeContent, giftContent, sizeContent, chat] = await Promise.all([getContent("store"), getContent("gifts"), getContent("sizes"), getContent("chat")])
   const storeInfo = {
+    sizes: sizeContent.clothing.filter((r: any) => r.size),
+    chat,
     whatsapp: storeContent.whatsapp,
     deliveryDhaka: storeContent.deliveryDhaka,
     deliveryOutside: storeContent.deliveryOutside,
