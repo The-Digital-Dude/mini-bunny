@@ -1,7 +1,7 @@
 import prisma from "@/lib/prisma"
 import { Card, CardContent } from "@/components/ui/card"
 import { Gift, Heart, Printer, CheckCircle2, Clock, Truck, Sparkles, MessageSquare } from "lucide-react"
-import { serialize } from "@/lib/utils"
+import GiftWrapSettings from "./GiftWrapSettings"
 
 export const dynamic = "force-dynamic"
 
@@ -20,7 +20,7 @@ export default async function AdminGiftsPage() {
 
   const settingsMap = Object.fromEntries(settings.map((s) => [s.key, s.value]))
   const giftWrapEnabled = settingsMap.gift_wrap_enabled === "true"
-  const giftWrapCharge = Number(settingsMap.gift_wrap_charge || 150)
+  const giftWrapCharge = Number(settingsMap.gift_wrap_charge || 50)
 
   return (
     <div className="space-y-8 animate-in fade-in duration-300">
@@ -54,26 +54,7 @@ export default async function AdminGiftsPage() {
         </div>
       </div>
 
-      {/* Gift Configuration Bar */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="bg-white p-5 rounded-2xl border border-gray-200 space-y-1">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-gray-500">Gift Service Status</span>
-          <div className="flex items-center gap-2">
-            <span className={`w-2.5 h-2.5 rounded-full ${giftWrapEnabled ? "bg-emerald-500" : "bg-gray-400"}`} />
-            <p className="text-sm font-bold text-[#0D4478]">{giftWrapEnabled ? "Active & Accepting Orders" : "Disabled"}</p>
-          </div>
-        </div>
-
-        <div className="bg-white p-5 rounded-2xl border border-gray-200 space-y-1">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-gray-500">Packaging Fee</span>
-          <p className="text-sm font-mono font-bold text-[#17639B]">৳{giftWrapCharge} per Box</p>
-        </div>
-
-        <div className="bg-white p-5 rounded-2xl border border-gray-200 space-y-1">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-gray-500">Keepsake Box Specs</span>
-          <p className="text-sm font-bold text-[#0D4478]">Signature Bunny Box + Satin Ribbon</p>
-        </div>
-      </div>
+      <GiftWrapSettings enabled={giftWrapEnabled} charge={giftWrapCharge} />
 
       {/* Gift Orders List */}
       <div className="space-y-4">
