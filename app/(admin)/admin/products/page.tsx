@@ -1,6 +1,7 @@
 import { PlusCircle, Download, Upload, Package } from "lucide-react"
 import Link from "next/link"
 import prisma from "@/lib/prisma"
+import { serialize } from "@/lib/utils"
 import ProductsFilters from "./ProductsFilters"
 import ProductsTable from "./ProductsTable"
 import AdminPagination from "@/components/admin/AdminPagination"
@@ -99,7 +100,7 @@ export default async function ProductsPage({
 
       <AdminCard noPadding>
         <ProductsFilters currentSearch={search} />
-        <ProductsTable products={products} />
+        <ProductsTable products={serialize(products)} />
         <div className="p-4 border-t border-slate-100 bg-slate-50/50">
           <AdminPagination
             page={page}

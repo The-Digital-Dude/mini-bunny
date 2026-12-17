@@ -6,7 +6,7 @@ import { serialize } from "@/lib/utils"
 
 export default async function DraftOrdersPage() {
   const { error } = await requireAdmin()
-  if (error) redirect("/admin/login")
+  if (error) redirect("/login")
 
   const drafts = await prisma.draftOrder.findMany({
     orderBy: { createdAt: "desc" },

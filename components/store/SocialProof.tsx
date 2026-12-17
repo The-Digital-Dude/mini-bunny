@@ -59,7 +59,7 @@ export default function SocialProof({ productId }: { productId?: string }) {
           <div>
             <p className="text-xs font-bold text-bunny-navy">{event?.name} from {event?.district}</p>
             <p className="text-xs text-bunny-text-muted">Ordered {event?.productName}</p>
-            <p className="text-[10px] text-bunny-text-muted mt-0.5">{event?.minutesAgo < 60 ? `${event?.minutesAgo}m ago` : `${Math.floor((event?.minutesAgo || 0) / 60)}h ago`}</p>
+            <p className="text-[11px] text-bunny-text-muted mt-0.5">{event?.minutesAgo < 60 ? `${event?.minutesAgo}m ago` : `${Math.floor((event?.minutesAgo || 0) / 60)}h ago`}</p>
           </div>
         </div>
       </div>

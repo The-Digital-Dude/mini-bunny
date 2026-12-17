@@ -1,7 +1,13 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
+import { useAddonStore } from "@/store/useAddonStore"
 import { Plus, Minus } from "lucide-react"
+
+function parseOptions(raw: any): any[] {
+  if (Array.isArray(raw)) return raw
+  try { return JSON.parse(raw) } catch { return [] }
+}
 
 type Addon = {
   id: string
@@ -19,6 +25,13 @@ export default function ProductAddons({ addons, productId }: { addons: any[]; pr
   const total = addons
     .filter((a) => selected[a.id])
     .reduce((s, a) => s + Number(a.priceModifier), 0)
+
+  const setPicked = useAddonStore((s) => s.setPicked)
+  useEffect(() => {
+    setPicked(productId, addons.filter((a) => selected[a.id]).map((a) => ({
+      id: a.id, value: selectValues[a.id], label: a.label, price: Number(a.priceModifier),
+    })))
+  }, [selected, selectValues, addons, productId, setPicked])
 
   return (
     <div className="mt-6 space-y-3">
@@ -40,7 +53,7 @@ export default function ProductAddons({ addons, productId }: { addons: any[]; pr
             </div>
             <span className="font-mono font-bold text-sm shrink-0 ml-2">+৳{Number(addon.priceModifier).toLocaleString()}</span>
           </div>
-          {selected[addon.id] && addon.type === "SELECT" && addon.options.length > 0 && (
+          {selected[addon.id] && addon.type === "SELECT" && parseOptions(addon.options).length > 0 && (
             <div className="mt-3 pt-3 border-t border-bunny-border" onClick={(e) => e.stopPropagation()}>
               <select
                 value={selectValues[addon.id] || ""}
@@ -48,7 +61,7 @@ export default function ProductAddons({ addons, productId }: { addons: any[]; pr
                 className="w-full bg-white border border-bunny-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-bunny-blue"
               >
                 <option value="">Select option…</option>
-                {addon.options.map((opt: any) => (
+                {parseOptions(addon.options).map((opt: any) => (
                   <option key={opt.value} value={opt.value}>{opt.label}</option>
                 ))}
               </select>

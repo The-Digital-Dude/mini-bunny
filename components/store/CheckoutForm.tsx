@@ -1,5 +1,7 @@
 "use client"
 
+import OrderBumps from "@/components/store/OrderBumps"
+
 import { useState, useEffect } from "react"
 import { toast } from "sonner"
 import Image from "next/image"
@@ -147,8 +149,24 @@ export default function CheckoutForm({
 
   // Delivery date
   const [deliveryDate, setDeliveryDate] = useState("")
+  const [allowedDates, setAllowedDates] = useState<string[] | null>(null)
 
-  const subtotal = items.reduce((acc, item) => acc + item.price * item.quantity, 0)
+  // prices as the server will charge them (sale, size price, price rules)
+  const [quote, setQuote] = useState<Record<string, number>>({})
+  const [membership, setMembership] = useState<{ name: string; discountPct: number; freeShipping: boolean } | null>(null)
+  useEffect(() => {
+    if (!items.length) return
+    fetch("/api/store/quote", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ items }),
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (d?.prices) { setQuote(d.prices); setMembership(d.membership) } })
+      .catch(() => {})
+  }, [items])
+  const unitPrice = (item: { id: string; price: number }) => quote[item.id] ?? item.price
+  const subtotal = items.reduce((acc, item) => acc + unitPrice(item) * item.quantity, 0)
 
   // The shippingChargeAmount prop is a static default computed once at page
   // load using only the global setting — it doesn't know about district-based
@@ -158,7 +176,7 @@ export default function CheckoutForm({
   useEffect(() => {
     if (!address.district) { setZoneShippingCharge(null); return }
     const controller = new AbortController()
-    fetch(`/api/store/shipping-estimate?district=${encodeURIComponent(address.district)}&subtotal=${subtotal}`, { signal: controller.signal })
+    fetch(`/api/store/shipping-estimate?district=${encodeURIComponent(address.district)}&subtotal=${subtotal}&qty=${items.reduce((n, i) => n + i.quantity, 0)}`, { signal: controller.signal })
       .then(res => res.ok ? res.json() : null)
       .then(data => { if (data && typeof data.charge === "number") setZoneShippingCharge(data.charge) })
       .catch(() => {})
@@ -171,16 +189,24 @@ export default function CheckoutForm({
   // on top of it could produce a different result than what the server
   // will actually charge. Only fall back to the static global estimate
   // before a district is selected / the estimate call hasn't resolved yet.
-  const shippingCharge = zoneShippingCharge !== null
+  const shippingCharge = membership?.freeShipping ? 0 : zoneShippingCharge !== null
     ? zoneShippingCharge
     : ((freeShippingThreshold && subtotal >= freeShippingThreshold) ? 0 : shippingChargeAmount)
   const taxAmount = taxEnabled ? Math.round((subtotal * taxRate) / 100) : 0
   const giftWrapAmount = giftWrap ? giftWrapCharge : 0
+  const memberDiscount = membership ? Math.round((subtotal * membership.discountPct) / 100) : 0
   const loyaltyDiscount = redeemPoints ? Math.min(pointsToRedeem, loyaltyMaxDiscount) : 0
   const creditDiscount = redeemCredit ? Math.min(creditToRedeem, storeCreditBalance) : 0
   const couponDiscount = appliedCoupon?.discount ?? 0
-  const gcDiscount = appliedGC ? Math.min(appliedGC.balance, subtotal + shippingCharge + taxAmount + giftWrapAmount - loyaltyDiscount - creditDiscount - couponDiscount) : 0
-  const total = Math.max(0, subtotal + shippingCharge + taxAmount + giftWrapAmount - loyaltyDiscount - creditDiscount - couponDiscount - gcDiscount)
+  const gcDiscount = appliedGC ? Math.min(appliedGC.balance, subtotal + shippingCharge + taxAmount + giftWrapAmount - memberDiscount - loyaltyDiscount - creditDiscount - couponDiscount) : 0
+  const total = Math.max(0, subtotal + shippingCharge + taxAmount + giftWrapAmount - memberDiscount - loyaltyDiscount - creditDiscount - couponDiscount - gcDiscount)
+
+  useEffect(() => {
+    fetch(`/api/store/delivery-dates?district=${encodeURIComponent(address.district)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { setAllowedDates(d?.dates ?? null); setDeliveryDate("") })
+      .catch(() => {})
+  }, [address.district])
 
   const handleApplyGC = async () => {
     if (!gcCode.trim()) return
@@ -362,6 +388,17 @@ export default function CheckoutForm({
         if (!nagadRes.ok) throw new Error(nagadData.error)
         clearCart()
         window.location.href = nagadData.nagadURL
+      } else if (paymentMethod === "SSLCOMMERZ" || paymentMethod === "UDDOKTAPAY") {
+        const path = paymentMethod === "SSLCOMMERZ" ? "sslcommerz/init" : "uddoktapay/create"
+        const res = await fetch(`/api/payments/${path}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ orderId: orderData.orderId }),
+        })
+        const data = await res.json()
+        if (!res.ok) throw new Error(data.error)
+        clearCart()
+        window.location.href = data.GatewayPageURL || data.payment_url
       } else {
         clearCart()
         router.push(`/order/${orderData.orderId}?placed=1`)
@@ -391,17 +428,17 @@ export default function CheckoutForm({
       {loading && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-300">
           <div className="bg-white rounded-3xl p-8 max-w-sm w-full mx-auto shadow-2xl border border-bunny-border flex flex-col items-center text-center space-y-4">
-            <div className="relative w-16 h-16 rounded-full bg-[#F0F7FB] border-2 border-[#4A8DB7]/30 flex items-center justify-center">
+            <div className="relative w-16 h-16 rounded-full bg-[#E3F3FE] border-2 border-[#1F74B2]/30 flex items-center justify-center">
               <span className="text-3xl animate-bounce">🐰</span>
-              <div className="absolute inset-0 rounded-full border-2 border-[#4A8DB7] border-t-transparent animate-spin" />
+              <div className="absolute inset-0 rounded-full border-2 border-[#1F74B2] border-t-transparent animate-spin" />
             </div>
             <div className="space-y-1.5">
-              <h3 className="font-heading font-black text-lg text-[#1E3E5B]">Securing Your Order...</h3>
-              <p className="text-xs text-[#6C7A89] leading-relaxed">
+              <h3 className="font-heading font-black text-lg text-[#0D4478]">Securing Your Order...</h3>
+              <p className="text-xs text-[#55636F] leading-relaxed">
                 Please do not close or refresh this page while we book your baby essentials.
               </p>
             </div>
-            <div className="w-full bg-[#FAF9F5] border border-[#EDE8DF] py-2 px-3 rounded-xl flex items-center justify-center gap-2 text-[11px] font-semibold text-[#1E3E5B]">
+            <div className="w-full bg-[#F8FCFF] border border-[#D4ECFD] py-2 px-3 rounded-xl flex items-center justify-center gap-2 text-[11px] font-semibold text-[#0D4478]">
               <Lock className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
               <span>Safe & Encrypted Checkout</span>
             </div>
@@ -430,7 +467,7 @@ export default function CheckoutForm({
           {mobileSummaryOpen && (
             <div className="border-t border-bunny-border px-5 py-4 space-y-3">
               {items.map((item) => (
-                <div key={item.variantId} className="flex gap-3 text-sm">
+                <div key={item.id} className="flex gap-3 text-sm">
                   <div className="relative w-12 h-14 shrink-0 bg-bunny-muted rounded overflow-hidden">
                     <Image src={item.image || "/placeholder.jpg"} alt={item.name} fill sizes="48px" className="object-cover" />
                   </div>
@@ -438,7 +475,7 @@ export default function CheckoutForm({
                     <p className="font-medium line-clamp-1">{item.name}</p>
                     <p className="text-xs text-bunny-text-muted">{item.size} / {item.color} · Qty {item.quantity}</p>
                   </div>
-                  <span className="font-mono font-bold shrink-0">৳{(item.price * item.quantity).toLocaleString()}</span>
+                  <span className="font-mono font-bold shrink-0">৳{(unitPrice(item) * item.quantity).toLocaleString()}</span>
                 </div>
               ))}
               <div className="border-t border-bunny-border pt-3 space-y-1.5 text-sm">
@@ -459,7 +496,7 @@ export default function CheckoutForm({
               <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold border-2 transition-colors ${step >= i + 1 ? "border-bunny-navy bg-bunny-navy text-white" : "border-bunny-border bg-white text-bunny-text-muted"}`}>
                 {step > i + 1 ? <Check className="w-4 h-4" /> : i + 1}
               </div>
-              <span className={`text-[10px] font-bold uppercase tracking-widest text-center ${step >= i + 1 ? "text-bunny-navy" : "text-bunny-text-muted"}`}>{label}</span>
+              <span className={`text-[11px] font-bold uppercase tracking-widest text-center ${step >= i + 1 ? "text-bunny-navy" : "text-bunny-text-muted"}`}>{label}</span>
             </div>
           ))}
         </div>
@@ -485,8 +522,8 @@ export default function CheckoutForm({
                       onClick={() => setIsGuest(false)}
                       className={`flex-1 py-3 px-4 text-xs font-bold uppercase tracking-wider rounded-2xl border-2 transition-all flex items-center justify-center gap-2 cursor-pointer ${
                         !isGuest
-                          ? "bg-[#1E3E5B] text-white border-[#1E3E5B] shadow-md shadow-[#1E3E5B]/20"
-                          : "border-[#EDE8DF] text-[#6C7A89] bg-[#FAF9F5] hover:border-[#1E3E5B]"
+                          ? "bg-[#0D4478] text-white border-[#0D4478] shadow-md shadow-[#0D4478]/20"
+                          : "border-[#D4ECFD] text-[#55636F] bg-[#F8FCFF] hover:border-[#0D4478]"
                       }`}
                     >
                       <User className="w-4 h-4" />
@@ -497,8 +534,8 @@ export default function CheckoutForm({
                       onClick={() => setIsGuest(true)}
                       className={`flex-1 py-3 px-4 text-xs font-bold uppercase tracking-wider rounded-2xl border-2 transition-all flex items-center justify-center gap-2 cursor-pointer ${
                         isGuest
-                          ? "bg-[#1E3E5B] text-white border-[#1E3E5B] shadow-md shadow-[#1E3E5B]/20"
-                          : "border-[#EDE8DF] text-[#6C7A89] bg-[#FAF9F5] hover:border-[#1E3E5B]"
+                          ? "bg-[#0D4478] text-white border-[#0D4478] shadow-md shadow-[#0D4478]/20"
+                          : "border-[#D4ECFD] text-[#55636F] bg-[#F8FCFF] hover:border-[#0D4478]"
                       }`}
                     >
                       <span>Guest Order</span>
@@ -506,14 +543,14 @@ export default function CheckoutForm({
                   </div>
 
                   {!isGuest ? (
-                    <div className="p-3.5 bg-[#F0F7FB] border border-[#4A8DB7]/30 rounded-xl text-xs text-[#1E3E5B] flex items-center gap-2.5">
-                      <Sparkles className="w-4 h-4 text-[#4A8DB7] shrink-0" />
+                    <div className="p-3.5 bg-[#E3F3FE] border border-[#1F74B2]/30 rounded-xl text-xs text-[#0D4478] flex items-center gap-2.5">
+                      <Sparkles className="w-4 h-4 text-[#17639B] shrink-0" />
                       <p>
-                        We will save your delivery profile and email you a <strong>1-click Magic Login link</strong> to set a password, track live dispatches, and earn Club points. Already have an account? <a href="/login?redirect=/checkout" className="text-[#4A8DB7] font-extrabold underline">Log in here</a>.
+                        We will save your delivery profile and email you a <strong>1-click Magic Login link</strong> to set a password, track live dispatches, and earn Club points. Already have an account? <a href="/login?redirect=/checkout" className="text-[#17639B] font-extrabold underline">Log in here</a>.
                       </p>
                     </div>
                   ) : (
-                    <div className="p-3.5 bg-[#FAF9F5] border border-[#EDE8DF] rounded-xl text-xs text-[#6C7A89]">
+                    <div className="p-3.5 bg-[#F8FCFF] border border-[#D4ECFD] rounded-xl text-xs text-[#55636F]">
                       ⚡ Fast guest checkout without account registration.
                     </div>
                   )}
@@ -523,9 +560,9 @@ export default function CheckoutForm({
               <form onSubmit={handleSubmitStep1} className="space-y-4">
                 {!userId && (
                   <div className="space-y-1.5 pb-2">
-                    <label className="text-xs font-bold uppercase tracking-wider text-[#1E3E5B] flex items-center justify-between">
+                    <label className="text-xs font-bold uppercase tracking-wider text-[#0D4478] flex items-center justify-between">
                       <span>{!isGuest ? "Email Address (for Account & Updates) *" : "Email Address (for Order Updates) *"}</span>
-                      <span className="text-[10px] text-[#6C7A89] font-normal">Order tracking link sent here</span>
+                      <span className="text-[11px] text-[#55636F] font-normal">Order tracking link sent here</span>
                     </label>
                     <input
                       type="email"
@@ -539,7 +576,7 @@ export default function CheckoutForm({
                 )}
                 {/* Quick Zone Selector for Bangladesh */}
                 <div className="space-y-1.5 pb-2">
-                  <label className="text-xs font-bold uppercase tracking-wider text-[#1E3E5B]">
+                  <label className="text-xs font-bold uppercase tracking-wider text-[#0D4478]">
                     Delivery Area (Quick Pick)
                   </label>
                   <div className="grid grid-cols-2 gap-3">
@@ -556,12 +593,12 @@ export default function CheckoutForm({
                       }}
                       className={`p-3 rounded-2xl border text-left text-xs transition-all ${
                         address.district === "Dhaka"
-                          ? "border-[#4A8DB7] bg-[#EBF5FB] text-[#1E3E5B] font-bold shadow-sm"
-                          : "border-[#EDE8DF] bg-[#FAF9F5] text-[#6C7A89] hover:border-[#4A8DB7]"
+                          ? "border-[#1F74B2] bg-[#E3F3FE] text-[#0D4478] font-bold shadow-sm"
+                          : "border-[#D4ECFD] bg-[#F8FCFF] text-[#55636F] hover:border-[#1F74B2]"
                       }`}
                     >
                       <span className="block font-bold">🏢 Inside Dhaka</span>
-                      <span className="text-[10px] text-[#6C7A89]">৳60–70 · 2–3 Days</span>
+                      <span className="text-[11px] text-[#55636F]">৳60–70 · 2–3 Days</span>
                     </button>
 
                     <button
@@ -573,12 +610,12 @@ export default function CheckoutForm({
                       }}
                       className={`p-3 rounded-2xl border text-left text-xs transition-all ${
                         address.district && address.district !== "Dhaka"
-                          ? "border-[#4A8DB7] bg-[#EBF5FB] text-[#1E3E5B] font-bold shadow-sm"
-                          : "border-[#EDE8DF] bg-[#FAF9F5] text-[#6C7A89] hover:border-[#4A8DB7]"
+                          ? "border-[#1F74B2] bg-[#E3F3FE] text-[#0D4478] font-bold shadow-sm"
+                          : "border-[#D4ECFD] bg-[#F8FCFF] text-[#55636F] hover:border-[#1F74B2]"
                       }`}
                     >
                       <span className="block font-bold">🏡 Outside Dhaka</span>
-                      <span className="text-[10px] text-[#6C7A89]">৳120–130 · 3–5 Days</span>
+                      <span className="text-[11px] text-[#55636F]">৳120–130 · 3–5 Days</span>
                     </button>
                   </div>
                 </div>
@@ -586,12 +623,12 @@ export default function CheckoutForm({
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {/* Phone First */}
                   <div className="space-y-1.5 md:col-span-2">
-                    <label className="text-xs font-bold uppercase tracking-wider text-[#1E3E5B] flex items-center justify-between">
+                    <label className="text-xs font-bold uppercase tracking-wider text-[#0D4478] flex items-center justify-between">
                       <span>Mobile Number (11 Digits) *</span>
-                      <span className="text-[10px] font-mono text-[#6C7A89]">e.g. 01712345678</span>
+                      <span className="text-[11px] font-mono text-[#55636F]">e.g. 01712345678</span>
                     </label>
                     <div className="relative flex items-center">
-                      <span className="absolute left-3.5 text-xs font-bold text-[#6C7A89] border-r border-[#EDE8DF] pr-2.5">
+                      <span className="absolute left-3.5 text-xs font-bold text-[#55636F] border-r border-[#D4ECFD] pr-2.5">
                         🇧🇩 +880
                       </span>
                       <input
@@ -612,7 +649,7 @@ export default function CheckoutForm({
 
                   {/* Full Name */}
                   <div className="space-y-1.5 md:col-span-2">
-                    <label className="text-xs font-bold uppercase tracking-wider text-[#1E3E5B]">Recipient Full Name *</label>
+                    <label className="text-xs font-bold uppercase tracking-wider text-[#0D4478]">Recipient Full Name *</label>
                     <input
                       placeholder="e.g. Tanzina Rahman"
                       value={address.name}
@@ -624,7 +661,7 @@ export default function CheckoutForm({
 
                   {/* Division */}
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold uppercase tracking-wider text-[#1E3E5B]">Division *</label>
+                    <label className="text-xs font-bold uppercase tracking-wider text-[#0D4478]">Division *</label>
                     <select
                       value={address.division}
                       onChange={e => { setAddress({ ...address, division: e.target.value, district: "", area: "" }); setErrors(prev => ({...prev, division: ""})) }}
@@ -638,7 +675,7 @@ export default function CheckoutForm({
 
                   {/* District */}
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold uppercase tracking-wider text-[#1E3E5B]">District *</label>
+                    <label className="text-xs font-bold uppercase tracking-wider text-[#0D4478]">District *</label>
                     <select
                       value={address.district}
                       onChange={e => { setAddress({ ...address, district: e.target.value, area: "" }); setErrors(prev => ({...prev, district: ""})) }}
@@ -653,7 +690,7 @@ export default function CheckoutForm({
 
                   {/* Area / Thana */}
                   <div className="space-y-1.5 md:col-span-2">
-                    <label className="text-xs font-bold uppercase tracking-wider text-[#1E3E5B]">Thana / Upazila / Police Station *</label>
+                    <label className="text-xs font-bold uppercase tracking-wider text-[#0D4478]">Thana / Upazila / Police Station *</label>
                     <input
                       list="area-suggestions"
                       value={address.area}
@@ -670,7 +707,7 @@ export default function CheckoutForm({
 
                   {/* Full Street Address */}
                   <div className="space-y-1.5 md:col-span-2">
-                    <label className="text-xs font-bold uppercase tracking-wider text-[#1E3E5B]">House / Flat / Road / Landmark *</label>
+                    <label className="text-xs font-bold uppercase tracking-wider text-[#0D4478]">House / Flat / Road / Landmark *</label>
                     <textarea
                       rows={2}
                       placeholder="e.g. House 14, Road 7, Block C, Apartment 4B (Near XYZ Mosque)"
@@ -683,7 +720,7 @@ export default function CheckoutForm({
                 </div>
 
                 <div className="pt-4">
-                  <button type="submit" className="w-full md:w-auto md:float-right px-8 py-4 bg-[#4A8DB7] hover:bg-[#367299] text-white font-bold tracking-wider flex items-center justify-center gap-2 transition-colors rounded-2xl text-xs shadow-sm">
+                  <button type="submit" className="w-full md:w-auto md:float-right px-8 py-4 bg-[#1F74B2] hover:bg-[#1F74B2] text-white font-bold tracking-wider flex items-center justify-center gap-2 transition-colors rounded-2xl text-xs shadow-sm">
                     Continue to Payment <ChevronRight className="w-4 h-4" />
                   </button>
                 </div>
@@ -733,8 +770,8 @@ export default function CheckoutForm({
                       <div className="ml-4 flex items-center gap-2">
                         <span className="font-bold block text-sm">bKash</span>
                         {isManualBkash
-                          ? <span className="text-[10px] bg-pink-100 text-pink-700 px-2 py-0.5 rounded font-bold uppercase tracking-widest">Manual</span>
-                          : <span className="text-[10px] bg-pink-100 text-pink-700 px-2 py-0.5 rounded font-bold uppercase tracking-widest">Fast</span>}
+                          ? <span className="text-[11px] bg-pink-100 text-pink-700 px-2 py-0.5 rounded font-bold uppercase tracking-widest">Manual</span>
+                          : <span className="text-[11px] bg-pink-100 text-pink-700 px-2 py-0.5 rounded font-bold uppercase tracking-widest">Fast</span>}
                       </div>
                     </label>
                     {paymentMethod === "BKASH" && isManualBkash && (
@@ -758,7 +795,7 @@ export default function CheckoutForm({
                       <input type="radio" name="payment" value="NAGAD" checked={paymentMethod === "NAGAD"} onChange={() => setPaymentMethod("NAGAD")} className="w-4 h-4 accent-bunny-navy" />
                       <div className="ml-4 flex items-center gap-2">
                         <span className="font-bold block text-sm">Nagad</span>
-                        {isManualNagad && <span className="text-[10px] bg-orange-100 text-orange-700 px-2 py-0.5 rounded font-bold uppercase tracking-widest">Manual</span>}
+                        {isManualNagad && <span className="text-[11px] bg-orange-100 text-orange-700 px-2 py-0.5 rounded font-bold uppercase tracking-widest">Manual</span>}
                       </div>
                     </label>
                     {paymentMethod === "NAGAD" && isManualNagad && (
@@ -776,11 +813,24 @@ export default function CheckoutForm({
                     )}
                   </div>
                 )}
+                  {enabledPaymentMethods.filter((m) => m === "SSLCOMMERZ" || m === "UDDOKTAPAY").map((m) => (
+                    <label key={m} className={`flex items-center gap-4 p-4 border rounded-xl cursor-pointer ${paymentMethod === m ? "border-bunny-navy shadow-sm" : "border-bunny-border"}`}>
+                      <input type="radio" name="payment" value={m} checked={paymentMethod === m} onChange={() => setPaymentMethod(m)} className="w-4 h-4 accent-[#0D4478]" />
+                      <span className="text-sm font-bold">{m === "SSLCOMMERZ" ? "Card / Mobile Banking (SSLCommerz)" : "Online Payment (UddoktaPay)"}</span>
+                    </label>
+                  ))}
+                <OrderBumps subtotal={subtotal} />
                 {/* Preferred delivery date */}
                 <div className="border border-bunny-border rounded-xl p-4 space-y-3">
                   <label className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-bunny-text-muted">
                     <Calendar className="w-4 h-4" /> Preferred Delivery Date (Optional)
                   </label>
+                  {allowedDates ? (
+                    <select aria-label="Preferred delivery date" value={deliveryDate} onChange={(e) => setDeliveryDate(e.target.value)} className={inputCls}>
+                      <option value="">Any day</option>
+                      {allowedDates.map((d) => <option key={d} value={d}>{new Date(d).toLocaleDateString("en-BD", { weekday: "short", day: "numeric", month: "short" })}</option>)}
+                    </select>
+                  ) : (
                   <input
                     type="date"
                     value={deliveryDate}
@@ -789,6 +839,7 @@ export default function CheckoutForm({
                     onChange={e => setDeliveryDate(e.target.value)}
                     className={inputCls}
                   />
+                  )}
                   <p className="text-xs text-bunny-text-muted">We will try our best to deliver by your preferred date.</p>
                 </div>
 
@@ -1032,7 +1083,7 @@ export default function CheckoutForm({
               <button
                 onClick={handlePlaceOrder}
                 disabled={loading}
-                className="w-full py-4 bg-bunny-navy text-white font-bold uppercase tracking-widest flex items-center justify-center gap-2 hover:bg-bunny-blue hover:shadow-lg hover:shadow-bunny-blue/20 transition-all duration-300 rounded-full disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
+                className="w-full py-4 bg-[#C4336A] text-white font-bold uppercase tracking-widest flex items-center justify-center gap-2 hover:bg-[#B52D60] hover:shadow-lg hover:shadow-bunny-blue/20 transition-all duration-300 rounded-full disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
               >
                 {loading ? (
                   <>
@@ -1054,7 +1105,7 @@ export default function CheckoutForm({
           <h2 className="text-xl font-heading font-bold mb-6">Order Summary</h2>
           <div className="space-y-4 mb-6 max-h-[300px] overflow-y-auto pr-2">
             {items.map((item) => (
-              <div key={item.variantId} className="flex gap-4">
+              <div key={item.id} className="flex gap-4">
                 <div className="relative h-20 w-16 bg-bunny-muted shrink-0 rounded overflow-hidden">
                   <Image src={item.image || "/placeholder.jpg"} alt={item.name} fill sizes="64px" className="object-cover" />
                 </div>
@@ -1063,7 +1114,7 @@ export default function CheckoutForm({
                   <p className="text-bunny-text-muted text-xs mt-0.5">{item.size} / {item.color}</p>
                   <div className="flex justify-between items-center mt-2">
                     <span className="text-xs text-bunny-text-muted">Qty: {item.quantity}</span>
-                    <span className="font-mono font-bold">৳{(item.price * item.quantity).toLocaleString()}</span>
+                    <span className="font-mono font-bold">৳{(unitPrice(item) * item.quantity).toLocaleString()}</span>
                   </div>
                 </div>
               </div>
@@ -1183,7 +1234,7 @@ function ManualPaymentForm({
       {/* Screenshot upload */}
       <div className="space-y-1.5">
         <label className="text-xs font-bold uppercase tracking-widest text-bunny-text-muted">
-          Payment Screenshot <span className="text-bunny-text-muted text-[10px] font-normal normal-case">(optional but recommended)</span>
+          Payment Screenshot <span className="text-bunny-text-muted text-[11px] font-normal normal-case">(optional but recommended)</span>
         </label>
         {uploadedUrl ? (
           <div className="flex items-center gap-2 text-xs text-green-700 bg-green-50 border border-green-200 rounded-lg px-3 py-2">

@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic"
 
 export default async function ExpensesPage() {
   const { error } = await requireAdmin()
-  if (error) redirect("/admin/login")
+  if (error) redirect("/login")
 
   const expenses = await prisma.expense.findMany({
     orderBy: { date: "desc" },

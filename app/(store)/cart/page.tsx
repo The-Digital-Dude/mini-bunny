@@ -83,7 +83,7 @@ export default function CartPage() {
 
   if (items.length === 0) {
     return (
-      <div className="container mx-auto px-4 py-24 md:py-32 flex flex-col items-center justify-center text-center">
+      <div className="container mx-auto py-24 md:py-32 flex flex-col items-center justify-center text-center">
         <div className="w-24 h-24 rounded-full bg-bunny-muted flex items-center justify-center text-bunny-border mb-8">
           <ShoppingBag className="w-10 h-10" />
         </div>
@@ -92,7 +92,7 @@ export default function CartPage() {
           Looks like you haven't added anything to your bag yet. Let's get you started with our latest arrivals.
         </p>
         <Link href="/shop">
-          <button className="px-8 py-4 bg-bunny-navy text-white font-bold uppercase tracking-widest rounded-full hover:bg-bunny-blue hover:shadow-lg hover:shadow-bunny-blue/20 transition-all duration-300">
+          <button className="px-8 py-4 bg-[#C4336A] text-white font-bold uppercase tracking-widest rounded-full hover:bg-[#B52D60] hover:shadow-lg hover:shadow-bunny-blue/20 transition-all duration-300">
             Shop New Arrivals
           </button>
         </Link>
@@ -101,7 +101,7 @@ export default function CartPage() {
   }
 
   return (
-    <div className="container mx-auto px-4 py-12 md:py-16">
+    <div className="container mx-auto py-12 md:py-16">
       <h1 className="text-4xl md:text-5xl font-heading font-bold text-bunny-navy mb-2">Your Bag</h1>
       <p className="text-sm text-bunny-text-muted mb-8 uppercase tracking-widest font-medium">{items.length} Items</p>
 
@@ -110,7 +110,7 @@ export default function CartPage() {
         {/* Cart Items */}
         <div className="lg:w-2/3 space-y-8">
           {items.map((item) => (
-            <div key={item.variantId} className="flex gap-6 border-b border-bunny-border pb-8">
+            <div key={item.id} className="flex gap-6 border-b border-bunny-border pb-8">
               <Link href={`/shop/${item.productSlug}`} className="relative w-32 md:w-40 aspect-[3/4] shrink-0 bg-bunny-muted rounded-md overflow-hidden block">
                 <Image src={item.image || "/placeholder.jpg"} alt={item.name} fill sizes="160px" className="object-cover" />
               </Link>
@@ -131,21 +131,21 @@ export default function CartPage() {
                   <div className="flex items-center border border-bunny-border rounded-full overflow-hidden">
                     <button 
                       className="px-4 py-2 text-bunny-text-muted hover:bg-bunny-muted hover:text-bunny-navy transition-colors"
-                      onClick={() => updateQuantity(item.variantId, Math.max(1, item.quantity - 1))}
+                      onClick={() => updateQuantity(item.id, Math.max(1, item.quantity - 1))}
                     >
                       <Minus className="w-4 h-4" />
                     </button>
                     <span className="w-8 text-center text-sm font-medium">{item.quantity}</span>
                     <button 
                       className="px-4 py-2 text-bunny-text-muted hover:bg-bunny-muted hover:text-bunny-navy transition-colors"
-                      onClick={() => updateQuantity(item.variantId, item.quantity + 1)}
+                      onClick={() => updateQuantity(item.id, item.quantity + 1)}
                     >
                       <Plus className="w-4 h-4" />
                     </button>
                   </div>
                   
                   <button 
-                    onClick={() => removeItem(item.variantId)} 
+                    onClick={() => removeItem(item.id)} 
                     className="text-sm text-bunny-text-muted underline underline-offset-4 hover:text-bunny-error transition-colors flex items-center gap-1"
                   >
                     <Trash2 className="w-4 h-4" /> Remove

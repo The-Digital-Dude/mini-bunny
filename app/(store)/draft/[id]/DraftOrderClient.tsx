@@ -33,7 +33,7 @@ export default function DraftOrderClient({ draft }: { draft: Draft }) {
   const acceptDraft = () => {
     clearCart()
     draft.items.forEach((item) =>
-      addItem({ id: item.variantId, productId: item.productId, productSlug: "", variantId: item.variantId, name: item.name, price: item.price, image: "", quantity: item.quantity, size: item.size, color: item.color })
+      addItem({ id: item.variantId, productId: item.productId, productSlug: "", variantId: item.variantId, name: item.name, price: item.price, image: "", quantity: item.quantity, size: item.size, color: item.color, draftId: draft.id })
     )
     router.push("/checkout")
   }
@@ -77,7 +77,7 @@ export default function DraftOrderClient({ draft }: { draft: Draft }) {
       </div>
 
       {!expired && draft.status === "OPEN" && (
-        <button onClick={acceptDraft} className="w-full py-3 bg-black text-white rounded-xl font-semibold">
+        <button onClick={acceptDraft} className="w-full py-3 bg-[#C4336A] hover:bg-[#B52D60] text-white rounded-xl font-semibold">
           Accept & Proceed to Checkout
         </button>
       )}

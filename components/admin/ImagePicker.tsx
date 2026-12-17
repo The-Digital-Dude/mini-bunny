@@ -79,7 +79,7 @@ export default function ImagePicker({ value, onChange, bucket }: Props) {
               <Upload className="w-6 h-6 text-muted-foreground" />
               <p className="text-xs text-muted-foreground text-center">
                 Drop image here or click to browse<br />
-                <span className="text-[10px]">JPG, PNG, WEBP up to 5MB</span>
+                <span className="text-[11px]">JPG, PNG, WEBP up to 5MB</span>
               </p>
             </>
           )}

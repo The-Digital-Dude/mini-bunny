@@ -121,7 +121,7 @@ export default function AddressList() {
               }`}
             >
               {address.isDefault && (
-                <span className="absolute top-4 right-4 bg-bunny-blue text-white text-[10px] font-bold uppercase tracking-widest px-2 py-1 rounded-full">
+                <span className="absolute top-4 right-4 bg-bunny-blue text-[#0D4478] text-[11px] font-bold uppercase tracking-widest px-2 py-1 rounded-full">
                   Default
                 </span>
               )}

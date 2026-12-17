@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
+import { runWorkflows } from "@/lib/workflowEngine"
+import { gatewayData } from "@/lib/payments"
 import { executePayment } from "@/lib/bkash"
 import { awardPoints } from "@/lib/loyalty"
 
@@ -20,6 +22,13 @@ export async function GET(req: Request) {
       return NextResponse.redirect(`${appUrl}/order/${orderId}?payment=failed`)
     }
 
+    // the payment must be the one created for this order
+    const started = await prisma.payment.findUnique({ where: { orderId } })
+    const startedData = gatewayData(started?.gatewayResponse)
+    if (startedData.paymentID !== paymentID) {
+      return NextResponse.redirect(`${appUrl}/order/${orderId}?payment=failed`)
+    }
+
     // Execute the payment
     const bkashData = await executePayment(paymentID)
 
@@ -31,8 +40,7 @@ export async function GET(req: Request) {
     // Success! Update DB.
     const trxID = bkashData.trxID
 
-    const existingPayment = await prisma.payment.findUnique({ where: { orderId } })
-    const isDeposit = (existingPayment?.gatewayResponse as any)?.isDeposit === true
+    const isDeposit = startedData.isDeposit === true
 
     await prisma.payment.update({
       where: { orderId: orderId },
@@ -76,6 +84,8 @@ export async function GET(req: Request) {
         console.error("Failed to award loyalty points:", err)
       }
     }
+
+    runWorkflows("PAYMENT_RECEIVED", { orderId, orderNumber: order.orderNumber, total: Number(order.total), userId: order.userId }).catch(() => {})
 
     return NextResponse.redirect(`${appUrl}/order/${orderId}?payment=success`)
   } catch (error: any) {

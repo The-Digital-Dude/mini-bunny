@@ -14,8 +14,8 @@ import { Switch } from "@/components/ui/switch"
 import { cn } from "@/lib/utils"
 import {
   Store, CreditCard, Truck, Percent, Mail, BarChart2, Users, ChevronRight,
-  Monitor, Smartphone, Eye, Send, Sparkles, CheckCircle2, RefreshCw, Layers, Zap, ExternalLink
-} from "lucide-react"
+  Monitor, Smartphone, Eye, Send, Sparkles, CheckCircle2, RefreshCw, Layers, Zap, ExternalLink, Plug } from "lucide-react"
+import IntegrationsPanel from "@/components/admin/IntegrationsPanel"
 
 type Staff = { id: string; name: string; email: string; role: string }
 
@@ -25,6 +25,7 @@ const TABS = [
   { id: "shipping", label: "Shipping & Tax", icon: Truck },
   { id: "email", label: "Email / SMTP", icon: Mail },
   { id: "tracking", label: "Tracking & SEO", icon: BarChart2 },
+  { id: "integrations", label: "Integrations", icon: Plug },
   { id: "staff", label: "Staff", icon: Users },
 ]
 
@@ -86,6 +87,7 @@ export function SettingsClient({
   const [isSmtpSaving, setIsSmtpSaving] = useState(false)
   const [isSendingTest, setIsSendingTest] = useState(false)
   const [abandonedCartEmailEnabled, setAbandonedCartEmailEnabled] = useState(initialSettings["abandoned_cart_email_enabled"] === "true")
+  const [abandonedCartSmsEnabled, setAbandonedCartSmsEnabled] = useState(initialSettings["abandoned_cart_sms_enabled"] === "true")
   const [abandonedCartCouponCode, setAbandonedCartCouponCode] = useState(initialSettings["abandoned_cart_coupon_code"] || "COMEBACK10")
   const [abandonedCartDiscountType, setAbandonedCartDiscountType] = useState(initialSettings["abandoned_cart_discount_type"] || "PERCENTAGE")
   const [abandonedCartDiscountValue, setAbandonedCartDiscountValue] = useState(initialSettings["abandoned_cart_discount_value"] || "10")
@@ -254,6 +256,7 @@ export function SettingsClient({
     try {
       const ok = await patch({
         abandoned_cart_email_enabled: abandonedCartEmailEnabled,
+        abandoned_cart_sms_enabled: abandonedCartSmsEnabled,
         abandoned_cart_coupon_code: abandonedCartCouponCode,
         abandoned_cart_discount_type: abandonedCartDiscountType,
         abandoned_cart_discount_value: abandonedCartDiscountValue,
@@ -598,7 +601,7 @@ export function SettingsClient({
                 {/* Subject Preview Bar */}
                 {previewSubject && (
                   <div className="mt-3 pt-3 border-t border-slate-100 flex items-center gap-2 text-xs">
-                    <span className="font-bold text-slate-500 uppercase tracking-wider text-[10px]">Subject:</span>
+                    <span className="font-bold text-slate-500 uppercase tracking-wider text-[11px]">Subject:</span>
                     <span className="font-semibold text-slate-800 bg-white border border-slate-200/80 px-2.5 py-1 rounded-md shadow-2xs font-sans">
                       {previewSubject}
                     </span>
@@ -616,7 +619,7 @@ export function SettingsClient({
                     )}
                   >
                     {/* Frame Top Bar */}
-                    <div className="bg-slate-800 text-slate-200 px-3 py-1.5 flex items-center justify-between text-[10px] font-mono select-none">
+                    <div className="bg-slate-800 text-slate-200 px-3 py-1.5 flex items-center justify-between text-[11px] font-mono select-none">
                       <div className="flex items-center gap-1.5">
                         <span className="w-2 h-2 rounded-full bg-red-400" />
                         <span className="w-2 h-2 rounded-full bg-amber-400" />
@@ -682,6 +685,11 @@ export function SettingsClient({
                   label="Send abandoned cart recovery emails"
                   description="Automatically emails saved carts 1 hour and 24 hours after checkout abandonment."
                   checked={abandonedCartEmailEnabled} onChange={setAbandonedCartEmailEnabled}
+                />
+                <ToggleRow
+                  label="Send an SMS reminder 2 hours after abandonment"
+                  description="Texts shoppers who left a phone number at checkout, with a link back to their cart. Needs SMS set up under Integrations. Sent once per cart."
+                  checked={abandonedCartSmsEnabled} onChange={setAbandonedCartSmsEnabled}
                 />
 
                 {abandonedCartEmailEnabled && (
@@ -813,6 +821,17 @@ export function SettingsClient({
           </div>
         )}
 
+        {/* Integrations (SMS, couriers, WhatsApp) */}
+        {activeTab === "integrations" && (
+          <div className="space-y-4">
+            <div>
+              <h2 className="text-lg font-semibold">Integrations</h2>
+              <p className="text-sm text-muted-foreground">API keys for SMS, couriers and WhatsApp.</p>
+            </div>
+            <IntegrationsPanel />
+          </div>
+        )}
+
         {/* Staff */}
         {activeTab === "staff" && (
           <div className="space-y-6">
@@ -833,7 +852,7 @@ export function SettingsClient({
                       <Select value={inviteRole} onValueChange={(val) => setInviteRole(val || "STAFF")}>
                         <SelectTrigger><SelectValue /></SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="STAFF">Staff (Limited Access)</SelectItem>
+                          <SelectItem value="STAFF">Staff (no admin access yet)</SelectItem>
                           <SelectItem value="ADMIN">Administrator (Full Access)</SelectItem>
                         </SelectContent>
                       </Select>

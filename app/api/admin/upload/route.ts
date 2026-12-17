@@ -3,16 +3,16 @@ import { requireAdmin } from "@/lib/adminAuth"
 import { createAdminClient } from "@/lib/supabase"
 import { cdnUrl } from "@/lib/cdn"
 
-const ALLOWED_BUCKETS = ["product-images", "category-images", "brand-images", "bundle-images", "blog-images"]
+const ALLOWED_BUCKETS = ["product-images", "category-images", "brand-images", "bundle-images", "blog-images", "banner-images"]
 const MAX_WIDTH = 1200
 const WEBP_QUALITY = 82
 
-async function compressToWebP(buffer: ArrayBuffer): Promise<{ data: Buffer; contentType: string; ext: string }> {
+async function compressToWebP(buffer: ArrayBuffer, maxWidth = MAX_WIDTH, quality = WEBP_QUALITY): Promise<{ data: Buffer; contentType: string; ext: string }> {
   try {
     const sharp = (await import("sharp")).default
     const data = await sharp(Buffer.from(buffer))
-      .resize({ width: MAX_WIDTH, withoutEnlargement: true })
-      .webp({ quality: WEBP_QUALITY })
+      .resize({ width: maxWidth, withoutEnlargement: true })
+      .webp({ quality })
       .toBuffer()
     return { data, contentType: "image/webp", ext: "webp" }
   } catch {
@@ -47,7 +47,7 @@ export async function POST(req: NextRequest) {
     }
 
     const arrayBuffer = await file.arrayBuffer()
-    const { data: compressed, contentType: compressedType, ext: compressedExt } = await compressToWebP(arrayBuffer)
+    const { data: compressed, contentType: compressedType, ext: compressedExt } = await compressToWebP(arrayBuffer, ...(BUCKET === "banner-images" ? [1920, 88] as const : []))
 
     const filename = `${Date.now()}-${Math.random().toString(36).slice(2)}.${compressedExt}`
 

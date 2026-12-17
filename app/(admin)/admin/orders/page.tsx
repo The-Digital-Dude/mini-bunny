@@ -20,6 +20,7 @@ export default async function OrdersPage({
     search?: string
     status?: string
     paymentMethod?: string
+    channel?: string
     page?: string
   }>
 }) {
@@ -27,6 +28,7 @@ export default async function OrdersPage({
   const search = params.search || ""
   const status = params.status || ""
   const paymentMethod = params.paymentMethod || ""
+  const channel = params.channel || ""
   const page = Math.max(1, parseInt(params.page || "1"))
   const skip = (page - 1) * PAGE_SIZE
 
@@ -42,6 +44,7 @@ export default async function OrdersPage({
       : {}),
     ...(status ? { status } : {}),
     ...(paymentMethod ? { paymentMethod } : {}),
+    ...(channel ? { channel } : {}),
   }
 
   const [orders, total] = await Promise.all([
@@ -106,6 +109,7 @@ export default async function OrdersPage({
           currentSearch={search}
           currentStatus={status}
           currentPayment={paymentMethod}
+          currentChannel={channel}
         />
         <OrdersBulkClient
           orders={serializedOrders as any}

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://www.minibunny.com"
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://minibunnybd.com"
 
 function escapeXml(str: string) {
   return str
@@ -17,7 +17,7 @@ export async function GET() {
     where: { isActive: true },
     include: {
       images: { take: 1, orderBy: { sortOrder: "asc" } },
-      category: true,
+      category: { include: { parent: true } },
       variants: { where: { stock: { gt: 0 } }, take: 1 },
     },
     take: 1000,
@@ -49,8 +49,7 @@ export async function GET() {
       <g:price>${price} BDT</g:price>
       ${salePrice ? `<g:sale_price>${salePrice} BDT</g:sale_price>` : ""}
       <g:brand>${escapeXml(storeName)}</g:brand>
-      <g:google_product_category>Apparel &amp; Accessories &gt; Clothing</g:google_product_category>
-      <g:product_type>${escapeXml(p.category?.name ?? "Clothing")}</g:product_type>
+      <g:product_type>${escapeXml([p.category?.parent?.name, p.category?.name].map((n) => n?.trim()).filter(Boolean).join(" > ") || "Baby Products")}</g:product_type>
       <g:identifier_exists>no</g:identifier_exists>
     </item>`
     })

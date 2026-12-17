@@ -1,4 +1,4 @@
-import prisma from "@/lib/prisma"
+import { getIntegration } from "@/lib/integrations"
 
 export interface UddoktaPayConfig {
   baseUrl: string
@@ -11,15 +11,10 @@ export interface UddoktaPayVerifyResponse {
   metadata?: { order_id?: string }
 }
 
-async function getSetting(key: string): Promise<string> {
-  const s = await prisma.setting.findUnique({ where: { key } })
-  return s?.value ?? ""
-}
-
 export async function getUddoktaPayConfig(): Promise<UddoktaPayConfig> {
   const [baseUrl, apiKey] = await Promise.all([
-    getSetting("uddoktapay_base_url"),
-    getSetting("uddoktapay_api_key"),
+    getIntegration("uddoktapay_base_url"),
+    getIntegration("uddoktapay_api_key"),
   ])
   return { baseUrl, apiKey }
 }

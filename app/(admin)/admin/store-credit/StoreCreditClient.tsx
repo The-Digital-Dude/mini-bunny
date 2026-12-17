@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { usePagination, Pager } from "@/components/admin/Pager"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -14,6 +15,7 @@ type Customer = { id: string; name: string | null; email: string }
 
 export default function StoreCreditClient({ data, customers }: { data: Credit[]; customers: Customer[] }) {
   const [credits, setCredits] = useState(data)
+  const pg = usePagination(credits, 20)
   const [open, setOpen] = useState(false)
   const [form, setForm] = useState({ userId: "", amount: "", reason: "", type: "CREDIT" })
   const [saving, setSaving] = useState(false)
@@ -94,7 +96,7 @@ export default function StoreCreditClient({ data, customers }: { data: Credit[];
           </TableHeader>
           <TableBody>
             {credits.length === 0 && <TableRow><TableCell colSpan={3} className="text-center text-muted-foreground py-8">No store credits issued yet.</TableCell></TableRow>}
-            {credits.map(c => (
+            {pg.pageItems.map(c => (
               <TableRow key={c.id}>
                 <TableCell className="font-medium">{c.user.name || "—"}</TableCell>
                 <TableCell className="text-muted-foreground text-sm">{c.user.email}</TableCell>
@@ -103,6 +105,7 @@ export default function StoreCreditClient({ data, customers }: { data: Credit[];
             ))}
           </TableBody>
         </Table>
+        <Pager {...pg} onPage={pg.setPage} />
       </div>
     </div>
   )

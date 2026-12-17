@@ -1,11 +1,12 @@
 import prisma from "@/lib/prisma"
+import { INTEGRATION_KEYS } from "@/lib/integrationFields"
 import { SettingsClient } from "./SettingsClient"
 import { AdminPageHeader } from "@/components/admin/ui/AdminPageHeader"
 
 export const dynamic = "force-dynamic"
 
 export default async function SettingsPage() {
-  const settings = await prisma.setting.findMany()
+  const settings = await prisma.setting.findMany({ where: { key: { notIn: INTEGRATION_KEYS } } })
   const settingsMap = settings.reduce((acc, setting) => {
     acc[setting.key] = setting.value
     return acc

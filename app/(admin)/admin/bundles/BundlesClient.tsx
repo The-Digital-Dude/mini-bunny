@@ -23,7 +23,7 @@ type Bundle = {
 
 const empty = () => ({
   name: "", slug: "", description: "", image: "",
-  type: "FIXED", minItems: "", maxItems: "", isActive: true,
+  type: "FIXED", minItems: "", maxItems: "", discountPct: "", isActive: true,
   items: [] as { productId: string; quantity: number }[],
 })
 
@@ -47,6 +47,7 @@ export default function BundlesClient({ data, products }: { data: Bundle[]; prod
       image: b.image || "", type: b.type,
       minItems: b.minItems ? String(b.minItems) : "",
       maxItems: b.maxItems ? String(b.maxItems) : "",
+      discountPct: (b as any).discountPct ? String((b as any).discountPct) : "",
       isActive: b.isActive,
       items: b.items.map(i => ({ productId: i.productId, quantity: i.quantity })),
     })
@@ -135,6 +136,10 @@ export default function BundlesClient({ data, products }: { data: Bundle[]; prod
                   <ImagePicker value={form.image} onChange={(url) => setForm({ ...form, image: url })} bucket="bundle-images" />
                 </div>
               </div>
+            </div>
+            <div>
+              <label className="text-sm font-medium">Bundle discount % (when the whole set is bought)</label>
+              <Input type="number" min="0" max="90" value={form.discountPct} onChange={e => setForm({ ...form, discountPct: e.target.value })} />
             </div>
             {form.type === "PICK_N" && (
               <div className="grid grid-cols-2 gap-4">

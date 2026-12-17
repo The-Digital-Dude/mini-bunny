@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { usePagination, Pager } from "@/components/admin/Pager"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -59,6 +60,8 @@ export default function GiftCardsClient({ data }: { data: GiftCard[] }) {
       ? activeCards
       : cards
 
+
+  const pg = usePagination(filteredCards, 20)
   async function refreshList() {
     try {
       const res = await fetch("/api/admin/gift-cards")
@@ -153,7 +156,7 @@ export default function GiftCardsClient({ data }: { data: GiftCard[] }) {
           <div className="text-xs text-muted-foreground uppercase font-bold tracking-wide">
             Active Cards
           </div>
-          <div className="text-2xl font-bold mt-1 text-[#1E3E5B]">
+          <div className="text-2xl font-bold mt-1 text-[#0D4478]">
             {activeCards.length}
           </div>
           <p className="text-[11px] text-muted-foreground mt-0.5">Ready for redemption</p>
@@ -163,7 +166,7 @@ export default function GiftCardsClient({ data }: { data: GiftCard[] }) {
           <div className="text-xs text-muted-foreground uppercase font-bold tracking-wide">
             Total Value Issued
           </div>
-          <div className="text-2xl font-bold mt-1 text-[#1E3E5B] font-mono">
+          <div className="text-2xl font-bold mt-1 text-[#0D4478] font-mono">
             ৳{totalIssued.toLocaleString()}
           </div>
           <p className="text-[11px] text-muted-foreground mt-0.5">Paid vouchers</p>
@@ -188,13 +191,13 @@ export default function GiftCardsClient({ data }: { data: GiftCard[] }) {
             onClick={() => setActiveFilter("pending")}
             className={`px-4 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
               activeFilter === "pending"
-                ? "bg-white text-[#1E3E5B] shadow-xs font-black"
+                ? "bg-white text-[#0D4478] shadow-xs font-black"
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
             <span>Pending Verification</span>
             {pendingCards.length > 0 && (
-              <span className="px-1.5 py-0.2 bg-amber-500 text-white rounded-full text-[10px] font-black">
+              <span className="px-1.5 py-0.2 bg-amber-500 text-white rounded-full text-[11px] font-black">
                 {pendingCards.length}
               </span>
             )}
@@ -204,7 +207,7 @@ export default function GiftCardsClient({ data }: { data: GiftCard[] }) {
             onClick={() => setActiveFilter("active")}
             className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${
               activeFilter === "active"
-                ? "bg-white text-[#1E3E5B] shadow-xs font-black"
+                ? "bg-white text-[#0D4478] shadow-xs font-black"
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
@@ -215,7 +218,7 @@ export default function GiftCardsClient({ data }: { data: GiftCard[] }) {
             onClick={() => setActiveFilter("all")}
             className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${
               activeFilter === "all"
-                ? "bg-white text-[#1E3E5B] shadow-xs font-black"
+                ? "bg-white text-[#0D4478] shadow-xs font-black"
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
@@ -227,7 +230,7 @@ export default function GiftCardsClient({ data }: { data: GiftCard[] }) {
           <Button variant="outline" size="sm" onClick={refreshList} className="rounded-xl">
             <RefreshCw className="w-3.5 h-3.5 mr-1" /> Refresh
           </Button>
-          <Button onClick={() => setOpen(true)} className="rounded-xl bg-[#1E3E5B] hover:bg-[#152e44]">
+          <Button onClick={() => setOpen(true)} className="rounded-xl bg-[#0D4478] hover:bg-[#083158]">
             <PlusCircle className="w-4 h-4 mr-1.5" /> Issue Complimentary Card
           </Button>
         </div>
@@ -300,7 +303,7 @@ export default function GiftCardsClient({ data }: { data: GiftCard[] }) {
               <label className="text-xs font-medium">Send voucher email to recipient</label>
             </div>
             <Button
-              className="w-full rounded-xl bg-[#1E3E5B] hover:bg-[#152e44] mt-2"
+              className="w-full rounded-xl bg-[#0D4478] hover:bg-[#083158] mt-2"
               onClick={handleCreate}
               disabled={saving}
             >
@@ -334,7 +337,7 @@ export default function GiftCardsClient({ data }: { data: GiftCard[] }) {
                 </TableCell>
               </TableRow>
             )}
-            {filteredCards.map((c) => {
+            {pg.pageItems.map((c) => {
               const isPending = c.paymentStatus === "PENDING_VERIFICATION"
               const isRejected = c.paymentStatus === "REJECTED"
 
@@ -342,7 +345,7 @@ export default function GiftCardsClient({ data }: { data: GiftCard[] }) {
                 <TableRow key={c.id} className={isPending ? "bg-amber-50/40" : ""}>
                   <TableCell>
                     <div className="flex items-center gap-2">
-                      <code className="font-mono text-xs font-bold text-[#1E3E5B] bg-muted/60 px-2 py-1 rounded-lg">
+                      <code className="font-mono text-xs font-bold text-[#0D4478] bg-muted/60 px-2 py-1 rounded-lg">
                         {c.code}
                       </code>
                       <button
@@ -357,22 +360,22 @@ export default function GiftCardsClient({ data }: { data: GiftCard[] }) {
                         )}
                       </button>
                     </div>
-                    <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold block mt-0.5">
+                    <span className="text-[11px] text-muted-foreground uppercase tracking-wider font-semibold block mt-0.5">
                       {c.theme || "classic-gold"}
                     </span>
                   </TableCell>
 
                   <TableCell>
-                    <div className="text-xs font-bold text-[#1E3E5B]">{c.recipientName}</div>
+                    <div className="text-xs font-bold text-[#0D4478]">{c.recipientName}</div>
                     <div className="text-[11px] text-muted-foreground">{c.recipientEmail}</div>
                     {c.senderName && (
-                      <div className="text-[10px] text-muted-foreground italic mt-0.5">
+                      <div className="text-[11px] text-muted-foreground italic mt-0.5">
                         from {c.senderName}
                       </div>
                     )}
                   </TableCell>
 
-                  <TableCell className="font-mono font-bold text-xs text-[#1E3E5B]">
+                  <TableCell className="font-mono font-bold text-xs text-[#0D4478]">
                     ৳{Number(c.amount).toLocaleString()}
                   </TableCell>
 
@@ -389,7 +392,7 @@ export default function GiftCardsClient({ data }: { data: GiftCard[] }) {
                   <TableCell>
                     <div className="space-y-1">
                       <div className="flex items-center gap-1.5">
-                        <span className={`text-[10px] font-black px-2 py-0.5 rounded-md ${
+                        <span className={`text-[11px] font-black px-2 py-0.5 rounded-md ${
                           c.paymentMethod === "BKASH" ? "bg-[#E2136E]/10 text-[#E2136E]" :
                           c.paymentMethod === "NAGAD" ? "bg-[#F7941D]/10 text-[#F7941D]" :
                           "bg-blue-100 text-blue-700"
@@ -402,26 +405,26 @@ export default function GiftCardsClient({ data }: { data: GiftCard[] }) {
                           Trx: {c.paymentTrxId}
                         </div>
                       ) : (
-                        <span className="text-[10px] text-muted-foreground">No TrxID</span>
+                        <span className="text-[11px] text-muted-foreground">No TrxID</span>
                       )}
                     </div>
                   </TableCell>
 
                   <TableCell>
                     {isPending ? (
-                      <Badge variant="outline" className="bg-amber-100 text-amber-800 border-amber-300 gap-1 text-[10px]">
+                      <Badge variant="outline" className="bg-amber-100 text-amber-800 border-amber-300 gap-1 text-[11px]">
                         <Clock className="w-3 h-3" /> Awaiting Verification
                       </Badge>
                     ) : isRejected ? (
-                      <Badge variant="destructive" className="text-[10px]">
+                      <Badge variant="destructive" className="text-[11px]">
                         Rejected
                       </Badge>
                     ) : c.isActive ? (
-                      <Badge variant="outline" className="bg-emerald-100 text-emerald-800 border-emerald-300 gap-1 text-[10px]">
+                      <Badge variant="outline" className="bg-emerald-100 text-emerald-800 border-emerald-300 gap-1 text-[11px]">
                         <CheckCircle2 className="w-3 h-3" /> Active & Verified
                       </Badge>
                     ) : (
-                      <Badge variant="secondary" className="text-[10px]">
+                      <Badge variant="secondary" className="text-[11px]">
                         Inactive / Spent
                       </Badge>
                     )}
@@ -463,6 +466,7 @@ export default function GiftCardsClient({ data }: { data: GiftCard[] }) {
             })}
           </TableBody>
         </Table>
+        <Pager {...pg} onPage={pg.setPage} />
       </div>
     </div>
   )

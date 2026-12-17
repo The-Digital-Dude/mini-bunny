@@ -2,7 +2,7 @@ export default function ProductDetailLoading() {
   return (
     <div className="min-h-screen bg-bunny-bg animate-pulse">
       {/* Breadcrumb Skeleton */}
-      <div className="container mx-auto px-4 py-6">
+      <div className="container mx-auto py-6">
         <div className="flex gap-2 items-center">
           <div className="h-3 w-12 bg-bunny-muted/60 rounded-full" />
           <div className="h-3 w-3 bg-bunny-muted/40 rounded-full" />
@@ -12,7 +12,7 @@ export default function ProductDetailLoading() {
         </div>
       </div>
 
-      <div className="container mx-auto px-4 pb-16 md:pb-24">
+      <div className="container mx-auto pb-16 md:pb-24">
         <div className="flex flex-col lg:flex-row gap-12 lg:gap-20">
           
           {/* Left: Gallery Skeleton */}

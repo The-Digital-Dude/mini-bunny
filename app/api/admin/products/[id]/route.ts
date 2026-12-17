@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server"
+import { notifyPriceDrop } from "@/lib/priceDrop"
 import { revalidatePath } from "next/cache"
 import prisma from "@/lib/prisma"
 import { requireAdmin } from "@/lib/adminAuth"
@@ -33,11 +34,16 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
     const body = await req.json()
     const { name, slug, description, price, comparePrice, categoryId, tags, isActive, isFeatured, seoTitle, seoDescription, seoKeywords, videoUrl, sizeChartImage, images, variants } = body
 
+    const before = await prisma.product.findUnique({ where: { id }, select: { price: true } })
+
     // Update product fields
     const product = await prisma.product.update({
       where: { id },
       data: { name, slug, description, price, comparePrice: comparePrice ? Number(comparePrice) : null, categoryId, tags, isActive, isFeatured, seoTitle: seoTitle || null, seoDescription: seoDescription || null, seoKeywords: seoKeywords || null, videoUrl: videoUrl || null, sizeChartImage: sizeChartImage || null },
     })
+
+    // Tell wishlist customers when the price goes down (fire-and-forget)
+    if (before) notifyPriceDrop(id, Number(before.price), Number(product.price)).catch(() => {})
 
     // Sync images: delete old, recreate
     if (Array.isArray(images)) {

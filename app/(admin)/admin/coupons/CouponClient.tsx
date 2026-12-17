@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { usePagination, Pager } from "@/components/admin/Pager"
 import { useRouter } from "next/navigation"
 import { format } from "date-fns"
 import { toast } from "sonner"
@@ -22,6 +23,7 @@ type Coupon = {
   maxUses: number | null
   usedCount: number
   isActive: boolean
+  showOnHome: boolean
   expiresAt: string | null
   createdAt: string
 }
@@ -29,12 +31,14 @@ type Coupon = {
 export function CouponClient({ data }: { data: Coupon[] }) {
   const router = useRouter()
   const [isDialogOpen, setIsDialogOpen] = useState(false)
+  const pg = usePagination(data, 20)
   const [code, setCode] = useState("")
   const [type, setType] = useState("PERCENTAGE")
   const [value, setValue] = useState("")
   const [minOrder, setMinOrder] = useState("")
   const [maxUses, setMaxUses] = useState("")
   const [expiresAt, setExpiresAt] = useState("")
+  const [showOnHome, setShowOnHome] = useState(false)
   const [bogoEnabled, setBogoEnabled] = useState(false)
   const [buyQty, setBuyQty] = useState("2")
   const [getQty, setGetQty] = useState("1")
@@ -52,6 +56,7 @@ export function CouponClient({ data }: { data: Coupon[] }) {
           minOrderAmount: minOrder ? parseFloat(minOrder) : null,
           maxUses: maxUses ? parseInt(maxUses) : null,
           expiresAt: expiresAt || null,
+          showOnHome,
         }),
       })
       const couponData = await res.json()
@@ -59,7 +64,7 @@ export function CouponClient({ data }: { data: Coupon[] }) {
         toast.error(couponData.error || "Failed to create coupon")
         return
       }
-      if (bogoEnabled && couponData.id) {
+      if (bogoEnabled && (couponData.coupon?.id || couponData.id)) {
         await fetch("/api/admin/coupon-rules", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -73,6 +78,20 @@ export function CouponClient({ data }: { data: Coupon[] }) {
       router.refresh()
     } catch {
       toast.error("Error creating coupon")
+    }
+  }
+
+  const handleToggleHome = async (id: string, current: boolean) => {
+    const res = await fetch(`/api/admin/coupons/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ showOnHome: !current }),
+    })
+    if (res.ok) {
+      toast.success(current ? "Removed from home banner" : "Will show on home banner")
+      router.refresh()
+    } else {
+      toast.error("Failed to update coupon")
     }
   }
 
@@ -170,6 +189,10 @@ export function CouponClient({ data }: { data: Coupon[] }) {
               <label className="text-sm font-medium text-neutral-700">Expires At (Optional)</label>
               <Input type="date" value={expiresAt} onChange={(e) => setExpiresAt(e.target.value)} />
             </div>
+            <label className="flex items-center gap-2 text-sm text-neutral-700">
+              <input type="checkbox" checked={showOnHome} onChange={(e) => setShowOnHome(e.target.checked)} />
+              Show this code on the home page banner
+            </label>
             <Button type="submit" className="w-full">Save Coupon</Button>
           </form>
         </DialogContent>
@@ -195,7 +218,7 @@ export function CouponClient({ data }: { data: Coupon[] }) {
                 <TableCell colSpan={8} className="h-24 text-center">No coupons found.</TableCell>
               </TableRow>
             ) : (
-              data.map((coupon) => (
+              pg.pageItems.map((coupon) => (
                 <TableRow key={coupon.id}>
                   <TableCell className="font-bold font-mono">{coupon.code}</TableCell>
                   <TableCell>{coupon.type}</TableCell>
@@ -207,8 +230,12 @@ export function CouponClient({ data }: { data: Coupon[] }) {
                     <Badge variant={coupon.isActive ? "default" : "secondary"}>
                       {coupon.isActive ? "Active" : "Inactive"}
                     </Badge>
+                    {coupon.showOnHome && <Badge variant="outline" className="ml-1">On banner</Badge>}
                   </TableCell>
                   <TableCell className="text-right space-x-2">
+                    <Button variant="outline" size="sm" onClick={() => handleToggleHome(coupon.id, coupon.showOnHome)}>
+                      {coupon.showOnHome ? "Hide from banner" : "Show on banner"}
+                    </Button>
                     <Button variant="outline" size="sm" onClick={() => handleToggle(coupon.id, coupon.isActive)}>
                       {coupon.isActive ? "Disable" : "Enable"}
                     </Button>
@@ -221,6 +248,7 @@ export function CouponClient({ data }: { data: Coupon[] }) {
             )}
           </TableBody>
         </Table>
+        <Pager {...pg} onPage={pg.setPage} />
       </div>
     </div>
   )

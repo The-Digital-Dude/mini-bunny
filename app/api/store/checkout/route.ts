@@ -1,4 +1,9 @@
 import { NextResponse } from "next/server"
+import { takeStock } from "@/lib/stock"
+import { auth } from "@/lib/auth"
+import { deliveryDates } from "@/lib/deliveryDates"
+import { runWorkflows } from "@/lib/workflowEngine"
+import { getMembership, priceItems } from "@/lib/pricing"
 import prisma from "@/lib/prisma"
 import { getCustomerRisk } from "@/lib/customerRisk"
 import { getBestAutoDiscount } from "@/lib/autoDiscount"
@@ -15,17 +20,24 @@ import { sendWhatsAppMessage, buildWhatsAppOrderConfirmation } from "@/lib/whats
 export async function POST(req: Request) {
   try {
     const body = await req.json()
-    const { items, address, paymentMethod, subtotal, shippingCharge, total, userId,
+    const { items, address, paymentMethod, subtotal, shippingCharge, total,
       note, giftWrap, giftMessage, giftWrapCharge, isGuest, guestEmail,
       loyaltyPointsRedeemed, loyaltyDiscount, storeCreditRedeemed, customFields,
       couponId, couponDiscount: clientCouponDiscount, deliveryDate,
       giftCardCode, giftCardDiscount: clientGCDiscount,
       manualTrxId, manualScreenshotUrl } = body
 
+    // the account is whoever is signed in; an id sent by the browser is never trusted
+    const session = await auth().catch(() => null)
+    const userId: string | null = session?.user?.id ?? null
+
     const isManualPayment = !!(manualTrxId || manualScreenshotUrl)
 
     if (!items?.length || !address || !paymentMethod) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 })
+    }
+    if (items.some((i: any) => !Number.isInteger(i.quantity) || i.quantity < 1)) {
+      return NextResponse.json({ error: "Invalid quantity" }, { status: 400 })
     }
 
     // Determine if a COD deposit is required: either store-wide policy, or
@@ -45,13 +57,8 @@ export async function POST(req: Request) {
     }
 
     // Re-validate prices and stock from DB — never trust client-sent prices
-    const variantIds = items.map((i: any) => i.variantId)
-    const variants = await prisma.productVariant.findMany({
-      where: { id: { in: variantIds } },
-      include: { product: { select: { price: true, isActive: true } } },
-    })
-
-    const variantMap = Object.fromEntries(variants.map((v) => [v.id, v]))
+    const { variantMap, lines } = await priceItems(items, userId)
+    const membership = await getMembership(userId)
 
     for (const item of items) {
       const variant = variantMap[item.variantId]
@@ -68,7 +75,7 @@ export async function POST(req: Request) {
     // Compute server-side totals from DB prices + fetch tax settings
     const serverSubtotal = items.reduce((sum: number, item: any) => {
       const variant = variantMap[item.variantId]
-      return sum + Number(variant.product.price) * item.quantity
+      return sum + lines[items.indexOf(item)].price * item.quantity
     }, 0)
 
     const [taxEnabledSetting, taxRateSetting] = await Promise.all([
@@ -76,7 +83,18 @@ export async function POST(req: Request) {
       prisma.setting.findUnique({ where: { key: "tax_rate" } }),
     ])
 
-    const serverShippingCharge = await resolveShippingCharge(address.district, serverSubtotal)
+    const weights = await prisma.product.findMany({ where: { id: { in: items.map((i: any) => i.productId) } }, select: { id: true, weight: true } })
+    const parcel = {
+      qty: items.reduce((n: number, i: any) => n + i.quantity, 0),
+      grams: items.reduce((n: number, i: any) => n + Number(weights.find((w) => w.id === i.productId)?.weight ?? 0) * i.quantity, 0),
+    }
+    const serverShippingCharge = membership?.freeShipping ? 0 : await resolveShippingCharge(address.district, serverSubtotal, parcel)
+    const memberDiscount = membership ? Math.round((serverSubtotal * membership.discountPct) / 100) : 0
+
+    const allowedDates = deliveryDate ? await deliveryDates(address.district) : null
+    if (allowedDates && !allowedDates.includes(deliveryDate)) {
+      return NextResponse.json({ error: "That delivery date is not available. Please choose another." }, { status: 400 })
+    }
     const taxEnabled = taxEnabledSetting?.value === "true"
     const taxRate = Number(taxRateSetting?.value || 0)
     const serverTaxAmount = taxEnabled ? Math.round((serverSubtotal * taxRate) / 100) : 0
@@ -103,7 +121,7 @@ export async function POST(req: Request) {
           const units: number[] = []
           for (const item of items) {
             for (let i = 0; i < (item.quantity || 1); i++) {
-              units.push(Number(variantMap[item.variantId].product.price))
+              units.push(lines[items.indexOf(item)].price)
             }
           }
           units.sort((a: number, b: number) => a - b)
@@ -127,7 +145,7 @@ export async function POST(req: Request) {
       variantId: item.variantId,
       productId: item.productId,
       quantity: item.quantity,
-      price: Number(variantMap[item.variantId].product.price),
+      price: lines[items.indexOf(item)].price,
     }))
     const autoDiscount = await getBestAutoDiscount(cartItems, serverSubtotal).catch(() => null)
     const autoDiscountAmount = autoDiscount?.savingAmount || 0
@@ -158,13 +176,13 @@ export async function POST(req: Request) {
         where: { code: giftCardCode.trim().toUpperCase() },
       })
       if (gc && gc.isActive && (!gc.expiresAt || new Date(gc.expiresAt) >= new Date()) && Number(gc.balance) > 0) {
-        const remainingBeforeGC = Math.max(0, serverSubtotal + serverShippingCharge + serverTaxAmount + serverGiftWrapCharge - autoDiscountAmount - serverLoyaltyDiscount - serverCreditDiscount - serverCouponDiscount)
+        const remainingBeforeGC = Math.max(0, serverSubtotal + serverShippingCharge + serverTaxAmount + serverGiftWrapCharge - autoDiscountAmount - memberDiscount - serverLoyaltyDiscount - serverCreditDiscount - serverCouponDiscount)
         serverGiftCardDiscount = Math.min(Number(gc.balance), remainingBeforeGC, clientGCDiscount || Number(gc.balance))
         validatedGiftCardId = gc.id
       }
     }
 
-    const serverTotal = Math.max(0, serverSubtotal + serverShippingCharge + serverTaxAmount + serverGiftWrapCharge - autoDiscountAmount - serverLoyaltyDiscount - serverCreditDiscount - serverCouponDiscount - serverGiftCardDiscount)
+    const serverTotal = Math.max(0, serverSubtotal + serverShippingCharge + serverTaxAmount + serverGiftWrapCharge - autoDiscountAmount - memberDiscount - serverLoyaltyDiscount - serverCreditDiscount - serverCouponDiscount - serverGiftCardDiscount)
 
     // Resolve customer account registration
     let resolvedUserId = userId || null
@@ -205,14 +223,10 @@ export async function POST(req: Request) {
     const order = await prisma.$transaction(async (tx) => {
       // Re-check stock inside transaction to prevent race conditions
       for (const item of items) {
-        const variant = await tx.productVariant.findUnique({ where: { id: item.variantId } })
-        if (!variant || variant.stock < item.quantity) {
+        const ok = await takeStock(tx, item.variantId, item.quantity, "SALE")
+        if (!ok) {
           throw new Error(`Insufficient stock for item: ${item.name} (${item.size})`)
         }
-        await tx.productVariant.update({
-          where: { id: item.variantId },
-          data: { stock: { decrement: item.quantity } },
-        })
       }
 
       const orderCount = await tx.order.count()
@@ -231,11 +245,11 @@ export async function POST(req: Request) {
           total: serverTotal,
           subtotal: serverSubtotal,
           shippingCharge: serverShippingCharge,
-          discount: Math.max(0, autoDiscountAmount + serverCouponDiscount),
+          discount: Math.max(0, autoDiscountAmount + memberDiscount + serverCouponDiscount),
           giftCardDiscount: serverGiftCardDiscount,
           couponId: validatedCouponId || null,
           deliveryDate: deliveryDate ? new Date(deliveryDate) : null,
-          note: note || null,
+          note: [note, ...items.map((i: any, n: number) => lines[n].addonText && `${i.name}: ${lines[n].addonText}`)].filter(Boolean).join(" | ") || null,
           giftWrap: giftWrap || false,
           giftMessage: giftWrap ? (giftMessage || null) : null,
           giftWrapCharge: serverGiftWrapCharge,
@@ -252,7 +266,7 @@ export async function POST(req: Request) {
               productName: item.name,
               variantId: item.variantId,
               quantity: item.quantity,
-              price: Number(variantMap[item.variantId].product.price),
+              price: lines[items.indexOf(item)].price,
               size: item.size || "Default",
               color: item.color || "Default",
             })),
@@ -260,6 +274,11 @@ export async function POST(req: Request) {
         },
       })
     })
+
+    // a draft order link can only be used once
+    const draftIds = items.map((i: any) => i.draftId).filter(Boolean)
+    if (draftIds.length) await prisma.draftOrder.updateMany({ where: { id: { in: draftIds } }, data: { status: "COMPLETED" } })
+    runWorkflows("ORDER_PLACED", { orderId: order.id, orderNumber: order.orderNumber, total: serverTotal, paymentMethod, userId: resolvedUserId, customerName: address.name, customerEmail: guestEmail || session?.user?.email || "" }).catch(() => {})
 
     await logAudit({ action: "order.created", entityType: "Order", entityId: order.id, after: { orderNumber: order.orderNumber, total: serverTotal, paymentMethod } })
 
@@ -371,7 +390,7 @@ export async function POST(req: Request) {
           size: item.size || "Default",
           color: item.color || "Default",
           quantity: item.quantity,
-          price: Number(variantMap[item.variantId].product.price),
+          price: lines[items.indexOf(item)].price,
         })),
         subtotal: serverSubtotal,
         shippingCharge: serverShippingCharge,
@@ -394,7 +413,7 @@ export async function POST(req: Request) {
     // Send WhatsApp Order Confirmation to customer
     if (address.phone) {
       const itemsSummary = items
-        .map((item: any) => `• ${item.name} (${item.size || "Standard"}) × ${item.quantity} - ৳${(Number(variantMap[item.variantId].product.price) * item.quantity).toLocaleString()}`)
+        .map((item: any) => `• ${item.name} (${item.size || "Standard"}) × ${item.quantity} - ৳${(lines[items.indexOf(item)].price * item.quantity).toLocaleString()}`)
         .join("\n")
 
       const waMessage = buildWhatsAppOrderConfirmation({
@@ -420,7 +439,7 @@ export async function POST(req: Request) {
         size: item.size || "Default",
         color: item.color || "Default",
         quantity: item.quantity,
-        price: Number(variantMap[item.variantId].product.price),
+        price: lines[items.indexOf(item)].price,
       })),
       subtotal: serverSubtotal,
       shippingCharge: serverShippingCharge,
@@ -441,7 +460,7 @@ export async function POST(req: Request) {
         items: items.map((item: any) => ({
           productName: item.name,
           quantity: item.quantity,
-          price: Number(variantMap[item.variantId].product.price),
+          price: lines[items.indexOf(item)].price,
         })),
       }).catch(() => {})
       if (!isGuest) {
@@ -450,8 +469,14 @@ export async function POST(req: Request) {
     }
 
     // Track purchase funnel event (fire-and-forget)
+    // Credit the order to the visitor's traffic source (set by TrafficTracker, 30-day cookie)
+    let attr: { s?: string; c?: string } = {}
+    try {
+      const raw = (req.headers.get("cookie") || "").match(/(?:^|; )mb_attr=([^;]*)/)?.[1]
+      if (raw) attr = JSON.parse(decodeURIComponent(raw))
+    } catch {}
     prisma.funnelEvent.create({
-      data: { event: "purchase", orderId: order.id, metadata: JSON.stringify({ total: serverTotal, items: items.length }) },
+      data: { event: "purchase", orderId: order.id, metadata: JSON.stringify({ total: serverTotal, items: items.length, source: attr.s || "DIRECT", campaign: attr.c || "" }) },
     }).catch(() => {})
 
     // Meta Conversions API — server-side Purchase event (fire-and-forget).

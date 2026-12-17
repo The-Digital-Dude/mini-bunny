@@ -21,7 +21,7 @@ const COLORS = [
   { name: "Butter Yellow", hex: "#FEF08A" },
   { name: "Sage Mint", hex: "#A7D7C5" },
   { name: "Cloud White", hex: "#FFFFFF" },
-  { name: "Oatmeal Beige", hex: "#E3D5CA" },
+  { name: "Oatmeal Beige", hex: "#D4ECFD" },
   { name: "Lavender Mist", hex: "#E0BBE4" },
 ]
 
@@ -117,13 +117,13 @@ export default function ShopFilters({ categories, brands }: { categories: Catego
                   onClick={() => navigate({ category: isCatActive ? "" : cat.slug })}
                   className={`flex items-center gap-2.5 w-full text-left hover:text-bunny-blue transition-colors ${isParentOrChildActive ? "text-bunny-navy font-bold" : "text-bunny-text-muted"}`}
                 >
-                  <div className={`w-3.5 h-3.5 rounded border shrink-0 ${isCatActive ? "bg-bunny-blue border-bunny-blue" : isChildActive ? "bg-[#4A8DB7]/30 border-bunny-blue" : "border-bunny-border"}`} />
+                  <div className={`w-3.5 h-3.5 rounded border shrink-0 ${isCatActive ? "bg-bunny-blue border-bunny-blue" : isChildActive ? "bg-[#1F74B2]/30 border-bunny-blue" : "border-bunny-border"}`} />
                   <span>{cat.name}</span>
                 </button>
 
                 {/* Subcategories */}
                 {cat.children && cat.children.length > 0 && (
-                  <ul className="pl-6 space-y-1 border-l border-[#EDE8DF] ml-1.5 py-0.5">
+                  <ul className="pl-6 space-y-1 border-l border-[#D4ECFD] ml-1.5 py-0.5">
                     {cat.children.map((sub) => {
                       const isSubActive = category === sub.slug
                       return (
@@ -131,10 +131,10 @@ export default function ShopFilters({ categories, brands }: { categories: Catego
                           <button
                             onClick={() => navigate({ category: isSubActive ? cat.slug : sub.slug })}
                             className={`text-xs w-full text-left transition-colors flex items-center gap-1.5 py-0.5 ${
-                              isSubActive ? "text-[#4A8DB7] font-bold" : "text-[#6C7A89] hover:text-[#4A8DB7]"
+                              isSubActive ? "text-[#17639B] font-bold" : "text-[#55636F] hover:text-[#17639B]"
                             }`}
                           >
-                            <span className="text-[10px] text-gray-300">↳</span>
+                            <span className="text-[11px] text-gray-500">↳</span>
                             {sub.name}
                           </button>
                         </li>

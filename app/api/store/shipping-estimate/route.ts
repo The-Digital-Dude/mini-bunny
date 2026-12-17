@@ -11,7 +11,7 @@ export async function GET(req: Request) {
 
   if (!district) return NextResponse.json({ error: "district is required" }, { status: 400 })
 
-  const charge = await resolveShippingCharge(district, subtotal).catch(() => null)
+  const charge = await resolveShippingCharge(district, subtotal, Number(searchParams.get("qty")) ? { qty: Number(searchParams.get("qty")), grams: Number(searchParams.get("grams")) || 0 } : undefined).catch(() => null)
   if (charge === null) return NextResponse.json({ error: "Failed to resolve shipping charge" }, { status: 500 })
 
   return NextResponse.json({ charge })

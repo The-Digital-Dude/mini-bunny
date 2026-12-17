@@ -2,22 +2,25 @@ import prisma from "@/lib/prisma"
 import { requireAdmin } from "@/lib/auth"
 import { redirect } from "next/navigation"
 import { Badge } from "@/components/ui/badge"
+import AdminPagination from "@/components/admin/AdminPagination"
 
 export const dynamic = "force-dynamic"
 
-export default async function AuditLogPage({ searchParams }: { searchParams: Promise<{ entity?: string; actor?: string }> }) {
+export default async function AuditLogPage({ searchParams }: { searchParams: Promise<{ entity?: string; actor?: string; page?: string }> }) {
   const session = await requireAdmin()
   if (!session) redirect("/login")
-  const { entity, actor } = await searchParams
-
-  const logs = await prisma.auditLog.findMany({
-    where: {
-      ...(entity ? { entityType: entity } : {}),
-      ...(actor ? { actorEmail: { contains: actor, mode: "insensitive" } } : {}),
-    },
-    orderBy: { createdAt: "desc" },
-    take: 200,
-  })
+  const { entity, actor, page: pageParam } = await searchParams
+  const PAGE_SIZE = 50
+  const page = Math.max(1, parseInt(pageParam || "1") || 1)
+  const where = {
+    ...(entity ? { entityType: entity } : {}),
+    ...(actor ? { actorEmail: { contains: actor, mode: "insensitive" as const } } : {}),
+  }
+  const [logs, total] = await Promise.all([
+    prisma.auditLog.findMany({ where, orderBy: { createdAt: "desc" }, skip: (page - 1) * PAGE_SIZE, take: PAGE_SIZE }),
+    prisma.auditLog.count({ where }),
+  ])
+  const totalPages = Math.ceil(total / PAGE_SIZE)
 
   const ACTION_COLORS: Record<string, string> = {
     "order.created": "bg-green-100 text-green-800",
@@ -31,7 +34,7 @@ export default async function AuditLogPage({ searchParams }: { searchParams: Pro
     <div className="p-6 space-y-6 max-w-6xl mx-auto">
       <div>
         <h1 className="text-2xl font-bold">Audit Log</h1>
-        <p className="text-sm text-muted-foreground mt-1">Full trail of system and admin actions. Last 200 entries.</p>
+        <p className="text-sm text-muted-foreground mt-1">Full trail of system and admin actions. {total} entries.</p>
       </div>
 
       <div className="rounded-md border bg-white overflow-x-auto">
@@ -69,6 +72,7 @@ export default async function AuditLogPage({ searchParams }: { searchParams: Pro
             ))}
           </tbody>
         </table>
+        <AdminPagination page={page} totalPages={totalPages} basePath="/admin/audit-log" />
       </div>
     </div>
   )

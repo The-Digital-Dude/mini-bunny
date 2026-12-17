@@ -80,11 +80,11 @@ function CustomChartTooltip({ active, payload, label }: any) {
   if (!active || !payload?.length) return null
   return (
     <div className="rounded-xl border border-slate-700 bg-slate-900/95 p-3 text-xs text-white shadow-xl backdrop-blur-md">
-      <p className="font-semibold text-slate-400 mb-1">{label}</p>
+      <p className="font-semibold text-slate-500 mb-1">{label}</p>
       {payload.map((entry: any, i: number) => (
         <div key={i} className="flex items-center gap-2">
           <div className="w-2 h-2 rounded-full" style={{ backgroundColor: entry.color || "#f59e0b" }} />
-          <span className="text-slate-300 capitalize">{entry.name}:</span>
+          <span className="text-slate-500 capitalize">{entry.name}:</span>
           <span className="font-bold font-mono text-white">
             {entry.name?.toLowerCase().includes("orders") ? entry.value : fmt(entry.value)}
           </span>
@@ -240,8 +240,8 @@ export default function AnalyticsDashboard({
             }
           >
             {revenueByDay.every(d => d.total === 0) ? (
-              <div className="h-64 flex flex-col items-center justify-center text-sm text-slate-400">
-                <Package className="w-8 h-8 text-slate-300 mb-2" />
+              <div className="h-64 flex flex-col items-center justify-center text-sm text-slate-500">
+                <Package className="w-8 h-8 text-slate-500 mb-2" />
                 <p>No revenue data recorded yet</p>
               </div>
             ) : (
@@ -293,7 +293,7 @@ export default function AnalyticsDashboard({
               description="Distribution of all recorded orders by operational status"
             >
               {pieData.length === 0 ? (
-                <div className="h-52 flex items-center justify-center text-sm text-slate-400">
+                <div className="h-52 flex items-center justify-center text-sm text-slate-500">
                   No order data yet
                 </div>
               ) : (
@@ -386,7 +386,7 @@ export default function AnalyticsDashboard({
               <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80">
                 <p className="text-xs font-semibold text-slate-500 uppercase">Gross Product Sales</p>
                 <p className="text-xl font-bold font-mono text-slate-900 mt-1">{fmt(pnlData.grossSales)}</p>
-                <p className="text-[11px] text-slate-400 mt-1">Catalog subtotal</p>
+                <p className="text-[11px] text-slate-500 mt-1">Catalog subtotal</p>
               </div>
 
               <div className="p-4 rounded-xl bg-rose-50/50 border border-rose-200/60">
@@ -428,7 +428,7 @@ export default function AnalyticsDashboard({
                 </Link>
               </div>
               {pnlData.expensesByCategory.length === 0 ? (
-                <p className="text-xs text-slate-400">No operating expenses logged for this period.</p>
+                <p className="text-xs text-slate-500">No operating expenses logged for this period.</p>
               ) : (
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                   {pnlData.expensesByCategory.map(c => (
@@ -448,7 +448,7 @@ export default function AnalyticsDashboard({
             description="Unit volume, revenue generated, and estimated gross margin per item"
           >
             {topProductsByRevenue.length === 0 ? (
-              <div className="py-8 text-center text-xs text-slate-400">No product sales in this period</div>
+              <div className="py-8 text-center text-xs text-slate-500">No product sales in this period</div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
@@ -536,7 +536,7 @@ export default function AnalyticsDashboard({
               ))}
             </div>
             {funnelRows[0].count === 0 && (
-              <p className="text-xs text-slate-400 text-center py-4">Live funnel tracking active — metrics will accumulate with shopper visits.</p>
+              <p className="text-xs text-slate-500 text-center py-4">Live funnel tracking active — metrics will accumulate with shopper visits.</p>
             )}
           </AdminCard>
 
@@ -547,12 +547,12 @@ export default function AnalyticsDashboard({
               description="Top products attracting traffic on the storefront (30d)"
             >
               {topProductViews.length === 0 ? (
-                <p className="text-xs text-slate-400 py-4">No product view events logged yet</p>
+                <p className="text-xs text-slate-500 py-4">No product view events logged yet</p>
               ) : (
                 <div className="space-y-3 pt-1">
                   {topProductViews.map((p, i) => (
                     <div key={i} className="flex items-center gap-3">
-                      <span className="text-xs font-mono font-bold text-slate-400 w-4">{i + 1}</span>
+                      <span className="text-xs font-mono font-bold text-slate-500 w-4">{i + 1}</span>
                       <div className="flex-1 min-w-0">
                         <p className="text-xs font-semibold text-slate-800 truncate">{p.name}</p>
                         <div className="mt-1 h-1.5 bg-slate-100 rounded-full overflow-hidden">
@@ -574,12 +574,12 @@ export default function AnalyticsDashboard({
               description="Products most frequently added to shopping carts (30d)"
             >
               {topProductCart.length === 0 ? (
-                <p className="text-xs text-slate-400 py-4">No cart events logged yet</p>
+                <p className="text-xs text-slate-500 py-4">No cart events logged yet</p>
               ) : (
                 <div className="space-y-3 pt-1">
                   {topProductCart.map((p, i) => (
                     <div key={i} className="flex items-center gap-3">
-                      <span className="text-xs font-mono font-bold text-slate-400 w-4">{i + 1}</span>
+                      <span className="text-xs font-mono font-bold text-slate-500 w-4">{i + 1}</span>
                       <div className="flex-1 min-w-0">
                         <p className="text-xs font-semibold text-slate-800 truncate">{p.name}</p>
                         <div className="mt-1 h-1.5 bg-slate-100 rounded-full overflow-hidden">
@@ -609,12 +609,12 @@ export default function AnalyticsDashboard({
               description="What customers are searching for across the entire storefront"
             >
               {topSearches.length === 0 ? (
-                <p className="text-xs text-slate-400 py-4">No search query data recorded yet</p>
+                <p className="text-xs text-slate-500 py-4">No search query data recorded yet</p>
               ) : (
                 <div className="space-y-2.5 pt-1">
                   {topSearches.map((s, i) => (
                     <div key={s.query} className="flex items-center gap-3">
-                      <span className="text-xs font-mono font-bold text-slate-400 w-4">{i + 1}</span>
+                      <span className="text-xs font-mono font-bold text-slate-500 w-4">{i + 1}</span>
                       <div className="flex-1 min-w-0">
                         <p className="text-xs font-semibold text-slate-800 truncate">{s.query}</p>
                         <div className="mt-1 h-1.5 bg-slate-100 rounded-full overflow-hidden">

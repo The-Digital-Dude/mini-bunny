@@ -1,7 +1,7 @@
 export default function ShopLoading() {
   return (
     <div className="min-h-screen bg-bunny-bg animate-pulse">
-      <div className="container mx-auto px-4 py-8 space-y-8">
+      <div className="container mx-auto py-8 space-y-8">
         {/* Breadcrumb Skeleton */}
         <div className="flex gap-2 items-center">
           <div className="h-3 w-12 bg-bunny-muted/60 rounded-full" />

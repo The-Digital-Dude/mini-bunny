@@ -1,5 +1,6 @@
 "use client"
 import { useState } from "react"
+import { usePagination, Pager } from "@/components/admin/Pager"
 import { Package, Plus, ExternalLink, Truck } from "lucide-react"
 import { toast } from "sonner"
 
@@ -14,6 +15,7 @@ const STATUS_COLOR: Record<string, string> = {
 
 export default function ShippingLabelsClient({ labels: initialLabels, pendingOrders }: { labels: any[]; pendingOrders: any[] }) {
   const [labels, setLabels] = useState(initialLabels)
+  const pg = usePagination(labels, 20)
   const [creating, setCreating] = useState<string | null>(null)
   const [courier, setCourier] = useState<Record<string, string>>({})
   const [tab, setTab] = useState<"labels" | "create">("labels")
@@ -131,6 +133,7 @@ export default function ShippingLabelsClient({ labels: initialLabels, pendingOrd
           {labels.length === 0 ? (
             <p className="px-6 py-12 text-center text-muted-foreground">No labels created yet.</p>
           ) : (
+            <>
             <div className="w-full overflow-x-auto">
 <table className="w-full text-sm">
               <thead className="bg-slate-50 border-b">
@@ -144,7 +147,7 @@ export default function ShippingLabelsClient({ labels: initialLabels, pendingOrd
                 </tr>
               </thead>
               <tbody className="divide-y">
-                {labels.map((l) => (
+                {pg.pageItems.map((l) => (
                   <tr key={l.id} className="hover:bg-slate-50">
                     <td className="px-4 py-3">
                       <p className="font-mono font-medium">#{l.order?.orderNumber}</p>
@@ -181,6 +184,8 @@ export default function ShippingLabelsClient({ labels: initialLabels, pendingOrd
               </tbody>
             </table>
 </div>
+            <Pager {...pg} onPage={pg.setPage} />
+            </>
           )}
         </div>
       )}

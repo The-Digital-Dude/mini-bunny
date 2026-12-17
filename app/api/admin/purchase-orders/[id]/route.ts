@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server"
+import { addStock } from "@/lib/stock"
 import prisma from "@/lib/prisma"
 import { requireAdmin } from "@/lib/adminAuth"
 
@@ -47,12 +48,10 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     const purchaseOrder = await prisma.$transaction(async (tx) => {
       if (status === "RECEIVED") {
         for (const item of existing.items) {
+          await addStock(tx, item.variantId, item.quantity, "PURCHASE_RECEIVED", id)
           await tx.productVariant.update({
             where: { id: item.variantId },
-            data: {
-              stock: { increment: item.quantity },
-              costPrice: item.costPrice, // latest-cost basis
-            },
+            data: { costPrice: item.costPrice }, // latest-cost basis
           })
         }
       }

@@ -2,20 +2,25 @@ import { NextRequest, NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
 import { sendReviewRequestEmail } from "@/lib/email"
 
-// Called by Vercel Cron (set in vercel.json) or cron monitoring
+// Called by Supabase Cron daily (supabase/cron.sql)
 // Sends "How was your baby's order?" review request emails 3 days after delivery
 export async function GET(req: NextRequest) {
   const authHeader = req.headers.get("authorization")
-  if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+  if (!process.env.CRON_SECRET || authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
 
   const threeDaysAgo = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000)
   const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
 
+  // Orders already asked for a review (one Setting row each, so no schema change)
+  const asked = await prisma.setting.findMany({ where: { key: { startsWith: "review_email:" } }, select: { key: true } })
+  const askedIds = asked.map((r) => r.key.slice("review_email:".length))
+
   // Find orders delivered 3-7 days ago
   const deliveredOrders = await prisma.order.findMany({
     where: {
+      id: { notIn: askedIds },
       status: "DELIVERED",
       updatedAt: { gte: sevenDaysAgo, lte: threeDaysAgo },
     },
@@ -48,6 +53,7 @@ export async function GET(req: NextRequest) {
         productNames,
         reviewUrl: `${siteUrl}/account/orders`,
       })
+      await prisma.setting.create({ data: { key: `review_email:${order.id}`, value: new Date().toISOString() } })
       sent++
     } catch (e) {
       console.error(`[post-purchase-email] Failed for order ${order.orderNumber}:`, e)

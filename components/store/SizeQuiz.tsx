@@ -127,20 +127,20 @@ export function BabyAssistantWidget({
   }
 
   return (
-    <div className={`w-full bg-white rounded-3xl ${embedded ? "border border-[#EDE8DF] p-6 md:p-8 shadow-sm" : "p-6"}`}>
+    <div className={`w-full bg-white rounded-3xl ${embedded ? "border border-[#D4ECFD] p-6 md:p-8 shadow-sm" : "p-6"}`}>
       {/* Header */}
       <div className="flex items-center gap-3 mb-6">
-        <div className="w-10 h-10 rounded-2xl bg-[#EBF5FB] flex items-center justify-center shrink-0">
+        <div className="w-10 h-10 rounded-2xl bg-[#E3F3FE] flex items-center justify-center shrink-0">
           <BunnyIcon className="w-6 h-6" />
         </div>
         <div>
-          <h3 className="font-heading font-extrabold text-lg md:text-xl text-[#1E3E5B] flex items-center gap-2">
+          <h3 className="font-heading font-extrabold text-lg md:text-xl text-[#0D4478] flex items-center gap-2">
             Mini Bunny Baby Assistant
-            <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-[#FFF0F3] text-[#FF758F]">
+            <span className="text-[11px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-[#FFF0F3] text-[#C4336A]">
               Smart Fit
             </span>
           </h3>
-          <p className="text-xs text-[#6C7A89]">
+          <p className="text-xs text-[#55636F]">
             Accurate size recommendations based on your baby's age, weight, and height.
           </p>
         </div>
@@ -150,11 +150,11 @@ export function BabyAssistantWidget({
         <div className="space-y-6">
           {/* Input 1: Age */}
           <div className="space-y-2.5">
-            <div className="flex justify-between items-center text-xs font-bold text-[#1E3E5B]">
+            <div className="flex justify-between items-center text-xs font-bold text-[#0D4478]">
               <span className="flex items-center gap-1.5">
-                <Calendar className="w-3.5 h-3.5 text-[#4A8DB7]" /> Baby Age
+                <Calendar className="w-3.5 h-3.5 text-[#17639B]" /> Baby Age
               </span>
-              <span className="font-mono text-sm px-2.5 py-0.5 rounded-lg bg-[#EBF5FB] text-[#4A8DB7]">
+              <span className="font-mono text-sm px-2.5 py-0.5 rounded-lg bg-[#E3F3FE] text-[#17639B]">
                 {ageMonths < 12 ? `${ageMonths} Months` : `${(ageMonths / 12).toFixed(1)} Years (${ageMonths}m)`}
               </span>
             </div>
@@ -166,7 +166,7 @@ export function BabyAssistantWidget({
               step="1"
               value={ageMonths}
               onChange={(e) => setAgeMonths(Number(e.target.value))}
-              className="w-full accent-[#4A8DB7] cursor-pointer"
+              className="w-full accent-[#1F74B2] cursor-pointer"
             />
 
             {/* Quick Age Presets */}
@@ -187,8 +187,8 @@ export function BabyAssistantWidget({
                   onClick={() => setAgeMonths(p.m)}
                   className={`text-[11px] font-semibold px-2.5 py-1 rounded-full border transition-all ${
                     ageMonths === p.m
-                      ? "bg-[#4A8DB7] text-white border-[#4A8DB7]"
-                      : "bg-[#FAF9F5] text-[#6C7A89] border-[#EDE8DF] hover:border-[#4A8DB7]"
+                      ? "bg-[#1F74B2] text-white border-[#1F74B2]"
+                      : "bg-[#F8FCFF] text-[#55636F] border-[#D4ECFD] hover:border-[#1F74B2]"
                   }`}
                 >
                   {p.label}
@@ -198,12 +198,12 @@ export function BabyAssistantWidget({
           </div>
 
           {/* Input 2: Weight */}
-          <div className="space-y-2.5 pt-2 border-t border-[#EDE8DF]">
-            <div className="flex justify-between items-center text-xs font-bold text-[#1E3E5B]">
+          <div className="space-y-2.5 pt-2 border-t border-[#D4ECFD]">
+            <div className="flex justify-between items-center text-xs font-bold text-[#0D4478]">
               <span className="flex items-center gap-1.5">
-                <Weight className="w-3.5 h-3.5 text-[#FF758F]" /> Baby Weight
+                <Weight className="w-3.5 h-3.5 text-[#C4336A]" /> Baby Weight
               </span>
-              <span className="font-mono text-sm px-2.5 py-0.5 rounded-lg bg-[#FFF0F3] text-[#FF758F]">
+              <span className="font-mono text-sm px-2.5 py-0.5 rounded-lg bg-[#FFF0F3] text-[#C4336A]">
                 {weightKg.toFixed(1)} kg
               </span>
             </div>
@@ -215,7 +215,7 @@ export function BabyAssistantWidget({
               step="0.5"
               value={weightKg}
               onChange={(e) => setWeightKg(Number(e.target.value))}
-              className="w-full accent-[#FF758F] cursor-pointer"
+              className="w-full accent-[#F3849B] cursor-pointer"
             />
 
             {/* Quick Weight Presets */}
@@ -227,8 +227,8 @@ export function BabyAssistantWidget({
                   onClick={() => setWeightKg(w)}
                   className={`text-[11px] font-semibold px-2.5 py-1 rounded-full border transition-all ${
                     weightKg === w
-                      ? "bg-[#FF758F] text-white border-[#FF758F]"
-                      : "bg-[#FAF9F5] text-[#6C7A89] border-[#EDE8DF] hover:border-[#FF758F]"
+                      ? "bg-[#C4336A] text-white border-[#F3849B]"
+                      : "bg-[#F8FCFF] text-[#55636F] border-[#D4ECFD] hover:border-[#F3849B]"
                   }`}
                 >
                   {w} kg
@@ -238,12 +238,12 @@ export function BabyAssistantWidget({
           </div>
 
           {/* Input 3: Height */}
-          <div className="space-y-2.5 pt-2 border-t border-[#EDE8DF]">
-            <div className="flex justify-between items-center text-xs font-bold text-[#1E3E5B]">
+          <div className="space-y-2.5 pt-2 border-t border-[#D4ECFD]">
+            <div className="flex justify-between items-center text-xs font-bold text-[#0D4478]">
               <span className="flex items-center gap-1.5">
-                <Ruler className="w-3.5 h-3.5 text-[#4A8DB7]" /> Baby Height / Length
+                <Ruler className="w-3.5 h-3.5 text-[#17639B]" /> Baby Height / Length
               </span>
-              <span className="font-mono text-sm px-2.5 py-0.5 rounded-lg bg-[#EBF5FB] text-[#4A8DB7]">
+              <span className="font-mono text-sm px-2.5 py-0.5 rounded-lg bg-[#E3F3FE] text-[#17639B]">
                 {heightCm} cm
               </span>
             </div>
@@ -255,7 +255,7 @@ export function BabyAssistantWidget({
               step="1"
               value={heightCm}
               onChange={(e) => setHeightCm(Number(e.target.value))}
-              className="w-full accent-[#4A8DB7] cursor-pointer"
+              className="w-full accent-[#1F74B2] cursor-pointer"
             />
           </div>
 
@@ -263,7 +263,7 @@ export function BabyAssistantWidget({
           <button
             type="button"
             onClick={handleCalculate}
-            className="w-full py-4 bg-[#4A8DB7] hover:bg-[#367299] text-white font-bold rounded-2xl shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 text-sm"
+            className="w-full py-4 bg-[#1F74B2] hover:bg-[#1F74B2] text-white font-bold rounded-2xl shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 text-sm"
           >
             <Sparkles className="w-4 h-4" />
             Find Recommended Size
@@ -272,35 +272,35 @@ export function BabyAssistantWidget({
       ) : (
         /* Result Screen */
         <div className="space-y-6 text-center animate-in fade-in duration-300">
-          <div className="bg-[#FAF9F5] border border-[#EDE8DF] rounded-3xl p-6 md:p-8 space-y-3">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFF0F3] text-[#FF758F] font-bold text-xs uppercase tracking-wider">
+          <div className="bg-[#F8FCFF] border border-[#D4ECFD] rounded-3xl p-6 md:p-8 space-y-3">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFF0F3] text-[#C4336A] font-bold text-xs uppercase tracking-wider">
               ✨ Best Fit Recommendation
             </span>
 
             <div className="pt-2">
-              <p className="text-4xl md:text-5xl font-heading font-black text-[#1E3E5B] tracking-tight">
+              <p className="text-4xl md:text-5xl font-heading font-black text-[#0D4478] tracking-tight">
                 {result?.sizeLabel}
               </p>
-              <p className="font-mono text-sm font-bold text-[#4A8DB7] mt-1">
-                Size Code: <span className="bg-[#EBF5FB] px-2.5 py-0.5 rounded-md">{result?.sizeCode}</span>
+              <p className="font-mono text-sm font-bold text-[#17639B] mt-1">
+                Size Code: <span className="bg-[#E3F3FE] px-2.5 py-0.5 rounded-md">{result?.sizeCode}</span>
               </p>
             </div>
 
-            <p className="text-xs md:text-sm text-[#6C7A89] max-w-md mx-auto pt-2 leading-relaxed">
+            <p className="text-xs md:text-sm text-[#55636F] max-w-md mx-auto pt-2 leading-relaxed">
               {result?.fitNote}
             </p>
 
-            <div className="grid grid-cols-3 gap-2 pt-3 border-t border-[#EDE8DF] text-[11px] text-[#6C7A89]">
-              <div className="p-2 bg-white rounded-xl border border-[#EDE8DF]">
-                <p className="font-bold text-[#1E3E5B]">Age</p>
+            <div className="grid grid-cols-3 gap-2 pt-3 border-t border-[#D4ECFD] text-[11px] text-[#55636F]">
+              <div className="p-2 bg-white rounded-xl border border-[#D4ECFD]">
+                <p className="font-bold text-[#0D4478]">Age</p>
                 <p>{result?.ageRange}</p>
               </div>
-              <div className="p-2 bg-white rounded-xl border border-[#EDE8DF]">
-                <p className="font-bold text-[#1E3E5B]">Weight</p>
+              <div className="p-2 bg-white rounded-xl border border-[#D4ECFD]">
+                <p className="font-bold text-[#0D4478]">Weight</p>
                 <p>{result?.weightRange}</p>
               </div>
-              <div className="p-2 bg-white rounded-xl border border-[#EDE8DF]">
-                <p className="font-bold text-[#1E3E5B]">Length</p>
+              <div className="p-2 bg-white rounded-xl border border-[#D4ECFD]">
+                <p className="font-bold text-[#0D4478]">Length</p>
                 <p>{result?.heightRange}</p>
               </div>
             </div>
@@ -312,7 +312,7 @@ export function BabyAssistantWidget({
               <button
                 type="button"
                 onClick={() => onSelect(result.sizeCode)}
-                className="flex-1 py-3.5 bg-[#4A8DB7] hover:bg-[#367299] text-white font-bold rounded-2xl transition-colors text-sm flex items-center justify-center gap-2 shadow-sm"
+                className="flex-1 py-3.5 bg-[#1F74B2] hover:bg-[#1F74B2] text-white font-bold rounded-2xl transition-colors text-sm flex items-center justify-center gap-2 shadow-sm"
               >
                 <Check className="w-4 h-4" />
                 Select Size {result.sizeCode}
@@ -323,7 +323,7 @@ export function BabyAssistantWidget({
               <button
                 type="button"
                 onClick={() => onFilterShop(result.sizeCode)}
-                className="flex-1 py-3.5 bg-[#FF758F] hover:bg-[#F45D7B] text-white font-bold rounded-2xl transition-colors text-sm flex items-center justify-center gap-2 shadow-sm"
+                className="flex-1 py-3.5 bg-[#C4336A] hover:bg-[#F3849B] text-white font-bold rounded-2xl transition-colors text-sm flex items-center justify-center gap-2 shadow-sm"
               >
                 Filter Shop ({result.sizeCode}) <ArrowRight className="w-4 h-4" />
               </button>
@@ -332,9 +332,9 @@ export function BabyAssistantWidget({
             <button
               type="button"
               onClick={handleReset}
-              className="py-3.5 px-6 border border-[#EDE8DF] hover:bg-[#FAF9F5] text-[#1E3E5B] font-bold rounded-2xl transition-colors text-sm flex items-center justify-center gap-1.5"
+              className="py-3.5 px-6 border border-[#D4ECFD] hover:bg-[#F8FCFF] text-[#0D4478] font-bold rounded-2xl transition-colors text-sm flex items-center justify-center gap-1.5"
             >
-              <RotateCcw className="w-4 h-4 text-[#6C7A89]" />
+              <RotateCcw className="w-4 h-4 text-[#55636F]" />
               Adjust
             </button>
           </div>
@@ -361,7 +361,7 @@ export default function SizeQuiz({
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#EBF5FB] hover:bg-[#D8EDF8] text-[#4A8DB7] text-xs font-bold rounded-full transition-colors"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#E3F3FE] hover:bg-[#D8EDF8] text-[#17639B] text-xs font-bold rounded-full transition-colors"
         >
           <Sparkles className="w-3.5 h-3.5" />
           {buttonText}
@@ -370,7 +370,7 @@ export default function SizeQuiz({
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="w-full py-2.5 px-4 bg-[#FAF9F5] hover:bg-[#EBF5FB] border border-[#EDE8DF] hover:border-[#4A8DB7] text-[#1E3E5B] text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-2"
+          className="w-full py-2.5 px-4 bg-[#F8FCFF] hover:bg-[#E3F3FE] border border-[#D4ECFD] hover:border-[#1F74B2] text-[#0D4478] text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-2"
         >
           <BunnyIcon className="w-4 h-4" />
           {buttonText}
@@ -379,7 +379,7 @@ export default function SizeQuiz({
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="inline-flex items-center gap-1.5 text-xs font-bold text-[#4A8DB7] hover:text-[#367299] underline transition-colors"
+          className="inline-flex items-center gap-1.5 text-xs font-bold text-[#17639B] hover:text-[#1F74B2] underline transition-colors"
         >
           <Sparkles className="w-3.5 h-3.5" />
           {buttonText}
@@ -397,7 +397,7 @@ export default function SizeQuiz({
           >
             <button
               onClick={() => setOpen(false)}
-              className="absolute top-5 right-5 z-20 w-8 h-8 rounded-full bg-white/90 hover:bg-white text-[#6C7A89] hover:text-[#1E3E5B] flex items-center justify-center shadow-sm transition-colors"
+              className="absolute top-5 right-5 z-20 w-8 h-8 rounded-full bg-white/90 hover:bg-white text-[#55636F] hover:text-[#0D4478] flex items-center justify-center shadow-sm transition-colors"
               aria-label="Close"
             >
               <X className="w-4 h-4" />

@@ -1,9 +1,16 @@
+import ContentPage from "@/components/store/ContentPage"
+import { getPageOverride, getSupport } from "@/lib/pageOverride"
 export const metadata = {
   title: "Quality & Exchange Policy — Mini Bunny",
   description: "Our baby clothing quality guarantee and exchange policy.",
 }
 
-export default function WarrantyPage() {
+export const revalidate = 300
+
+export default async function WarrantyPage() {
+  const custom = await getPageOverride("warranty")
+  if (custom) return <ContentPage title={custom.title} content={custom.content} />
+  const { email } = await getSupport()
   return (
     <div className="max-w-2xl mx-auto px-4 py-16 prose prose-sm">
       <h1>Quality Guarantee & Exchanges</h1>
@@ -22,7 +29,7 @@ export default function WarrantyPage() {
 
       <h2>How to Initiate an Exchange</h2>
       <p>
-        Email us at <a href="mailto:support@minibunny.com">support@minibunny.com</a> with your order number and photos of the item, or message our customer support team.
+        Request a return from My Account, or <a href="/contact">contact us</a> with your order number and photos of the item.
       </p>
 
       <h2>Hygiene & Safety Exclusions</h2>
@@ -34,8 +41,7 @@ export default function WarrantyPage() {
 
       <h2>Contact Support</h2>
       <p>
-        Email: <a href="mailto:support@minibunny.com">support@minibunny.com</a><br />
-        We aim to respond within 24 hours on business days.
+        {email ? <>Email: <a href={`mailto:${email}`}>{email}</a></> : <a href="/contact">Contact us</a>}
       </p>
     </div>
   )

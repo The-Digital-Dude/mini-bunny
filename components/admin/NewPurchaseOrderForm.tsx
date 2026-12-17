@@ -176,7 +176,7 @@ export default function NewPurchaseOrderForm({ suppliers }: { suppliers: { id: s
                       <p className="text-xs text-muted-foreground">{item.size} / {item.color}</p>
                     </div>
                     <div className="space-y-1">
-                      <label className="text-[10px] text-muted-foreground">Qty</label>
+                      <label className="text-[11px] text-muted-foreground">Qty</label>
                       <Input
                         type="number"
                         min={1}
@@ -186,7 +186,7 @@ export default function NewPurchaseOrderForm({ suppliers }: { suppliers: { id: s
                       />
                     </div>
                     <div className="space-y-1">
-                      <label className="text-[10px] text-muted-foreground">Cost/unit (৳)</label>
+                      <label className="text-[11px] text-muted-foreground">Cost/unit (৳)</label>
                       <Input
                         type="number"
                         min={0}

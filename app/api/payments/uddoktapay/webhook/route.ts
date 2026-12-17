@@ -1,12 +1,13 @@
 import { NextRequest, NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
+import { runWorkflows } from "@/lib/workflowEngine"
 import { getUddoktaPayConfig, verifyPayment } from "@/lib/uddoktapay"
 import { processReferral } from "@/lib/referral"
 
 export async function POST(req: NextRequest) {
   const config = await getUddoktaPayConfig()
   const apiKey = req.headers.get("RT-UDDOKTAPAY-API-KEY")
-  if (apiKey !== config.apiKey) {
+  if (!config.apiKey || apiKey !== config.apiKey) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
 
@@ -20,12 +21,17 @@ export async function POST(req: NextRequest) {
   if (verification.status !== "COMPLETED") return NextResponse.json({ ok: false })
 
   const order = await prisma.order.findUnique({ where: { id: orderId } })
+  // the invoice must belong to this order and cover its total
+  if (order && (verification.metadata?.order_id !== orderId || Number((verification as any).amount) + 0.01 < Number(order.total))) {
+    return NextResponse.json({ ok: false })
+  }
   if (!order || order.paymentStatus === "PAID") return NextResponse.json({ ok: true })
 
   await prisma.order.update({
     where: { id: orderId },
     data: { paymentStatus: "PAID", status: "CONFIRMED" },
   })
+  runWorkflows("PAYMENT_RECEIVED", { orderId: orderId }).catch(() => {})
   await prisma.payment.updateMany({
     where: { orderId },
     data: { status: "COMPLETED", transactionId: invoiceId },

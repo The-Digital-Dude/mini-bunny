@@ -57,17 +57,17 @@ export default function ShopHeading({ categories = [] }: { categories?: NavCateg
     <div className="w-full space-y-3">
       {/* Breadcrumb / Super-category note */}
       {parentCat && activeCat && parentCat.id !== activeCat.id && (
-        <div className="flex items-center gap-1.5 text-xs text-[#6C7A89] font-medium">
-          <Link href={`/shop?category=${parentCat.slug}`} className="hover:text-[#4A8DB7] transition-colors">
+        <div className="flex items-center gap-1.5 text-xs text-[#55636F] font-medium">
+          <Link href={`/shop?category=${parentCat.slug}`} className="hover:text-[#17639B] transition-colors">
             {parentCat.name}
           </Link>
           <span>/</span>
-          <span className="text-[#1E3E5B] font-bold">{activeCat.name}</span>
+          <span className="text-[#0D4478] font-bold">{activeCat.name}</span>
         </div>
       )}
 
       <div>
-        <h1 className="text-3xl md:text-4xl font-heading font-bold text-[#1E3E5B]">
+        <h1 className="text-3xl md:text-4xl font-heading font-bold text-[#0D4478]">
           {search
             ? `Results for "${search}"`
             : activeCat
@@ -75,14 +75,14 @@ export default function ShopHeading({ categories = [] }: { categories?: NavCateg
             : "Shop All Little Wonders"}
         </h1>
         {activeCat?.description && (
-          <p className="text-sm text-[#6C7A89] mt-1 max-w-2xl">{activeCat.description}</p>
+          <p className="text-sm text-[#55636F] mt-1 max-w-2xl">{activeCat.description}</p>
         )}
       </div>
 
       {/* Subcategory Filter Pills */}
       {childPills.length > 0 && (
         <div className="pt-2 flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
-          <span className="text-xs font-bold text-[#4A8DB7] shrink-0 uppercase tracking-wider flex items-center gap-1">
+          <span className="text-xs font-bold text-[#17639B] shrink-0 uppercase tracking-wider flex items-center gap-1">
             <Layers className="w-3.5 h-3.5" /> Subcategories:
           </span>
           <div className="flex items-center gap-1.5 flex-nowrap">
@@ -94,8 +94,8 @@ export default function ShopHeading({ categories = [] }: { categories?: NavCateg
                   href={getCategoryPillUrl(pill.slug)}
                   className={`text-xs font-bold px-3 py-1.5 rounded-full transition-all whitespace-nowrap ${
                     isSelected
-                      ? "bg-[#4A8DB7] text-white shadow-sm"
-                      : "bg-[#FAF9F5] text-[#1E3E5B] hover:bg-[#F0F7FB] hover:text-[#4A8DB7] border border-[#EDE8DF]"
+                      ? "bg-[#1F74B2] text-white shadow-sm"
+                      : "bg-[#F8FCFF] text-[#0D4478] hover:bg-[#E3F3FE] hover:text-[#17639B] border border-[#D4ECFD]"
                   }`}
                 >
                   {pill.name}

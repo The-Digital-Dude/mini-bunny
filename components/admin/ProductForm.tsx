@@ -50,15 +50,15 @@ function Field({ label, hint, error, children }: { label: string; hint?: string;
   return (
     <div className="space-y-1.5">
       <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wide">{label}</label>
-      {hint && <p className="text-xs text-gray-400">{hint}</p>}
+      {hint && <p className="text-xs text-gray-500">{hint}</p>}
       {children}
       {error && <p className="text-xs text-red-500 mt-1">{error}</p>}
     </div>
   )
 }
 
-const inputCls = "w-full h-10 rounded-lg border border-gray-200 bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition placeholder:text-gray-300"
-const textareaCls = "w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition placeholder:text-gray-300 resize-none"
+const inputCls = "w-full h-10 rounded-lg border border-gray-200 bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition placeholder:text-gray-500"
+const textareaCls = "w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition placeholder:text-gray-500 resize-none"
 
 // ─── Set Builder ──────────────────────────────────────────────────────────────
 function SetBuilder({ productId }: { productId: string }) {
@@ -119,11 +119,11 @@ function SetBuilder({ productId }: { productId: string }) {
     finally { setSaving(false) }
   }
 
-  if (!loaded) return <p className="text-xs text-gray-400 py-2">Loading…</p>
+  if (!loaded) return <p className="text-xs text-gray-500 py-2">Loading…</p>
 
   return (
     <div className="space-y-4">
-      <p className="text-xs text-gray-400 leading-relaxed">
+      <p className="text-xs text-gray-500 leading-relaxed">
         Add companion pieces (Matching Bib, Swaddle Blanket, Beanie, Booties, etc.) parents can optionally add when buying this product. Each piece keeps its own price and stock.
       </p>
 
@@ -134,22 +134,22 @@ function SetBuilder({ productId }: { productId: string }) {
             {c.image && <img src={c.image} alt={c.name} className="w-9 h-9 object-cover rounded-md shrink-0" />}
             <span className="text-sm font-medium flex-1 text-gray-800">{c.name}</span>
             <span className="text-xs text-gray-500 font-mono">৳{c.price.toLocaleString()}</span>
-            <button type="button" onClick={() => removeCompanion(c.id)} className="text-gray-400 hover:text-red-500 transition-colors ml-1">
+            <button type="button" onClick={() => removeCompanion(c.id)} className="text-gray-500 hover:text-red-500 transition-colors ml-1">
               <X className="w-4 h-4" />
             </button>
           </div>
         ))}
         {companions.length === 0 && (
           <div className="border-2 border-dashed border-gray-200 rounded-lg px-4 py-6 text-center">
-            <Layers className="w-6 h-6 text-gray-300 mx-auto mb-1.5" />
-            <p className="text-xs text-gray-400">No companion pieces yet</p>
+            <Layers className="w-6 h-6 text-gray-500 mx-auto mb-1.5" />
+            <p className="text-xs text-gray-500">No companion pieces yet</p>
           </div>
         )}
       </div>
 
       {/* Search */}
       <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-300" />
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
         <input
           type="text" value={search} onChange={e => setSearch(e.target.value)}
           placeholder="Search product to add as a piece…"
@@ -162,7 +162,7 @@ function SetBuilder({ productId }: { productId: string }) {
                 className="w-full flex items-center gap-2.5 px-3 py-2.5 hover:bg-indigo-50 text-left">
                 {s.image && <img src={s.image} alt={s.name} className="w-8 h-8 object-cover rounded-md shrink-0" />}
                 <span className="flex-1 text-sm text-gray-800">{s.name}</span>
-                <span className="text-xs text-gray-400 font-mono">৳{s.price.toLocaleString()}</span>
+                <span className="text-xs text-gray-500 font-mono">৳{s.price.toLocaleString()}</span>
               </button>
             ))}
           </div>
@@ -178,7 +178,7 @@ function SetBuilder({ productId }: { productId: string }) {
             className="w-20 h-8 rounded-md border border-gray-200 bg-white px-2 text-sm text-center focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           <span className="text-sm text-gray-500">%</span>
         </div>
-        <span className="text-xs text-gray-400">off set total</span>
+        <span className="text-xs text-gray-500">off set total</span>
       </div>
 
       <button type="button" onClick={save} disabled={saving}
@@ -303,7 +303,7 @@ export default function ProductForm({ initialData, categories }: { initialData?:
           </button>
           <div>
             <h1 className="text-sm font-bold text-gray-900">{initialData ? watch("name") || "Edit Product" : "New Product"}</h1>
-            <p className="text-xs text-gray-400">{initialData ? `ID: ${initialData.id.slice(0, 8)}…` : "Fill in the details below"}</p>
+            <p className="text-xs text-gray-500">{initialData ? `ID: ${initialData.id.slice(0, 8)}…` : "Fill in the details below"}</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -350,7 +350,7 @@ export default function ProductForm({ initialData, categories }: { initialData?:
                 </Field>
                 <Field label="Slug" hint="Used in the product URL — auto-generated from name">
                   <div className="flex items-center gap-2">
-                    <span className="text-xs text-gray-400 shrink-0">/shop/</span>
+                    <span className="text-xs text-gray-500 shrink-0">/shop/</span>
                     <input {...register("slug")} onChange={e => { setSlugEdited(true); setValue("slug", e.target.value, { shouldValidate: true }) }}
                       className={`${inputCls} ${errors.slug ? "border-red-400 ring-1 ring-red-400" : ""}`} placeholder="organic-cotton-bunny-romper" />
                   </div>
@@ -360,7 +360,7 @@ export default function ProductForm({ initialData, categories }: { initialData?:
                 </Field>
                 <Field label="Tags" hint="Comma-separated for filtering and search">
                   <div className="relative">
-                    <Tag className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-300" />
+                    <Tag className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-500" />
                     <input {...register("tags")} className={`${inputCls} pl-8`} placeholder="romper, organic, cotton, baby, newborn" />
                   </div>
                 </Field>
@@ -386,7 +386,7 @@ export default function ProductForm({ initialData, categories }: { initialData?:
                             // Can be used to enhance tags seamlessly
                           }
                         }}
-                        className="w-full h-8 rounded-lg border border-gray-200 bg-white px-2.5 text-xs text-gray-800 placeholder:text-gray-400 focus:outline-none focus:ring-1 focus:ring-sky-400"
+                        className="w-full h-8 rounded-lg border border-gray-200 bg-white px-2.5 text-xs text-gray-800 placeholder:text-gray-500 focus:outline-none focus:ring-1 focus:ring-sky-400"
                       />
                     </div>
                     <div>
@@ -394,7 +394,7 @@ export default function ProductForm({ initialData, categories }: { initialData?:
                       <input
                         type="text"
                         placeholder="e.g. OEKO-TEX 100, Nickel-Free Snaps"
-                        className="w-full h-8 rounded-lg border border-gray-200 bg-white px-2.5 text-xs text-gray-800 placeholder:text-gray-400 focus:outline-none focus:ring-1 focus:ring-sky-400"
+                        className="w-full h-8 rounded-lg border border-gray-200 bg-white px-2.5 text-xs text-gray-800 placeholder:text-gray-500 focus:outline-none focus:ring-1 focus:ring-sky-400"
                       />
                     </div>
                     <div>
@@ -402,7 +402,7 @@ export default function ProductForm({ initialData, categories }: { initialData?:
                       <input
                         type="text"
                         placeholder="e.g. Machine wash cold, gentle tumble dry"
-                        className="w-full h-8 rounded-lg border border-gray-200 bg-white px-2.5 text-xs text-gray-800 placeholder:text-gray-400 focus:outline-none focus:ring-1 focus:ring-sky-400"
+                        className="w-full h-8 rounded-lg border border-gray-200 bg-white px-2.5 text-xs text-gray-800 placeholder:text-gray-500 focus:outline-none focus:ring-1 focus:ring-sky-400"
                       />
                     </div>
                     <div>
@@ -438,7 +438,7 @@ export default function ProductForm({ initialData, categories }: { initialData?:
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
                     <div>
                       <label className="text-xs font-semibold text-gray-700 uppercase tracking-wide">Age & Sizing Variants</label>
-                      <p className="text-[11px] text-gray-400">Add sizes & colors with respective stock in warehouse</p>
+                      <p className="text-[11px] text-gray-500">Add sizes & colors with respective stock in warehouse</p>
                     </div>
                     <div className="flex items-center gap-2">
                       <button type="button" onClick={() => appendVariant({ size: "0-3M", color: "Pastel Blue", sku: "", stock: 10 })}
@@ -468,7 +468,7 @@ export default function ProductForm({ initialData, categories }: { initialData?:
                     {/* Header */}
                     <div className="grid grid-cols-[1fr_1fr_36px_1fr_80px_80px_80px_36px] gap-0 bg-gray-50 border-b border-gray-200">
                       {["Age / Size", "Color", "Hex", "SKU", "Stock", "Price", "Was", ""].map((h, i) => (
-                        <div key={i} className="px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-gray-400">{h}</div>
+                        <div key={i} className="px-3 py-2 text-[11px] font-bold uppercase tracking-wider text-gray-500">{h}</div>
                       ))}
                     </div>
 
@@ -505,7 +505,7 @@ export default function ProductForm({ initialData, categories }: { initialData?:
                         </div>
                         <div className="p-1.5 flex items-center justify-center">
                           <button type="button" onClick={() => removeVariant(index)}
-                            className="w-8 h-8 flex items-center justify-center rounded-md text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors">
+                            className="w-8 h-8 flex items-center justify-center rounded-md text-gray-500 hover:text-red-500 hover:bg-red-50 transition-colors">
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         </div>
@@ -513,7 +513,7 @@ export default function ProductForm({ initialData, categories }: { initialData?:
                     ))}
 
                     {variantFields.length === 0 && (
-                      <div className="py-8 text-center text-xs text-gray-400">No baby sizes yet — click one of the quick size presets above</div>
+                      <div className="py-8 text-center text-xs text-gray-500">No baby sizes yet — click one of the quick size presets above</div>
                     )}
                    </div>
                   </div>
@@ -530,17 +530,17 @@ export default function ProductForm({ initialData, categories }: { initialData?:
                   className={`border-2 border-dashed rounded-xl p-10 text-center cursor-pointer transition-all ${dragOver ? "border-indigo-400 bg-indigo-50" : "border-gray-200 hover:border-indigo-300 hover:bg-gray-50"}`}>
                   <input ref={fileInputRef} type="file" accept="image/*" multiple className="hidden" onChange={handleFileInput} />
                   {uploading ? (
-                    <div className="flex flex-col items-center gap-2 text-gray-400">
+                    <div className="flex flex-col items-center gap-2 text-gray-500">
                       <Loader2 className="w-8 h-8 animate-spin text-indigo-500" />
                       <p className="text-sm font-medium">Uploading…</p>
                     </div>
                   ) : (
-                    <div className="flex flex-col items-center gap-2 text-gray-400">
+                    <div className="flex flex-col items-center gap-2 text-gray-500">
                       <div className="w-12 h-12 rounded-full bg-indigo-50 flex items-center justify-center mb-1">
                         <Upload className="w-5 h-5 text-indigo-400" />
                       </div>
                       <p className="text-sm font-medium text-gray-600">Drop images here or click to browse</p>
-                      <p className="text-xs text-gray-400">JPG, PNG, WEBP, AVIF · Max 5MB each</p>
+                      <p className="text-xs text-gray-500">JPG, PNG, WEBP, AVIF · Max 5MB each</p>
                     </div>
                   )}
                 </div>
@@ -566,7 +566,7 @@ export default function ProductForm({ initialData, categories }: { initialData?:
                         </button>
                         {i === 0 && (
                           <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/60 to-transparent pt-4 pb-1.5 px-2">
-                            <span className="text-[10px] font-bold text-white uppercase tracking-wider">Cover</span>
+                            <span className="text-[11px] font-bold text-white uppercase tracking-wider">Cover</span>
                           </div>
                         )}
                       </div>
@@ -577,7 +577,7 @@ export default function ProductForm({ initialData, categories }: { initialData?:
                 {/* URL fallback */}
                 <div className="flex gap-2">
                   <div className="relative flex-1">
-                    <LinkIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-300" />
+                    <LinkIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-500" />
                     <input type="url" value={newImageUrl} onChange={e => setNewImageUrl(e.target.value)}
                       placeholder="Or paste an image URL"
                       className="w-full h-10 pl-9 pr-3 rounded-lg border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent" />
@@ -587,7 +587,7 @@ export default function ProductForm({ initialData, categories }: { initialData?:
                     Add URL
                   </button>
                 </div>
-                <p className="text-xs text-gray-400">First image is the cover photo. Drag to reorder.</p>
+                <p className="text-xs text-gray-500">First image is the cover photo. Drag to reorder.</p>
               </div>
             )}
 
@@ -697,7 +697,7 @@ export default function ProductForm({ initialData, categories }: { initialData?:
                       })
                     })()}
                   </select>
-                  <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
+                  <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 pointer-events-none" />
                 </div>
               </Field>
             </div>

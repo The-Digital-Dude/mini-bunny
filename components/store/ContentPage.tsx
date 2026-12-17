@@ -13,7 +13,7 @@ export async function renderContentPage(slug: string, fallbackTitle: string) {
 
 export default function ContentPage({ title, content }: { title: string; content: string | null }) {
   return (
-    <div className="container mx-auto px-4 py-16 md:py-24 max-w-3xl animate-in fade-in duration-500">
+    <div className="container mx-auto py-16 md:py-24 max-w-3xl animate-in fade-in duration-500">
       <h1 className="text-4xl md:text-5xl font-heading font-bold text-bunny-navy mb-10">{title}</h1>
       {content ? (
         <div

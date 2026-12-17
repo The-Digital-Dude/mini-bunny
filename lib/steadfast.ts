@@ -1,12 +1,13 @@
 import crypto from "crypto"
+import { getIntegration } from "@/lib/integrations"
 
 const BASE_URL = "https://portal.packzy.com/api/v1"
 
-function headers() {
+async function headers() {
   return {
     "Content-Type": "application/json",
-    "Api-Key": process.env.STEADFAST_API_KEY ?? "",
-    "Secret-Key": process.env.STEADFAST_SECRET_KEY ?? "",
+    "Api-Key": await getIntegration("steadfast_api_key"),
+    "Secret-Key": await getIntegration("steadfast_secret_key"),
   }
 }
 
@@ -28,7 +29,7 @@ export interface SteadfastConsignment {
 export async function createConsignment(order: SteadfastOrder): Promise<SteadfastConsignment> {
   const res = await fetch(`${BASE_URL}/create_order`, {
     method: "POST",
-    headers: headers(),
+    headers: await headers(),
     body: JSON.stringify(order),
   })
   if (!res.ok) {
@@ -40,28 +41,28 @@ export async function createConsignment(order: SteadfastOrder): Promise<Steadfas
 }
 
 export async function getConsignmentStatus(consignmentId: string): Promise<{ status: string }> {
-  const res = await fetch(`${BASE_URL}/status_by_cid/${consignmentId}`, { headers: headers() })
+  const res = await fetch(`${BASE_URL}/status_by_cid/${consignmentId}`, { headers: await headers() })
   if (!res.ok) throw new Error(`Steadfast status failed: ${res.status}`)
   const data = await res.json()
   return { status: data.delivery_status }
 }
 
 export async function getConsignmentStatusByInvoice(invoice: string): Promise<{ status: string }> {
-  const res = await fetch(`${BASE_URL}/status_by_invoice/${invoice}`, { headers: headers() })
+  const res = await fetch(`${BASE_URL}/status_by_invoice/${invoice}`, { headers: await headers() })
   if (!res.ok) throw new Error(`Steadfast status by invoice failed: ${res.status}`)
   const data = await res.json()
   return { status: data.delivery_status }
 }
 
 export async function getConsignmentStatusByTrackingCode(trackingCode: string): Promise<{ status: string }> {
-  const res = await fetch(`${BASE_URL}/status_by_trackingcode/${trackingCode}`, { headers: headers() })
+  const res = await fetch(`${BASE_URL}/status_by_trackingcode/${trackingCode}`, { headers: await headers() })
   if (!res.ok) throw new Error(`Steadfast status by tracking code failed: ${res.status}`)
   const data = await res.json()
   return { status: data.delivery_status }
 }
 
 export async function getSteadfastBalance(): Promise<{ current_balance: number }> {
-  const res = await fetch(`${BASE_URL}/get_balance`, { headers: headers() })
+  const res = await fetch(`${BASE_URL}/get_balance`, { headers: await headers() })
   if (!res.ok) throw new Error(`Steadfast balance check failed: ${res.status}`)
   const data = await res.json()
   return { current_balance: Number(data.current_balance || 0) }
@@ -70,7 +71,7 @@ export async function getSteadfastBalance(): Promise<{ current_balance: number }
 export async function bulkCreate(orders: SteadfastOrder[]): Promise<SteadfastConsignment[]> {
   const res = await fetch(`${BASE_URL}/create_order/bulk-order`, {
     method: "POST",
-    headers: headers(),
+    headers: await headers(),
     body: JSON.stringify(orders),
   })
   if (!res.ok) throw new Error(`Steadfast bulk create failed: ${res.status}`)
@@ -81,8 +82,8 @@ export async function bulkCreate(orders: SteadfastOrder[]): Promise<SteadfastCon
 /**
  * Verify HMAC-SHA256 signature for incoming Steadfast Webhooks
  */
-export function verifySteadfastWebhook(rawBody: string, signature: string | null): boolean {
-  const secretKey = process.env.STEADFAST_SECRET_KEY || ""
+export async function verifySteadfastWebhook(rawBody: string, signature: string | null): Promise<boolean> {
+  const secretKey = await getIntegration("steadfast_secret_key")
   if (!secretKey) return true // Allow if secret is not configured
   if (!signature) return false
 

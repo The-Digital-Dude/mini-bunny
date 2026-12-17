@@ -1,17 +1,19 @@
 import prisma from "@/lib/prisma"
+import LoadOlder, { listLimit } from "@/components/admin/LoadOlder"
 import { requireAdmin } from "@/lib/auth"
 import { redirect } from "next/navigation"
 import ShippingLabelsClient from "./ShippingLabelsClient"
 
 export const dynamic = "force-dynamic"
 
-export default async function ShippingLabelsPage() {
+export default async function ShippingLabelsPage({ searchParams }: { searchParams: Promise<{ limit?: string }> }) {
+  const limit = listLimit((await searchParams).limit, 200)
   const session = await requireAdmin()
   if (!session) redirect("/login")
 
   const rawLabels = await prisma.shippingLabel.findMany({
     orderBy: { createdAt: "desc" },
-    take: 200,
+    take: limit,
   })
 
   const labelledOrderIds = rawLabels.map((l) => l.orderId)
@@ -37,6 +39,7 @@ export default async function ShippingLabelsPage() {
         <p className="text-sm text-muted-foreground mt-1">Create and track courier labels for Steadfast and Pathao.</p>
       </div>
       <ShippingLabelsClient labels={JSON.parse(JSON.stringify(labels))} pendingOrders={JSON.parse(JSON.stringify(pendingOrders))} />
+      <LoadOlder shown={rawLabels.length} limit={limit} step={200} />
     </div>
   )
 }

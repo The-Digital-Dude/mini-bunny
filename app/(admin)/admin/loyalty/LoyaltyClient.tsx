@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { usePagination, Pager } from "@/components/admin/Pager"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import {
@@ -34,6 +35,7 @@ export function LoyaltyClient({
   const [selectedUser, setSelectedUser] = useState<string | null>(null)
   const [adjustPoints, setAdjustPoints] = useState("")
   const [adjustNote, setAdjustNote] = useState("")
+  const pg = usePagination(customers, 20)
 
   const handleSaveSettings = async () => {
     setIsSaving(true)
@@ -138,7 +140,7 @@ export function LoyaltyClient({
                     <TableCell colSpan={6} className="h-24 text-center">No customers found.</TableCell>
                   </TableRow>
                 ) : (
-                  customers.map((customer) => (
+                  pg.pageItems.map((customer) => (
                     <TableRow key={customer.id}>
                       <TableCell className="font-medium">{customer.name}</TableCell>
                       <TableCell>{customer.email}</TableCell>
@@ -178,6 +180,7 @@ export function LoyaltyClient({
               </TableBody>
             </Table>
           </div>
+            <Pager {...pg} onPage={pg.setPage} />
         </CardContent>
       </Card>
     </div>

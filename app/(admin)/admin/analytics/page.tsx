@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic"
 
 export default async function AnalyticsPage() {
   const { error } = await requireAdmin()
-  if (error) redirect("/admin/login")
+  if (error) redirect("/login")
 
   const now = new Date()
   const d30 = new Date(now); d30.setDate(d30.getDate() - 29); d30.setHours(0, 0, 0, 0)

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
 import { auth } from "@/lib/auth"
+import { createAdminClient } from "@/lib/supabase"
 
 export async function PATCH(req: Request) {
   const session = await auth()
@@ -17,6 +18,9 @@ export async function PATCH(req: Request) {
     where: { id: session.user.id },
     data: { name: name.trim() },
   })
+
+  // the header reads the name from Supabase, so keep it in step
+  await createAdminClient().auth.admin.updateUserById(session.user.id, { user_metadata: { name: name.trim() } })
 
   return NextResponse.json({ ok: true })
 }

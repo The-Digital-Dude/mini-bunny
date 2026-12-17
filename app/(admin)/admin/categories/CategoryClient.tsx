@@ -160,7 +160,7 @@ function SizeGuideEditor({ categoryId, onClose }: { categoryId: string; onClose:
                   </td>
                 ))}
                 <td className="border border-gray-200 px-1 text-center">
-                  <button onClick={() => removeRow(ri)} className="text-gray-400 hover:text-red-500 transition-colors">
+                  <button onClick={() => removeRow(ri)} className="text-gray-500 hover:text-red-500 transition-colors">
                     <X className="w-3.5 h-3.5" />
                   </button>
                 </td>
@@ -184,7 +184,7 @@ function SizeGuideEditor({ categoryId, onClose }: { categoryId: string; onClose:
         />
       </div>
 
-      <Button onClick={save} disabled={saving} className="w-full bg-[#4A8DB7] hover:bg-[#3d7a9f] text-white">
+      <Button onClick={save} disabled={saving} className="w-full bg-[#1F74B2] hover:bg-[#3d7a9f] text-white">
         {saving ? "Saving..." : "Save Size Guide"}
       </Button>
     </div>
@@ -312,13 +312,13 @@ export function CategoryClient({ data }: { data: Category[] }) {
       {/* Action Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-gray-200">
         <div>
-          <span className="text-xs font-bold text-[#4A8DB7] uppercase tracking-wider">Hierarchy & Organization</span>
+          <span className="text-xs font-bold text-[#17639B] uppercase tracking-wider">Hierarchy & Organization</span>
           <p className="text-xs text-gray-500 mt-0.5">
             Create main categories and nest subcategories under them for clean navigation.
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Button onClick={() => openAdd(null)} className="gap-1.5 bg-[#4A8DB7] hover:bg-[#3d7a9f] text-white rounded-xl shadow-xs">
+          <Button onClick={() => openAdd(null)} className="gap-1.5 bg-[#1F74B2] hover:bg-[#3d7a9f] text-white rounded-xl shadow-xs">
             <Plus className="h-4 w-4" /> Add Main Category
           </Button>
         </div>
@@ -329,7 +329,7 @@ export function CategoryClient({ data }: { data: Category[] }) {
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <Ruler className="h-4 w-4 text-[#4A8DB7]" /> Baby Sizing & Measurements Editor
+              <Ruler className="h-4 w-4 text-[#17639B]" /> Baby Sizing & Measurements Editor
             </DialogTitle>
           </DialogHeader>
           {sizeGuideId && <SizeGuideEditor categoryId={sizeGuideId} onClose={() => setSizeGuideId(null)} />}
@@ -341,7 +341,7 @@ export function CategoryClient({ data }: { data: Category[] }) {
         <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <Tag className="h-4 w-4 text-[#4A8DB7]" /> {editingId ? "Edit Category" : form.parentId ? "New Subcategory" : "New Category"}
+              <Tag className="h-4 w-4 text-[#17639B]" /> {editingId ? "Edit Category" : form.parentId ? "New Subcategory" : "New Category"}
             </DialogTitle>
           </DialogHeader>
           <form onSubmit={handleSave} className="space-y-4 mt-2">
@@ -351,7 +351,7 @@ export function CategoryClient({ data }: { data: Category[] }) {
               <select
                 value={form.parentId || ""}
                 onChange={(e) => setForm((f) => ({ ...f, parentId: e.target.value || null }))}
-                className="w-full mt-1.5 h-10 px-3 border border-gray-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#4A8DB7]"
+                className="w-full mt-1.5 h-10 px-3 border border-gray-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#1F74B2]"
               >
                 <option value="">None (Top-Level Parent Category)</option>
                 {parentOptions.map((p) => (
@@ -360,7 +360,7 @@ export function CategoryClient({ data }: { data: Category[] }) {
                   </option>
                 ))}
               </select>
-              <p className="text-[11px] text-gray-400 mt-1">
+              <p className="text-[11px] text-gray-500 mt-1">
                 Select a parent if this is a subcategory (e.g. "Kimono Rompers" under "Rompers & Onesies").
               </p>
             </div>
@@ -385,7 +385,7 @@ export function CategoryClient({ data }: { data: Category[] }) {
                 required
                 className={`mt-1.5 rounded-xl ${error && !form.slug.trim() ? "border-red-500 focus-visible:ring-red-500" : ""}`}
               />
-              <p className="text-[11px] text-gray-400 mt-1">Shop link: /shop?category={form.slug || "slug"}</p>
+              <p className="text-[11px] text-gray-500 mt-1">Shop link: /shop?category={form.slug || "slug"}</p>
             </div>
 
             <div>
@@ -430,7 +430,7 @@ export function CategoryClient({ data }: { data: Category[] }) {
               </div>
             </div>
 
-            <Button type="submit" className="w-full bg-[#4A8DB7] hover:bg-[#3d7a9f] text-white rounded-xl" disabled={saving}>
+            <Button type="submit" className="w-full bg-[#1F74B2] hover:bg-[#3d7a9f] text-white rounded-xl" disabled={saving}>
               {saving ? "Saving..." : editingId ? "Save Changes" : form.parentId ? "Create Subcategory" : "Create Main Category"}
             </Button>
           </form>
@@ -454,7 +454,7 @@ export function CategoryClient({ data }: { data: Category[] }) {
           <TableBody>
             {treeRows.length === 0 && (
               <TableRow>
-                <TableCell colSpan={7} className="text-center text-gray-400 py-12 text-sm">
+                <TableCell colSpan={7} className="text-center text-gray-500 py-12 text-sm">
                   No categories yet — click "Add Main Category" to create your first baby boutique category.
                 </TableCell>
               </TableRow>
@@ -464,24 +464,24 @@ export function CategoryClient({ data }: { data: Category[] }) {
                 <TableCell className="py-3.5 px-4">
                   <div className={`flex items-center gap-2 ${isChild ? "pl-6" : ""}`}>
                     {isChild ? (
-                      <CornerDownRight className="w-4 h-4 text-[#4A8DB7] shrink-0" />
+                      <CornerDownRight className="w-4 h-4 text-[#17639B] shrink-0" />
                     ) : (
-                      <Layers className="w-4 h-4 text-gray-400 shrink-0" />
+                      <Layers className="w-4 h-4 text-gray-500 shrink-0" />
                     )}
                     <div>
                       <div className="flex items-center gap-2">
                         <span className={`font-semibold text-sm ${isChild ? "text-gray-800" : "text-gray-900"}`}>{c.name}</span>
                         {isChild ? (
-                          <span className="text-[10px] font-medium bg-sky-100 text-[#2B5B7D] px-2 py-0.5 rounded-full">
+                          <span className="text-[11px] font-medium bg-sky-100 text-[#2B5B7D] px-2 py-0.5 rounded-full">
                             Sub of {c.parentName || "Parent"}
                           </span>
                         ) : c.children && c.children.length > 0 ? (
-                          <span className="text-[10px] font-semibold bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">
+                          <span className="text-[11px] font-semibold bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">
                             {c.children.length} subcategories
                           </span>
                         ) : null}
                       </div>
-                      <span className="text-xs text-gray-400 font-mono">/shop?category={c.slug}</span>
+                      <span className="text-xs text-gray-500 font-mono">/shop?category={c.slug}</span>
                     </div>
                   </div>
                 </TableCell>
@@ -491,7 +491,7 @@ export function CategoryClient({ data }: { data: Category[] }) {
                       <Image src={c.image} alt={c.name} fill className="object-cover" unoptimized />
                     </div>
                   ) : (
-                    <div className="w-10 h-10 rounded-xl border border-gray-100 flex items-center justify-center text-gray-400 text-xs bg-gray-50">
+                    <div className="w-10 h-10 rounded-xl border border-gray-100 flex items-center justify-center text-gray-500 text-xs bg-gray-50">
                       {c.name.charAt(0)}
                     </div>
                   )}
@@ -518,7 +518,7 @@ export function CategoryClient({ data }: { data: Category[] }) {
                         size="sm"
                         onClick={() => openAdd(c.id)}
                         title="Add subcategory under this category"
-                        className="h-8 text-xs font-semibold text-[#4A8DB7] border-sky-200 hover:bg-sky-50 gap-1 rounded-lg"
+                        className="h-8 text-xs font-semibold text-[#17639B] border-sky-200 hover:bg-sky-50 gap-1 rounded-lg"
                       >
                         <FolderPlus className="h-3.5 w-3.5" /> + Sub
                       </Button>

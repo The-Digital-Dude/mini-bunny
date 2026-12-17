@@ -19,7 +19,7 @@ export default async function PagesAdminPage() {
         <div>
           <h2 className="text-3xl font-bold tracking-tight">Content Pages</h2>
           <p className="text-muted-foreground text-sm mt-1">
-            Edit FAQ, Returns, Size Guide, Contact and other info pages without touching code.
+            Publish a page with the address faq, about, returns, warranty, size-guide or contact to replace the built-in text.
           </p>
         </div>
       </div>

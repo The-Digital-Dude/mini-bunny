@@ -58,7 +58,7 @@ export default function AdminLayoutClient({
               <span className="font-heading font-extrabold text-sm tracking-tight text-white truncate">
                 Mini<span className="text-sky-400">Bunny</span>
               </span>
-              <span className="text-[9px] text-sky-300 font-extrabold tracking-widest uppercase bg-sky-500/15 border border-sky-400/20 px-1.5 py-0.5 rounded">
+              <span className="text-[11px] text-sky-300 font-extrabold tracking-widest uppercase bg-sky-500/15 border border-sky-400/20 px-1.5 py-0.5 rounded">
                 Admin
               </span>
             </div>
@@ -73,8 +73,8 @@ export default function AdminLayoutClient({
         {/* Footer info in Sidebar */}
         {!collapsed && (
           <div className="shrink-0 border-t border-white/8 px-4 py-2.5 bg-black/15">
-            <p className="text-[10px] font-medium text-slate-400 truncate">{email}</p>
-            <p className="text-[9px] text-slate-500">v1.2.0 · Mini Bunny Suite</p>
+            <p className="text-[11px] font-medium text-slate-500 truncate">{email}</p>
+            <p className="text-[11px] text-slate-500">v1.2.0 · Mini Bunny Suite</p>
           </div>
         )}
       </aside>

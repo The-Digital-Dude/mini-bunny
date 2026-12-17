@@ -1,4 +1,5 @@
 import prisma from "@/lib/prisma"
+import ShowMore from "@/components/store/ShowMore"
 import Link from "next/link"
 import Image from "next/image"
 import { notFound } from "next/navigation"
@@ -35,7 +36,7 @@ export default async function BlogTagPage({ params }: { params: Promise<{ tag: s
         <p className="text-gray-500 mt-1">{posts.length} post{posts.length !== 1 ? "s" : ""}</p>
       </div>
 
-      <div className="space-y-8">
+      <ShowMore className="space-y-8" step={8}>
         {posts.map((post) => (
           <article key={post.id} className="flex gap-6">
             {post.coverImage && (
@@ -58,7 +59,7 @@ export default async function BlogTagPage({ params }: { params: Promise<{ tag: s
             </div>
           </article>
         ))}
-      </div>
+      </ShowMore>
     </div>
   )
 }

@@ -16,6 +16,7 @@ export default async function CouponsPage() {
     maxUses: c.maxUses,
     usedCount: c.usedCount,
     isActive: c.isActive,
+    showOnHome: c.showOnHome,
     expiresAt: c.expiresAt ? c.expiresAt.toISOString() : null,
     createdAt: c.createdAt.toISOString(),
   }))

@@ -89,7 +89,7 @@ export async function getStoreMeta() {
     name: map.store_name || "Mini Bunny",
     logo: map.store_logo || "",
     email: map.support_email || process.env.BREVO_FROM_EMAIL || "minibunnyforu@gmail.com",
-    phone: map.support_phone || "01700000000",
+    phone: map.support_phone || "",
     url: map.store_url || process.env.NEXT_PUBLIC_SITE_URL || "https://minibunnybd.com",
   }
 }
@@ -122,7 +122,7 @@ export function boutiqueEmailTemplate({
   primaryAction?: { label: string; url: string }
   secondaryAction?: { label: string; url: string }
 }) {
-  const cleanPhone = (store.phone || "01700000000").replace(/[^0-9]/g, "")
+  const cleanPhone = (store.phone || "").replace(/[^0-9]/g, "")
   const waPhone = cleanPhone.startsWith("88") ? cleanPhone : `88${cleanPhone}`
 
   return `<!DOCTYPE html>
@@ -159,7 +159,7 @@ export function boutiqueEmailTemplate({
       border: 1px solid #EEF2F6;
     }
     .header-bar {
-      background: linear-gradient(135deg, #F0F7FB 0%, #E8F3FA 100%);
+      background: linear-gradient(135deg, #E3F3FE 0%, #E8F3FA 100%);
       padding: 32px 28px 24px;
       text-align: center;
       border-bottom: 1px solid #E2EDF5;
@@ -249,7 +249,7 @@ export function boutiqueEmailTemplate({
     }
     .btn-primary {
       display: inline-block;
-      background: #4A8DB7;
+      background: #1F74B2;
       color: #FFFFFF !important;
       font-size: 14px;
       font-weight: 700;
@@ -433,7 +433,7 @@ export function renderOrderConfirmationHtml(data: OrderConfirmationPayload, stor
         <tr>
           <td style="padding: 4px 0;">
             <div class="info-label">Order Number</div>
-            <div class="info-value" style="font-family: monospace; font-size: 16px; color: #4A8DB7;">#${data.orderNumber}</div>
+            <div class="info-value" style="font-family: monospace; font-size: 16px; color: #1F74B2;">#${data.orderNumber}</div>
           </td>
           <td style="padding: 4px 0; text-align: right;">
             <div class="info-label">Payment Method</div>
@@ -538,7 +538,7 @@ export function renderShippingDispatchedHtml(data: ShippingDispatchedPayload, st
       <div style="font-size: 18px; font-weight: 800; color: #0F172A; margin: 4px 0 12px;">${data.courierName}</div>
       
       <div class="info-label">Courier Consignment / Tracking Code</div>
-      <div style="font-family: monospace; font-size: 16px; font-weight: 700; color: #4A8DB7; background: #FFFFFF; border: 1px dashed #CBD5E1; padding: 10px 18px; border-radius: 10px; display: inline-block; margin-top: 4px;">
+      <div style="font-family: monospace; font-size: 16px; font-weight: 700; color: #1F74B2; background: #FFFFFF; border: 1px dashed #CBD5E1; padding: 10px 18px; border-radius: 10px; display: inline-block; margin-top: 4px;">
         ${data.trackingNumber}
       </div>
     </div>
@@ -1026,7 +1026,7 @@ export function renderBackInStockHtml(data: BackInStockPayload, store: any) {
 
     <div class="content-box" style="text-align: center;">
       <div style="font-size: 18px; font-weight: 800; color: #0F172A; margin-bottom: 4px;">${data.productName}</div>
-      <div class="info-label" style="color: #4A8DB7;">${data.variantLabel}</div>
+      <div class="info-label" style="color: #1F74B2;">${data.variantLabel}</div>
     </div>
 
     <p style="font-size: 13px; color: #64748B; text-align: center; margin-top: 14px;">
@@ -1130,7 +1130,7 @@ export function renderPasswordResetHtml(data: PasswordResetPayload, store: any) 
     ${data.otpCode ? `
       <div style="background: #F8FAFC; border: 2px dashed #CBD5E1; border-radius: 14px; padding: 20px; text-align: center; margin: 20px 0;">
         <div class="info-label">Your Verification Code</div>
-        <div style="font-family: monospace; font-size: 32px; font-weight: 800; letter-spacing: 6px; color: #4A8DB7; margin: 8px 0;">
+        <div style="font-family: monospace; font-size: 32px; font-weight: 800; letter-spacing: 6px; color: #1F74B2; margin: 8px 0;">
           ${data.otpCode}
         </div>
         <div style="font-size: 12px; color: #94A3B8;">Valid for the next ${data.expiresInMinutes || 10} minutes</div>

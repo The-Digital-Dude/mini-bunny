@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Search, Trash2, AlertTriangle, ShieldCheck } from "lucide-react"
 import { toast } from "sonner"
 import type { CustomerRisk } from "@/lib/customerRisk"
+import { CHANNELS, CHANNEL_LABEL } from "@/lib/channels"
 import { DIVISIONS, getDistricts, getAreaSuggestions } from "@/lib/bangladeshAddress"
 
 type Variant = {
@@ -18,6 +19,7 @@ type Variant = {
   color: string
   stock: number
   price: string | null
+  sku?: string
 }
 
 type Product = {
@@ -45,7 +47,7 @@ const RISK_COLORS: Record<string, string> = {
   HIGH: "bg-red-100 text-red-800 border-red-200",
 }
 
-export default function ManualOrderForm() {
+export default function ManualOrderForm({ defaultChannel = "FACEBOOK" }: { defaultChannel?: string }) {
   const router = useRouter()
   const [search, setSearch] = useState("")
   const [results, setResults] = useState<Product[]>([])
@@ -55,9 +57,20 @@ export default function ManualOrderForm() {
   const [address, setAddress] = useState({
     name: "", phone: "", division: "", district: "", area: "", fullAddress: "",
   })
-  const [paymentMethod, setPaymentMethod] = useState("COD")
-  const [markPaid, setMarkPaid] = useState(false)
-  const [shippingCharge, setShippingCharge] = useState("60")
+  const [channel, setChannel] = useState(defaultChannel)
+  const [channelRef, setChannelRef] = useState("")
+  const [paymentMethod, setPaymentMethod] = useState(defaultChannel === "POS" ? "CASH" : "COD")
+  const [markPaid, setMarkPaid] = useState(defaultChannel === "POS")
+  const [amountPaid, setAmountPaid] = useState("")
+  const [split, setSplit] = useState(false)
+  const [lines, setLines] = useState<{ method: string; amount: string; trxId: string }[]>([
+    { method: "CASH", amount: "", trxId: "" },
+    { method: "BKASH", amount: "", trxId: "" },
+  ])
+  const [discount, setDiscount] = useState("")
+  const [shippingCharge, setShippingCharge] = useState(defaultChannel === "POS" ? "0" : "60")
+  const clientOrderId = useRef(typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : String(Date.now()))
+  const isCounter = channel === "POS"
   const [note, setNote] = useState("")
   const [submitting, setSubmitting] = useState(false)
   const [risk, setRisk] = useState<CustomerRisk | null>(null)
@@ -124,15 +137,24 @@ export default function ManualOrderForm() {
   }
 
   const subtotal = items.reduce((s, i) => s + i.price * i.quantity, 0)
-  const total = subtotal + (Number(shippingCharge) || 0)
+  const discountNum = Math.min(subtotal, Math.max(0, Number(discount) || 0))
+  const shippingNum = isCounter ? 0 : Math.max(0, Number(shippingCharge) || 0)
+  const total = subtotal - discountNum + shippingNum
+  const lineSum = lines.reduce((s, l) => s + Math.max(0, Math.floor(Number(l.amount) || 0)), 0)
+  const paidNum = split ? Math.min(total, lineSum) : markPaid ? total : Math.min(total, Math.max(0, Number(amountPaid) || 0))
+  const due = total - paidNum
 
   async function handleSubmit() {
     if (items.length === 0) {
       toast.error("Add at least one product")
       return
     }
-    if (!address.name || !address.phone) {
-      toast.error("Customer name and phone are required")
+    if (!address.phone || (!isCounter && !address.name)) {
+      toast.error(isCounter ? "Customer phone is required" : "Customer name and phone are required")
+      return
+    }
+    if (split && lineSum > total) {
+      toast.error("Split payments are more than the total")
       return
     }
     setSubmitting(true)
@@ -140,15 +162,15 @@ export default function ManualOrderForm() {
       const res = await fetch("/api/admin/orders/manual", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ items, address, paymentMethod, shippingCharge, note, markPaid }),
+        body: JSON.stringify({ payments: split ? lines.map((l) => ({ method: l.method, amount: Number(l.amount) || 0, trxId: l.trxId })) : undefined, items, address, paymentMethod, shippingCharge: shippingNum, note, markPaid, amountPaid: paidNum, discount: discountNum, channel, channelRef, clientOrderId: clientOrderId.current }),
       })
       const data = await res.json()
       if (!res.ok) {
         toast.error(data.error || "Failed to create order")
         return
       }
-      toast.success("Order created")
-      router.push(`/admin/orders/${data.orderId}`)
+      toast.success(data.duplicate ? "Order was already saved" : "Order created")
+      router.push(isCounter ? `/admin/orders/${data.orderId}/receipt` : `/admin/orders/${data.orderId}`)
     } catch {
       toast.error("Something went wrong")
     } finally {
@@ -165,9 +187,27 @@ export default function ManualOrderForm() {
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder="Search products by name..."
+                placeholder="Search by name, or scan / type a code (e.g. BSB30) and press Enter"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
+                onKeyDown={async (e) => {
+                  if (e.key !== "Enter") return
+                  e.preventDefault()
+                  const q = search.trim()
+                  if (!q) return
+                  // scanners press Enter before the debounced search runs, so look the code up directly
+                  const res = await fetch(`/api/admin/products?search=${encodeURIComponent(q)}`).then((r) => r.json()).catch(() => [])
+                  const list: Product[] = Array.isArray(res) ? res : []
+                  for (const p of list) {
+                    const v = p.variants.find((x) => String(x.sku || "").toLowerCase() === q.toLowerCase())
+                    if (v) {
+                      if (v.stock > 0) addVariant(p, v)
+                      else toast.error(`${p.name} is out of stock`)
+                      setSearch("")
+                      return
+                    }
+                  }
+                }}
                 className="pl-9"
               />
             </div>
@@ -192,7 +232,7 @@ export default function ManualOrderForm() {
                             onClick={() => addVariant(product, v)}
                             className="text-[11px] border rounded-full px-2.5 py-1 hover:border-black disabled:opacity-30 disabled:cursor-not-allowed"
                           >
-                            {v.size}/{v.color} ({v.stock})
+                            {v.size}/{v.color} ({v.stock}){v.sku ? ` · ${v.sku}` : ""}
                           </button>
                         ))}
                       </div>
@@ -230,11 +270,12 @@ export default function ManualOrderForm() {
         </Card>
 
         <Card>
-          <CardHeader><CardTitle>Customer & Shipping</CardTitle></CardHeader>
+          <CardHeader><CardTitle>{isCounter ? "Customer" : "Customer & Shipping"}</CardTitle></CardHeader>
           <CardContent className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
-              <Input placeholder="Full Name" value={address.name} onChange={(e) => setAddress({ ...address, name: e.target.value })} />
+              <Input placeholder={isCounter ? "Name (optional)" : "Full Name"} value={address.name} onChange={(e) => setAddress({ ...address, name: e.target.value })} />
               <Input placeholder="Phone Number" value={address.phone} onChange={(e) => setAddress({ ...address, phone: e.target.value })} />
+              {!isCounter && (<>
               <Select value={address.division || undefined} onValueChange={(v) => setAddress({ ...address, division: v || "", district: "", area: "" })}>
                 <SelectTrigger><SelectValue placeholder="Division" /></SelectTrigger>
                 <SelectContent>
@@ -259,6 +300,7 @@ export default function ManualOrderForm() {
                 {getAreaSuggestions(address.district).map(a => <option key={a} value={a} />)}
               </datalist>
               <Input placeholder="Full Address" value={address.fullAddress} onChange={(e) => setAddress({ ...address, fullAddress: e.target.value })} className="col-span-2" />
+              </>)}
             </div>
 
             {risk && risk.riskLevel !== "NEW" && (
@@ -278,6 +320,31 @@ export default function ManualOrderForm() {
 
       <div className="space-y-6">
         <Card>
+          <CardHeader><CardTitle>Order source</CardTitle></CardHeader>
+          <CardContent className="space-y-3">
+            <div className="flex flex-wrap gap-2">
+              {CHANNELS.filter((c) => c !== "WEBSITE").map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  onClick={() => {
+                    setChannel(c)
+                    if (c === "POS") { setPaymentMethod("CASH"); setMarkPaid(true); setShippingCharge("0") }
+                    else if (channel === "POS") { setPaymentMethod("COD"); setMarkPaid(false); setShippingCharge("60") }
+                  }}
+                  className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition ${channel === c ? "bg-[#0D4478] text-white border-[#0D4478]" : "bg-white hover:border-[#0D4478]"}`}
+                >
+                  {CHANNEL_LABEL[c]}
+                </button>
+              ))}
+            </div>
+            {!isCounter && (
+              <Input placeholder="Chat handle / message link (optional)" value={channelRef} onChange={(e) => setChannelRef(e.target.value)} />
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
           <CardHeader><CardTitle>Payment</CardTitle></CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
@@ -285,20 +352,89 @@ export default function ManualOrderForm() {
               <Select value={paymentMethod} onValueChange={(v) => setPaymentMethod(v || "COD")}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="COD">Cash on Delivery</SelectItem>
+                  {isCounter ? <SelectItem value="CASH">Cash</SelectItem> : <SelectItem value="COD">Cash on Delivery</SelectItem>}
                   <SelectItem value="BKASH">bKash</SelectItem>
                   <SelectItem value="NAGAD">Nagad</SelectItem>
+                  <SelectItem value="ROCKET">Rocket</SelectItem>
+                  <SelectItem value="STORE_CREDIT">Store credit / gift card</SelectItem>
                 </SelectContent>
               </Select>
             </div>
+            {!isCounter && (
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Shipping Charge (৳)</label>
+                <Input type="number" min="0" value={shippingCharge} onChange={(e) => setShippingCharge(e.target.value)} />
+              </div>
+            )}
             <div className="space-y-2">
-              <label className="text-sm font-medium">Shipping Charge (৳)</label>
-              <Input type="number" min="0" value={shippingCharge} onChange={(e) => setShippingCharge(e.target.value)} />
+              <label className="text-sm font-medium">Discount (৳)</label>
+              <Input type="number" min="0" placeholder="0" value={discount} onChange={(e) => setDiscount(e.target.value)} />
             </div>
             <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={markPaid} onChange={(e) => setMarkPaid(e.target.checked)} />
-              Already paid (mark as PAID)
+              <input type="checkbox" checked={split} onChange={(e) => setSplit(e.target.checked)} />
+              Split payment (more than one method)
             </label>
+            {split && (
+              <div className="space-y-2 rounded-lg border p-3 bg-muted/30">
+                {lines.map((l, idx) => (
+                  <div key={idx} className="grid grid-cols-12 gap-2 items-center">
+                    <select
+                      className="col-span-4 h-9 rounded-md border bg-background px-2 text-sm"
+                      value={l.method}
+                      onChange={(e) => setLines((ls) => ls.map((x, i) => (i === idx ? { ...x, method: e.target.value } : x)))}
+                    >
+                      <option value="CASH">Cash</option>
+                      <option value="BKASH">bKash</option>
+                      <option value="NAGAD">Nagad</option>
+                      <option value="ROCKET">Rocket</option>
+                      <option value="STORE_CREDIT">Store credit</option>
+                    </select>
+                    <Input
+                      className="col-span-4 h-9"
+                      type="number"
+                      min="0"
+                      placeholder="৳ amount"
+                      value={l.amount}
+                      onChange={(e) => setLines((ls) => ls.map((x, i) => (i === idx ? { ...x, amount: e.target.value } : x)))}
+                    />
+                    <Input
+                      className="col-span-3 h-9"
+                      placeholder="Trx ID"
+                      value={l.trxId}
+                      onChange={(e) => setLines((ls) => ls.map((x, i) => (i === idx ? { ...x, trxId: e.target.value } : x)))}
+                    />
+                    <button
+                      type="button"
+                      aria-label="Remove payment line"
+                      className="col-span-1 text-muted-foreground hover:text-destructive"
+                      onClick={() => setLines((ls) => (ls.length > 1 ? ls.filter((_, i) => i !== idx) : ls))}
+                    >
+                      ×
+                    </button>
+                  </div>
+                ))}
+                <div className="flex items-center justify-between text-xs">
+                  <button type="button" className="text-bunny-blue underline" onClick={() => setLines((ls) => [...ls, { method: "CASH", amount: "", trxId: "" }])}>
+                    + Add method
+                  </button>
+                  <span className={lineSum > total ? "text-destructive font-medium" : "text-muted-foreground"}>
+                    Received ৳{lineSum.toLocaleString()} · Due ৳{Math.max(0, total - lineSum).toLocaleString()}
+                  </span>
+                </div>
+              </div>
+            )}
+            {!split && (
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={markPaid} onChange={(e) => setMarkPaid(e.target.checked)} />
+              Paid in full
+            </label>
+            )}
+            {!split && !markPaid && (
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Amount received now (৳) — rest is due (baki)</label>
+                <Input type="number" min="0" placeholder="0" value={amountPaid} onChange={(e) => setAmountPaid(e.target.value)} />
+              </div>
+            )}
           </CardContent>
         </Card>
 
@@ -307,10 +443,12 @@ export default function ManualOrderForm() {
           <CardContent className="space-y-2 text-sm">
             <div className="flex justify-between"><span className="text-muted-foreground">Items</span><span>{items.length}</span></div>
             <div className="flex justify-between"><span className="text-muted-foreground">Subtotal</span><span>৳{subtotal.toLocaleString()}</span></div>
-            <div className="flex justify-between"><span className="text-muted-foreground">Shipping</span><span>৳{(Number(shippingCharge) || 0).toLocaleString()}</span></div>
-            <div className="flex justify-between font-bold text-base pt-2 border-t"><span>Total</span><span>৳{total.toLocaleString()}</span></div>
+            {discountNum > 0 && <div className="flex justify-between text-bunny-error"><span>Discount</span><span>-৳{discountNum.toLocaleString()}</span></div>}
+            {!isCounter && <div className="flex justify-between"><span className="text-muted-foreground">Shipping</span><span>৳{shippingNum.toLocaleString()}</span></div>}
+            <div className="flex justify-between font-extrabold text-xl pt-2 border-t"><span>Total</span><span className="bg-[#D4ECFD] px-2 rounded">৳{total.toLocaleString()}</span></div>
+            {due > 0 && <div className="flex justify-between font-semibold text-amber-700"><span>Due (baki)</span><span>৳{due.toLocaleString()}</span></div>}
             <Button className="w-full mt-4" disabled={submitting} onClick={handleSubmit}>
-              {submitting ? "Creating..." : "Create Order"}
+              {submitting ? "Saving..." : isCounter ? "Complete sale" : "Create Order"}
             </Button>
           </CardContent>
         </Card>

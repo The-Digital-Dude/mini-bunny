@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { usePagination, Pager } from "@/components/admin/Pager"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { Badge } from "@/components/ui/badge"
@@ -52,6 +53,7 @@ export default function ReturnsClient({ data }: { data: ReturnReq[] }) {
   }
 
   const filtered = filter === "ALL" ? data : data.filter(r => r.status === filter)
+  const pg = usePagination(filtered, 20)
 
   return (
     <div className="space-y-4">
@@ -119,7 +121,7 @@ export default function ReturnsClient({ data }: { data: ReturnReq[] }) {
           </TableHeader>
           <TableBody>
             {filtered.length === 0 && <TableRow><TableCell colSpan={7} className="text-center text-muted-foreground py-8">No returns found</TableCell></TableRow>}
-            {filtered.map(r => (
+            {pg.pageItems.map(r => (
               <TableRow key={r.id}>
                 <TableCell className="font-mono text-sm">{r.order.orderNumber}</TableCell>
                 <TableCell>{r.order.shippingName}</TableCell>
@@ -133,6 +135,7 @@ export default function ReturnsClient({ data }: { data: ReturnReq[] }) {
           </TableBody>
         </Table>
       </div>
+        <Pager {...pg} onPage={pg.setPage} />
     </div>
   )
 }

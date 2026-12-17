@@ -1,4 +1,5 @@
 import prisma from "@/lib/prisma"
+import AdminPagination from "@/components/admin/AdminPagination"
 import Link from "next/link"
 import { Card, CardContent } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
@@ -12,11 +13,21 @@ const STATUS_COLORS: Record<string, string> = {
   CANCELLED: "bg-red-100 text-red-800 border-red-200",
 }
 
-export default async function PurchaseOrdersPage() {
-  const purchaseOrders = await prisma.purchaseOrder.findMany({
-    orderBy: { createdAt: "desc" },
-    include: { supplier: true, items: true },
-  })
+const PAGE_SIZE = 20
+
+export default async function PurchaseOrdersPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
+  const { page: pageParam } = await searchParams
+  const page = Math.max(1, parseInt(pageParam || "1") || 1)
+  const [purchaseOrders, total] = await Promise.all([
+    prisma.purchaseOrder.findMany({
+      orderBy: { createdAt: "desc" },
+      include: { supplier: true, items: true },
+      skip: (page - 1) * PAGE_SIZE,
+      take: PAGE_SIZE,
+    }),
+    prisma.purchaseOrder.count(),
+  ])
+  const totalPages = Math.ceil(total / PAGE_SIZE)
 
   return (
     <div className="flex-1 space-y-4 p-8 pt-6">
@@ -69,6 +80,7 @@ export default async function PurchaseOrdersPage() {
               )}
             </TableBody>
           </Table>
+          <AdminPagination page={page} totalPages={totalPages} basePath="/admin/purchase-orders" />
         </CardContent>
       </Card>
     </div>

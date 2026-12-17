@@ -31,7 +31,7 @@ export default function MembershipsPageClient({ plans, activeSub }: { plans: Pla
     setLoading(null)
     if (res.status === 401) { router.push("/login"); return }
     if (!res.ok) { toast.error("Failed to subscribe"); return }
-    toast.success("Membership activated!")
+    toast.success("Request received. Paid plans start once we confirm your payment.")
     router.refresh()
   }
 

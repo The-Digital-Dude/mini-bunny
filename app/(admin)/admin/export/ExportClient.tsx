@@ -189,7 +189,7 @@ export default function ExportClient() {
                   <div className={`p-2.5 rounded-xl border ${p.accent}`}>
                     <Icon className="w-5 h-5" />
                   </div>
-                  <span className={`px-2 py-0.5 text-[10px] font-bold uppercase rounded-full ${
+                  <span className={`px-2 py-0.5 text-[11px] font-bold uppercase rounded-full ${
                     isSelected ? "bg-amber-100 text-amber-800" : "bg-slate-100 text-slate-600"
                   }`}>
                     {p.badge}
@@ -200,10 +200,10 @@ export default function ExportClient() {
                 <p className="text-xs text-slate-500 mt-1 leading-relaxed">{p.subtitle}</p>
 
                 <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] font-semibold">
-                  <span className={isSelected ? "text-amber-600" : "text-slate-400"}>
+                  <span className={isSelected ? "text-amber-600" : "text-slate-500"}>
                     {isSelected ? "Selected" : "Click to select"}
                   </span>
-                  <ArrowRight className={`w-3.5 h-3.5 transition-transform ${isSelected ? "text-amber-600 translate-x-0.5" : "text-slate-300"}`} />
+                  <ArrowRight className={`w-3.5 h-3.5 transition-transform ${isSelected ? "text-amber-600 translate-x-0.5" : "text-slate-500"}`} />
                 </div>
               </button>
             )
@@ -285,7 +285,7 @@ export default function ExportClient() {
                   <Download className="w-4 h-4" />
                   {loading ? "Generating CSV file..." : `Download ${currentPreset.title} (.CSV)`}
                 </button>
-                <p className="text-[11px] text-slate-400 text-center mt-2">
+                <p className="text-[11px] text-slate-500 text-center mt-2">
                   Standard UTF-8 CSV formatted file compatible with Microsoft Excel, Google Sheets, and accounting software.
                 </p>
               </div>

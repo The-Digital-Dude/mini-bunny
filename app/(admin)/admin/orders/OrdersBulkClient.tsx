@@ -8,10 +8,13 @@ import { EmptyState } from "@/components/admin/ui/EmptyState"
 import { Eye, Printer, AlertTriangle, CheckSquare, Square, ShoppingCart, Sparkles } from "lucide-react"
 import Link from "next/link"
 import { cn } from "@/lib/utils"
+import { CHANNEL_COLOR, CHANNEL_LABEL } from "@/lib/channels"
 
 type Order = {
   id: string
   orderNumber: string
+  channel?: string
+  amountPaid?: number | string
   shippingName: string
   shippingPhone?: string
   createdAt: string
@@ -196,13 +199,16 @@ export default function OrdersBulkClient({
                       >
                         {order.orderNumber}
                       </Link>
+                      {order.channel && order.channel !== "WEBSITE" && (
+                        <span className={cn("ml-2 rounded-full px-2 py-0.5 text-[11px] font-semibold", CHANNEL_COLOR[order.channel] || CHANNEL_COLOR.OTHER)}>{CHANNEL_LABEL[order.channel] || order.channel}</span>
+                      )}
                     </td>
                     <td className="py-3.5 px-3">
                       <div className="font-semibold text-slate-900 truncate max-w-[180px]">
                         {order.user?.name || order.shippingName || "Guest Parent"}
                       </div>
                       {phone && (
-                        <div className="text-[11px] text-slate-400 truncate">
+                        <div className="text-[11px] text-slate-500 truncate">
                           {phone}
                         </div>
                       )}
@@ -238,7 +244,7 @@ export default function OrdersBulkClient({
                       {risk && risk.riskLevel !== "NEW" ? (
                         <span
                           className={cn(
-                            "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border",
+                            "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold border",
                             risk.riskLevel === "HIGH" &&
                               "bg-rose-50 text-rose-700 border-rose-200",
                             risk.riskLevel === "MEDIUM" &&
@@ -253,7 +259,7 @@ export default function OrdersBulkClient({
                           {risk.riskLevel} · {Math.round((risk.successRate ?? 0) * 100)}%
                         </span>
                       ) : (
-                        <span className="text-[11px] text-slate-400 font-medium">
+                        <span className="text-[11px] text-slate-500 font-medium">
                           New Parent
                         </span>
                       )}

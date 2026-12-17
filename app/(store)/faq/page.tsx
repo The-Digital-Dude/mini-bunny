@@ -1,25 +1,27 @@
+import ContentPage from "@/components/store/ContentPage"
+import { getPageOverride, getSupport } from "@/lib/pageOverride"
 import { Metadata } from "next"
 
 export const metadata: Metadata = {
   title: "FAQ — Mini Bunny",
-  description: "Frequently asked questions about orders, baby clothing sizing, shipping, returns, and organic cotton care at Mini Bunny.",
+  description: "Frequently asked questions about orders, baby clothing sizing, shipping, returns, and fabric care at Mini Bunny.",
 }
 
-const faqs = [
+const buildFaqs = (email: string, freeAbove: number) => [
   {
     category: "Orders & Payment",
     items: [
       {
         q: "What payment methods do you accept?",
-        a: "We accept bKash, Nagad, Rocket, all major credit & debit cards (Visa, Mastercard), and Cash on Delivery (COD) across Bangladesh.",
+        a: "The payment methods available for your order are shown at checkout.",
       },
       {
         q: "Can I modify or cancel my order after placing it?",
-        a: "Orders can be modified or cancelled within 2 hours of placement. Contact us immediately at support@minibunny.com or via our WhatsApp support.",
+        a: `Contact us as soon as possible${email ? ` at ${email}` : ""} — changes are only possible before the order is shipped.`,
       },
       {
         q: "Is Cash on Delivery available?",
-        a: "Yes — COD is available for all orders across Bangladesh with reliable door-to-door delivery.",
+        a: "Where Cash on Delivery is offered you can choose it at checkout.",
       },
     ],
   },
@@ -28,11 +30,11 @@ const faqs = [
     items: [
       {
         q: "How long does delivery take?",
-        a: "Dhaka metropolitan: 1–2 business days. Outside Dhaka: 2–4 business days. All baby garments are packed in sterile, sealed protective bags.",
+        a: "Delivery times and charges for your area are shown at checkout.",
       },
       {
         q: "Do you offer free shipping?",
-        a: "Yes! We offer free delivery across Bangladesh on all orders above ৳2,000.",
+        a: freeAbove ? `Yes, delivery is free on orders above ৳${freeAbove.toLocaleString()}.` : "Delivery charges are shown at checkout.",
       },
       {
         q: "How do I track my order?",
@@ -49,7 +51,7 @@ const faqs = [
       },
       {
         q: "How do I initiate an exchange?",
-        a: "Email support@minibunny.com with your order number and desired replacement size, or contact us through our website chat.",
+        a: "Open your order in My Account and request a return, or contact us with your order number and the size you need.",
       },
     ],
   },
@@ -66,13 +68,19 @@ const faqs = [
       },
       {
         q: "Are the fabrics safe for newborn sensitive skin?",
-        a: "Yes! 100% of our babywear is crafted from GOTS certified organic cotton, dyed with non-toxic infant-safe dyes, and crafted with nickel-free snaps and flat seams.",
+        a: "Each product page lists its fabric and care details. Please check there, or ask us before ordering.",
       },
     ],
   },
 ]
 
-export default function FaqPage() {
+export const revalidate = 300
+
+export default async function FaqPage() {
+  const custom = await getPageOverride("faq")
+  if (custom) return <ContentPage title={custom.title} content={custom.content} />
+  const { email, freeAbove } = await getSupport()
+  const faqs = buildFaqs(email, freeAbove)
   const faqJsonLd = {
     "@context": "https://schema.org",
     "@type": "FAQPage",
@@ -92,12 +100,12 @@ export default function FaqPage() {
       <div className="bg-stone-900 text-white py-20 px-4 text-center">
         <p className="text-amber-300 font-bold tracking-[0.2em] text-xs uppercase mb-4">Support & FAQ</p>
         <h1 className="text-3xl md:text-5xl font-heading font-bold mb-4">Frequently Asked Questions</h1>
-        <p className="text-gray-300 max-w-xl mx-auto text-sm md:text-base">
-          Everything you need to know about shopping with Mini Bunny — from sizing and organic cotton care to delivery and exchanges.
+        <p className="text-gray-500 max-w-xl mx-auto text-sm md:text-base">
+          Everything you need to know about shopping with Mini Bunny — from sizing and fabric care to delivery and exchanges.
         </p>
       </div>
 
-      <div className="container mx-auto px-4 py-16 max-w-3xl space-y-14">
+      <div className="container mx-auto py-16 max-w-3xl space-y-14">
         {faqs.map((section) => (
           <div key={section.category}>
             <h2 className="text-xs font-bold uppercase tracking-[0.2em] text-amber-600 mb-6 pb-2 border-b border-bunny-border">
@@ -118,9 +126,9 @@ export default function FaqPage() {
           <p className="font-bold text-bunny-navy">Still have questions?</p>
           <p className="text-sm text-bunny-text-muted">Our customer care team is here to assist you every day from 9 AM – 9 PM.</p>
           <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
-            <a href="mailto:support@minibunny.com" className="px-6 py-3 bg-amber-500 text-white text-xs font-bold uppercase tracking-widest rounded-full hover:bg-amber-600 transition-colors shadow-sm">
+            {email && <a href={`mailto:${email}`} className="px-6 py-3 bg-[#C4336A] text-white text-xs font-bold uppercase tracking-widest rounded-full hover:bg-[#A82D53] transition-colors shadow-sm">
               Email Us
-            </a>
+            </a>}
             <a href="/contact" className="px-6 py-3 border border-amber-200 bg-white text-xs font-bold uppercase tracking-widest rounded-full hover:bg-amber-50 transition-colors">
               Contact Page
             </a>

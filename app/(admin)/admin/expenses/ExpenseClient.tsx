@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { usePagination, Pager } from "@/components/admin/Pager"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import {
@@ -78,6 +79,7 @@ export function ExpenseClient({ data }: { data: Expense[] }) {
     return matchesCategory && matchesSearch
   })
 
+  const pg = usePagination(filtered, 20)
   function openCreate() {
     setEditing(null)
     setSelectedCategory("Marketing & Ads")
@@ -237,12 +239,13 @@ export function ExpenseClient({ data }: { data: Expense[] }) {
         }
       >
         {filtered.length === 0 ? (
-          <div className="py-12 text-center text-xs text-slate-400">
-            <Receipt className="w-8 h-8 text-slate-300 mx-auto mb-2" />
+          <div className="py-12 text-center text-xs text-slate-500">
+            <Receipt className="w-8 h-8 text-slate-500 mx-auto mb-2" />
             <p className="font-semibold text-slate-600">No expenses found</p>
             <p className="mt-0.5">Try clearing your search or category filter.</p>
           </div>
         ) : (
+          <>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
@@ -255,7 +258,7 @@ export function ExpenseClient({ data }: { data: Expense[] }) {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {filtered.map((e) => {
+                {pg.pageItems.map((e) => {
                   const catConfig = CATEGORIES.find(c => c.id === e.category || c.label.includes(e.category))
                   return (
                     <tr key={e.id} className="hover:bg-slate-50/80 transition">
@@ -268,7 +271,7 @@ export function ExpenseClient({ data }: { data: Expense[] }) {
                         </span>
                       </td>
                       <td className="py-3 px-3 font-medium text-slate-800">
-                        {e.note || <span className="text-slate-300 italic">No notes added</span>}
+                        {e.note || <span className="text-slate-500 italic">No notes added</span>}
                       </td>
                       <td className="py-3 px-3 text-right font-mono font-bold text-slate-900">
                         {fmt(e.amount)}
@@ -276,7 +279,7 @@ export function ExpenseClient({ data }: { data: Expense[] }) {
                       <td className="py-3 px-3 text-right space-x-1.5">
                         <button
                           onClick={() => openEdit(e)}
-                          className="p-1 rounded-lg text-slate-400 hover:text-slate-800 hover:bg-slate-100 transition"
+                          className="p-1 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition"
                           title="Edit"
                         >
                           <Edit2 className="w-3.5 h-3.5" />
@@ -295,6 +298,8 @@ export function ExpenseClient({ data }: { data: Expense[] }) {
               </tbody>
             </table>
           </div>
+          <Pager {...pg} onPage={pg.setPage} />
+          </>
         )}
       </AdminCard>
 

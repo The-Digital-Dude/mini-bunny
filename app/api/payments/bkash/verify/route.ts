@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
+import { gatewayData } from "@/lib/payments"
 import { queryPayment } from "@/lib/bkash"
 import { awardPoints } from "@/lib/loyalty"
 import { auth } from "@/lib/auth"
@@ -24,6 +25,12 @@ export async function POST(req: Request) {
 
     if (!order) {
       return NextResponse.json({ error: "Order not found" }, { status: 404 })
+    }
+
+    const started = await prisma.payment.findUnique({ where: { orderId } })
+    const startedData = gatewayData(started?.gatewayResponse)
+    if (startedData.paymentID !== paymentID || startedData.isDeposit) {
+      return NextResponse.json({ error: "Payment does not match this order" }, { status: 400 })
     }
 
     const bkashData = await queryPayment(paymentID)

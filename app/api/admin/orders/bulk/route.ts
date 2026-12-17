@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
+import { runWorkflows } from "@/lib/workflowEngine"
 import { requireAdmin } from "@/lib/auth"
 import { logAudit } from "@/lib/auditLog"
 import { sendOrderStatusUpdate } from "@/lib/email"
@@ -33,6 +34,7 @@ export async function POST(req: Request) {
 
     // Fire-and-forget email notifications
     for (const order of orders) {
+      runWorkflows("ORDER_STATUS_CHANGED", { orderId: order.id, orderNumber: order.orderNumber, status, total: Number(order.total), userId: order.userId, customerName: order.user?.name || order.shippingName, customerEmail: order.user?.email || order.guestEmail }).catch(() => {})
       const toEmail = order.user?.email || order.guestEmail
       if (toEmail) {
         sendOrderStatusUpdate({

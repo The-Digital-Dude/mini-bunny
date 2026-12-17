@@ -13,7 +13,7 @@ export default function WishlistPage() {
 
   if (items.length === 0) {
     return (
-      <div className="container mx-auto px-4 py-24 flex flex-col items-center justify-center text-center">
+      <div className="container mx-auto py-24 flex flex-col items-center justify-center text-center">
         <div className="w-24 h-24 rounded-full bg-bunny-muted flex items-center justify-center text-bunny-border mb-8">
           <Heart className="w-10 h-10" />
         </div>
@@ -31,7 +31,7 @@ export default function WishlistPage() {
   }
 
   return (
-    <div className="container mx-auto px-4 py-12 md:py-16">
+    <div className="container mx-auto py-12 md:py-16">
       <div className="flex items-end justify-between mb-8">
         <div>
           <h1 className="text-4xl md:text-5xl font-heading font-bold text-bunny-navy mb-1">Wishlist</h1>
@@ -64,7 +64,7 @@ export default function WishlistPage() {
               </div>
 
               <div className="px-1 space-y-1">
-                {item.category && <p className="text-[10px] uppercase tracking-widest text-bunny-text-muted">{item.category}</p>}
+                {item.category && <p className="text-[11px] uppercase tracking-widest text-bunny-text-muted">{item.category}</p>}
                 <Link href={`/shop/${item.slug}`} className="font-medium text-sm line-clamp-1 hover:text-bunny-blue transition-colors">
                   {item.name}
                 </Link>
@@ -73,7 +73,7 @@ export default function WishlistPage() {
                   {hasSale && (
                     <>
                       <span className="font-mono text-xs text-bunny-text-muted line-through">৳{Number(item.comparePrice).toLocaleString()}</span>
-                      <span className="text-[10px] text-bunny-success font-bold bg-bunny-success/10 px-1.5 py-0.5 rounded">-{discount}%</span>
+                      <span className="text-[11px] text-bunny-success font-bold bg-bunny-success/10 px-1.5 py-0.5 rounded">-{discount}%</span>
                     </>
                   )}
                 </div>

@@ -122,7 +122,7 @@ export function StatCard({
             <Icon className="h-5 w-5" />
           </div>
           {href && (
-            <ArrowUpRight className="h-4 w-4 text-slate-300 opacity-0 transition-all duration-200 group-hover:opacity-100 group-hover:text-slate-600 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+            <ArrowUpRight className="h-4 w-4 text-slate-500 opacity-0 transition-all duration-200 group-hover:opacity-100 group-hover:text-slate-600 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
           )}
         </div>
       </div>

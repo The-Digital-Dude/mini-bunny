@@ -9,6 +9,10 @@ export interface CartItem {
   productSlug: string;
   name: string;
   price: number;
+  draftId?: string;
+  bumpId?: string;
+  bundleId?: string; // bundle id, or "hamper"
+  addons?: { id: string; value?: string }[];
   size: string;
   color: string;
   image: string;
@@ -50,11 +54,11 @@ export const useCartStore = create<CartState>()(
         }).catch(() => {})
         trackAddToCart({ id: item.productId, name: item.name, price: item.price, quantity: item.quantity })
         return set((state) => {
-          const existing = state.items.find((i) => i.variantId === item.variantId)
+          const existing = state.items.find((i) => i.id === item.id)
           if (existing) {
             return {
               items: state.items.map((i) =>
-                i.variantId === item.variantId
+                i.id === item.id
                   ? { ...i, quantity: i.quantity + item.quantity }
                   : i
               ),
@@ -65,12 +69,12 @@ export const useCartStore = create<CartState>()(
       },
       removeItem: (variantId) =>
         set((state) => ({
-          items: state.items.filter((i) => i.variantId !== variantId),
+          items: state.items.filter((i) => i.id !== variantId),
         })),
       updateQuantity: (variantId, quantity) =>
         set((state) => ({
           items: state.items.map((i) =>
-            i.variantId === variantId ? { ...i, quantity } : i
+            i.id === variantId ? { ...i, quantity } : i
           ),
         })),
       setGiftWrap: (isGiftWrapped) => set({ isGiftWrapped }),

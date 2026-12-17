@@ -46,7 +46,7 @@ export function AdminPageHeader({
             breadcrumbs.map((bc, idx) => (
               <React.Fragment key={idx}>
                 {idx > 0 && (
-                  <ChevronRight className="w-3 h-3 text-slate-400 shrink-0" />
+                  <ChevronRight className="w-3 h-3 text-slate-500 shrink-0" />
                 )}
                 {bc.href ? (
                   <Link

@@ -5,10 +5,11 @@ import { startOfMonth, endOfMonth } from "date-fns"
 export default async function DeliveryPage({
   searchParams,
 }: {
-  searchParams: { courier?: string; status?: string }
+  searchParams: Promise<{ courier?: string; status?: string }>
 }) {
-  const courierFilter = searchParams.courier
-  const statusFilter = searchParams.status
+  const sp = await searchParams
+  const courierFilter = sp.courier
+  const statusFilter = sp.status
 
   const where: any = {}
   if (courierFilter) where.courier = courierFilter

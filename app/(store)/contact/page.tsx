@@ -10,14 +10,15 @@ export default async function ContactPage() {
   ])
 
   const settingsMap = Object.fromEntries(settings.map((s) => [s.key, s.value]))
-  const supportEmail = settingsMap.support_email || "support@minibunny.com"
-  const supportPhone = settingsMap.support_phone || "+880 1700 000000"
+  const supportEmail = settingsMap.support_email || ""
+  const supportPhone = settingsMap.support_phone || ""
 
   return (
-    <div className="container mx-auto px-4 py-16 md:py-24 max-w-3xl">
+    <div className="container mx-auto py-16 md:py-24 max-w-3xl">
       <h1 className="text-4xl md:text-5xl font-heading font-bold text-bunny-navy mb-10">{title}</h1>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-12">
+        {supportEmail && (
         <a href={`mailto:${supportEmail}`} className="flex items-center gap-4 p-6 border border-bunny-border rounded-2xl hover:border-bunny-blue transition-colors">
           <div className="w-12 h-12 rounded-full bg-bunny-blue/10 flex items-center justify-center">
             <Mail className="w-5 h-5 text-bunny-blue" />
@@ -27,6 +28,8 @@ export default async function ContactPage() {
             <p className="font-medium">{supportEmail}</p>
           </div>
         </a>
+        )}
+        {supportPhone && (
         <a href={`tel:${supportPhone.replace(/\s/g, "")}`} className="flex items-center gap-4 p-6 border border-bunny-border rounded-2xl hover:border-bunny-blue transition-colors">
           <div className="w-12 h-12 rounded-full bg-bunny-blue/10 flex items-center justify-center">
             <Phone className="w-5 h-5 text-bunny-blue" />
@@ -36,6 +39,7 @@ export default async function ContactPage() {
             <p className="font-medium">{supportPhone}</p>
           </div>
         </a>
+        )}
       </div>
 
       {content && (

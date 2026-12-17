@@ -1,19 +1,15 @@
 import { NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
-import { auth } from "@/lib/auth"
 import { getUddoktaPayConfig, createCharge } from "@/lib/uddoktapay"
 import { APP_URL } from "@/lib/appUrl"
 
 export async function POST(req: Request) {
-  const session = await auth()
-  if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-
   const { orderId } = await req.json()
   const order = await prisma.order.findUnique({
-    where: { id: orderId },
+    where: { id: orderId ?? "" },
     include: { user: true },
   })
-  if (!order || order.userId !== session.user.id) {
+  if (!order || order.paymentMethod !== "UDDOKTAPAY" || order.paymentStatus !== "UNPAID") {
     return NextResponse.json({ error: "Order not found" }, { status: 404 })
   }
 

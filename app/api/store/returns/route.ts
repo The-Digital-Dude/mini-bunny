@@ -13,14 +13,20 @@ export async function POST(req: Request) {
     }
 
     // Verify order belongs to user (or is a guest order)
-    const order = await prisma.order.findUnique({ where: { id: orderId } })
+    const order = await prisma.order.findUnique({ where: { id: orderId }, include: { items: true } })
     if (!order) return NextResponse.json({ error: "Order not found" }, { status: 404 })
-    if (session && order.userId && order.userId !== session.user.id) {
+    if (order.userId && order.userId !== session?.user.id) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 403 })
     }
     if (!["DELIVERED"].includes(order.status)) {
       return NextResponse.json({ error: "Only delivered orders can be returned" }, { status: 400 })
     }
+
+    const valid = items.every((i: any) => {
+      const line = order.items.find((l) => l.id === i.orderItemId)
+      return line && Number.isInteger(i.quantity) && i.quantity >= 1 && i.quantity <= line.quantity
+    })
+    if (!valid) return NextResponse.json({ error: "Invalid items" }, { status: 400 })
 
     // Check no existing pending/approved return
     const existing = await prisma.returnRequest.findFirst({

@@ -32,8 +32,10 @@ export async function auth(): Promise<AuthSession> {
 
   const profile = await prisma.user.findUnique({
     where: { id: user.id },
-    select: { name: true, role: true },
+    select: { name: true, role: true, isLocked: true },
   })
+
+  if (profile?.isLocked) return null
 
   return {
     user: {

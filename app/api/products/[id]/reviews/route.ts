@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
+import { runWorkflows } from "@/lib/workflowEngine"
 import { auth } from "@/lib/auth"
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -90,5 +91,6 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     }
   }
 
+  runWorkflows("REVIEW_LEFT", { userId: session.user.id, customerEmail: session.user.email, rating: review.rating }).catch(() => {})
   return NextResponse.json({ review }, { status: 201 })
 }

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
+import { addStock } from "@/lib/stock"
 import prisma from "@/lib/prisma"
 import { auth } from "@/lib/auth"
 import { sendOrderStatusUpdate } from "@/lib/email"
@@ -70,10 +71,7 @@ export async function POST(
       // 2. Restore stock for each product variant
       for (const item of order.items) {
         if (item.variantId) {
-          await tx.productVariant.update({
-            where: { id: item.variantId },
-            data: { stock: { increment: item.quantity } },
-          }).catch(() => {})
+          await addStock(tx, item.variantId, item.quantity, "SALE_CANCELLED", id).catch(() => {})
         }
       }
 

@@ -49,7 +49,7 @@ export default function TrackOrderPage() {
   const currentIdx = order ? STATUS_STEPS.indexOf(order.status) : -1
 
   return (
-    <div className="container mx-auto px-4 py-16 md:py-24 max-w-3xl">
+    <div className="container mx-auto py-16 md:py-24 max-w-3xl">
       <div className="text-center mb-12">
         <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-bunny-blue/10 mb-6">
           <Truck className="w-8 h-8 text-bunny-blue" />
@@ -113,17 +113,17 @@ export default function TrackOrderPage() {
                   return (
                     <div key={step} className="relative flex flex-col items-center gap-2 flex-1 z-10">
                       <div className={`w-10 h-10 rounded-full flex items-center justify-center border-2 transition-all ${
-                        isCurrent ? "bg-bunny-blue border-bunny-blue text-white scale-110 shadow-lg shadow-bunny-blue/30"
-                        : isDone ? "bg-bunny-blue border-bunny-blue text-white"
+                        isCurrent ? "bg-bunny-blue border-bunny-blue text-[#0D4478] scale-110 shadow-lg shadow-bunny-blue/30"
+                        : isDone ? "bg-bunny-blue border-bunny-blue text-[#0D4478]"
                         : "bg-white border-bunny-border text-bunny-text-muted"
                       }`}>
                         <Icon className="w-4 h-4" />
                       </div>
-                      <p className={`text-[10px] font-bold uppercase tracking-widest text-center ${isDone ? "text-bunny-navy" : "text-bunny-text-muted"}`}>
+                      <p className={`text-[11px] font-bold uppercase tracking-widest text-center ${isDone ? "text-bunny-navy" : "text-bunny-text-muted"}`}>
                         {STATUS_META[step].label}
                       </p>
                       {log && (
-                        <p className="text-[9px] text-bunny-text-muted text-center">
+                        <p className="text-[11px] text-bunny-text-muted text-center">
                           {new Date(log.createdAt).toLocaleDateString("en-BD", { day: "numeric", month: "short" })}
                         </p>
                       )}
@@ -167,7 +167,7 @@ export default function TrackOrderPage() {
           </div>
 
           <p className="text-center text-xs text-bunny-text-muted pb-8">
-            Questions? Contact us at <a href="mailto:support@minibunny.com" className="underline hover:text-bunny-blue">support@minibunny.com</a>
+            Questions? <a href="/contact" className="underline hover:text-bunny-blue">Contact us</a>
           </p>
         </div>
       )}

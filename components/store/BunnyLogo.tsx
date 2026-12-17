@@ -10,7 +10,7 @@ export function BunnyIcon({ className = "w-10 h-10" }: { className?: string }) {
       aria-hidden="true"
     >
       {/* Outer Circle Background */}
-      <circle cx="50" cy="50" r="48" fill="#3A6D95" stroke="#FFFFFF" strokeWidth="4" />
+      <circle cx="50" cy="50" r="48" fill="#3B82B8" stroke="#FFFFFF" strokeWidth="4" />
 
       {/* Bunny Left Ear */}
       <ellipse cx="40" cy="30" rx="6.5" ry="15" fill="#FFF0E5" />
@@ -24,11 +24,11 @@ export function BunnyIcon({ className = "w-10 h-10" }: { className?: string }) {
       <ellipse cx="50" cy="46" rx="14" ry="12" fill="#FFF0E5" />
 
       {/* Left Eye */}
-      <circle cx="43" cy="46" r="1.8" fill="#2A1B16" />
+      <circle cx="43" cy="46" r="1.8" fill="#0D4478" />
       <circle cx="43.6" cy="45.3" r="0.6" fill="#FFFFFF" />
 
       {/* Right Eye */}
-      <circle cx="57" cy="46" r="1.8" fill="#2A1B16" />
+      <circle cx="57" cy="46" r="1.8" fill="#0D4478" />
       <circle cx="57.6" cy="45.3" r="0.6" fill="#FFFFFF" />
 
       {/* Nose */}
@@ -37,7 +37,7 @@ export function BunnyIcon({ className = "w-10 h-10" }: { className?: string }) {
       {/* W-Smile Mouth */}
       <path
         d="M47.5 50.8C48.3 52 49.3 52 50 51.2C50.7 52 51.7 52 52.5 50.8"
-        stroke="#2A1B16"
+        stroke="#0D4478"
         strokeWidth="0.9"
         strokeLinecap="round"
       />
@@ -108,12 +108,12 @@ export default function BunnyLogo({
         <div className="flex items-center leading-none">
           {/* mini with wavy underline */}
           <div className="relative inline-flex flex-col">
-            <span className="font-heading font-extrabold text-lg sm:text-xl md:text-2xl text-[#F7A3B3] tracking-tight">
+            <span className={`font-heading font-extrabold text-lg sm:text-xl md:text-2xl ${inverted ? "text-[#F7A3B3]" : "text-[#C4336A]"} tracking-tight`}>
               mini
             </span>
             <svg
               viewBox="0 0 36 6"
-              className="w-full h-1 sm:h-1.5 -mt-0.5 text-[#F7A3B3]"
+              className={`w-full h-1 sm:h-1.5 -mt-0.5 ${inverted ? "text-[#F7A3B3]" : "text-[#C4336A]"}`}
               fill="none"
               xmlns="http://www.w3.org/2000/svg"
             >
@@ -130,12 +130,12 @@ export default function BunnyLogo({
           <div className="relative inline-flex items-center ml-0.5 sm:ml-1">
             <span
               className={`font-heading font-extrabold text-lg sm:text-xl md:text-2xl tracking-tight ${
-                inverted ? "text-white" : "text-[#3A6D95]"
+                inverted ? "text-white" : "text-[#17639B]"
               }`}
             >
               bunny
             </span>
-            <span className="text-[#F7A3B3] text-[10px] sm:text-xs font-bold -mt-3 ml-0.5 animate-pulse">
+            <span className="${mini} text-[11px] sm:text-xs font-bold -mt-3 ml-0.5 animate-pulse">
               ♥
             </span>
           </div>
@@ -143,8 +143,8 @@ export default function BunnyLogo({
 
         {showTagline && (
           <span
-            className={`text-[9px] sm:text-[10px] font-semibold tracking-wide mt-0.5 ${
-              inverted ? "text-white/80" : "text-[#6C7A89]"
+            className={`text-[11px] sm:text-[11px] font-semibold tracking-wide mt-0.5 ${
+              inverted ? "text-white/80" : "text-[#55636F]"
             }`}
           >
             Quality is our main priority

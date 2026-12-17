@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { usePagination, Pager } from "@/components/admin/Pager"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Mail, MailOpen, Reply } from "lucide-react"
@@ -19,6 +20,7 @@ interface Message {
 
 export default function ContactInbox({ messages: initial }: { messages: Message[] }) {
   const [messages, setMessages] = useState(initial)
+  const pg = usePagination(messages, 25)
   const [selected, setSelected] = useState<Message | null>(null)
 
   async function markRead(id: string) {
@@ -53,7 +55,7 @@ export default function ContactInbox({ messages: initial }: { messages: Message[
         {messages.length === 0 && (
           <p className="text-muted-foreground text-center py-12 text-sm">No messages</p>
         )}
-        {messages.map((m) => (
+        {pg.pageItems.map((m) => (
           <button
             key={m.id}
             onClick={() => selectMessage(m)}
@@ -75,6 +77,7 @@ export default function ContactInbox({ messages: initial }: { messages: Message[
             <p className="text-xs text-muted-foreground mt-0.5">{new Date(m.createdAt).toLocaleDateString()}</p>
           </button>
         ))}
+        <Pager {...pg} onPage={pg.setPage} />
       </div>
 
       {/* Detail */}

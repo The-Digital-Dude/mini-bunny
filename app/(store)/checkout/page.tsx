@@ -4,6 +4,7 @@ import CheckoutForm from "@/components/store/CheckoutForm"
 import TrackCheckoutStart from "@/components/store/TrackCheckoutStart"
 import { ShieldCheck } from "lucide-react"
 import prisma from "@/lib/prisma"
+import { getIntegration } from "@/lib/integrations"
 import { auth } from "@/lib/auth"
 
 export default async function CheckoutPage({
@@ -51,6 +52,10 @@ export default async function CheckoutPage({
   if (!hasBkashGateway && !bkashMerchantNumber) enabledMethods = enabledMethods.filter(m => m !== "BKASH")
   if (!hasNagadGateway && !nagadMerchantNumber) enabledMethods = enabledMethods.filter(m => m !== "NAGAD")
   if (enabledMethods.length === 0) enabledMethods = ["COD"]
+
+  // gateways appear once their credentials are saved in Settings → Integrations
+  if ((await getIntegration("ssl_store_id")) && (await getIntegration("ssl_store_password"))) enabledMethods.push("SSLCOMMERZ")
+  if ((await getIntegration("uddoktapay_base_url")) && (await getIntegration("uddoktapay_api_key"))) enabledMethods.push("UDDOKTAPAY")
 
   const taxEnabled = map.tax_enabled === "true"
   const taxRate = Number(map.tax_rate || 0)

@@ -10,9 +10,10 @@ export async function POST(req: NextRequest) {
   const plan = await prisma.membershipPlan.findUnique({ where: { id: planId } })
   if (!plan) return NextResponse.json({ error: "Plan not found" }, { status: 404 })
 
-  // cancel existing active subscription if any
+  // paid plans wait for an admin to confirm payment; only free plans start at once
+  const free = Number(plan.price) <= 0
   await prisma.membershipSubscription.updateMany({
-    where: { userId: session.user.id, status: "ACTIVE" },
+    where: { userId: session.user.id, status: free ? { in: ["ACTIVE", "PENDING"] } : "PENDING" },
     data: { status: "CANCELLED", cancelledAt: new Date() },
   })
 
@@ -24,7 +25,7 @@ export async function POST(req: NextRequest) {
     data: {
       userId: session.user.id,
       planId,
-      status: "ACTIVE",
+      status: free ? "ACTIVE" : "PENDING",
       expiresAt,
     },
   })

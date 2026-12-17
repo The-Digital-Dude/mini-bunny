@@ -65,6 +65,14 @@ const primaryItems: NavItem[] = [
     badgeKey: "pendingOrders",
     badgeColor: "amber",
   },
+  { href: "/admin/pos", label: "POS / New sale", icon: ShoppingCart },
+  { href: "/admin/dues", label: "Customer dues", icon: Users },
+  { href: "/admin/labels", label: "Barcode labels", icon: ShoppingBag },
+  { href: "/admin/reorder", label: "Reorder suggestions", icon: ShoppingBag },
+  { href: "/admin/banners", label: "Homepage banners", icon: ShoppingBag },
+  { href: "/admin/bulk-prices", label: "Bulk price editor", icon: ShoppingBag },
+  { href: "/admin/audit-log?entity=ProductVariant", label: "Stock history", icon: ShoppingBag },
+  { href: "/admin/reports/traffic", label: "Traffic analysis", icon: BarChart2 },
   { href: "/admin/products", label: "Products", icon: ShoppingBag },
   { href: "/admin/customers", label: "Customers", icon: Users },
   {
@@ -139,6 +147,7 @@ const groups: NavGroup[] = [
     items: [
       { href: "/admin/shipping-zones", label: "Delivery Zones", icon: Truck },
       { href: "/admin/delivery", label: "Shipping Methods", icon: Truck },
+      { href: "/admin/delivery-rules", label: "Delivery Rules", icon: Truck },
       { href: "/admin/locations", label: "Fulfillment Hubs", icon: Warehouse },
     ],
   },
@@ -146,7 +155,8 @@ const groups: NavGroup[] = [
     label: "Content & Storefront",
     items: [
       { href: "/admin/blog", label: "Journal & Blog", icon: Globe },
-      { href: "/admin/pages", label: "Custom Pages", icon: Globe },
+      { href: "/admin/content", label: "Site Content", icon: Globe },
+      { href: "/admin/pages", label: "Pages & Policies", icon: Globe },
       { href: "/admin/contact", label: "Customer Inquiries", icon: MessageSquare },
     ],
   },
@@ -194,13 +204,13 @@ export function Sidebar({ isMobile = false, onClose }: { isMobile?: boolean; onC
       {!isCollapsed && (
         <div className="px-3.5 pb-2.5">
           <div className="relative">
-            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 pointer-events-none" />
+            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-500 pointer-events-none" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Filter menu..."
-              className="w-full h-8 pl-8 pr-3 rounded-lg bg-white/7 border border-white/10 text-xs text-slate-200 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-sky-400/50 focus:bg-white/10 transition-all"
+              className="w-full h-8 pl-8 pr-3 rounded-lg bg-white/7 border border-white/10 text-xs text-slate-200 placeholder:text-slate-500 focus:outline-none focus:ring-1 focus:ring-sky-400/50 focus:bg-white/10 transition-all"
             />
           </div>
         </div>
@@ -213,7 +223,7 @@ export function Sidebar({ isMobile = false, onClose }: { isMobile?: boolean; onC
             href="/admin/orders/new"
             prefetch={false}
             onClick={onClose}
-            className="flex-1 flex items-center justify-center gap-1.5 h-7.5 rounded-lg bg-white/7 border border-white/10 text-[11px] font-semibold text-slate-300 hover:bg-white/15 hover:text-white transition-all shadow-xs"
+            className="flex-1 flex items-center justify-center gap-1.5 h-7.5 rounded-lg bg-white/7 border border-white/10 text-[11px] font-semibold text-slate-500 hover:bg-white/15 hover:text-white transition-all shadow-xs"
           >
             <ShoppingCart className="w-3.5 h-3.5 text-sky-400" />
             <span>+ Order</span>
@@ -236,7 +246,7 @@ export function Sidebar({ isMobile = false, onClose }: { isMobile?: boolean; onC
           /* Search results */
           <div className="space-y-0.5 py-1">
             {filtered.length === 0 && (
-              <p className="px-3 py-6 text-xs text-slate-400 text-center">
+              <p className="px-3 py-6 text-xs text-slate-500 text-center">
                 No items found for "{search}"
               </p>
             )}
@@ -303,16 +313,16 @@ export function Sidebar({ isMobile = false, onClose }: { isMobile?: boolean; onC
                   <button
                     onClick={() => toggle(group.label)}
                     className={cn(
-                      "w-full flex items-center justify-between px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-colors",
+                      "w-full flex items-center justify-between px-3 py-1.5 rounded-lg text-[11px] font-bold uppercase tracking-wider transition-colors",
                       hasActive
                         ? "text-sky-400 font-extrabold"
-                        : "text-slate-400 hover:text-slate-200"
+                        : "text-slate-500 hover:text-slate-200"
                     )}
                   >
                     <span>{group.label}</span>
                     <ChevronRight
                       className={cn(
-                        "w-3 h-3 text-slate-400 transition-transform duration-200",
+                        "w-3 h-3 text-slate-500 transition-transform duration-200",
                         isOpen && "rotate-90"
                       )}
                     />
@@ -345,7 +355,7 @@ export function Sidebar({ isMobile = false, onClose }: { isMobile?: boolean; onC
         <div className="p-2 border-t border-white/10 mt-auto">
           <button
             onClick={toggleSidebar}
-            className="w-full flex items-center justify-center gap-2 h-8 rounded-lg text-xs font-semibold text-slate-300 hover:bg-white/10 hover:text-white transition-all"
+            className="w-full flex items-center justify-center gap-2 h-8 rounded-lg text-xs font-semibold text-slate-500 hover:bg-white/10 hover:text-white transition-all"
             title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
           >
             {isCollapsed ? (
@@ -408,8 +418,8 @@ function NavLink({
         indent && !isCollapsed && "pl-3.5 text-[13px]",
         primary && "font-medium",
         active
-          ? "bg-[#2563EB]/25 text-white font-semibold shadow-xs border border-sky-400/30 backdrop-blur-xs"
-          : "text-slate-300 hover:bg-white/8 hover:text-white"
+          ? "bg-[#1F74B2]/25 text-white font-semibold shadow-xs border border-sky-400/30 backdrop-blur-xs"
+          : "text-slate-500 hover:bg-white/8 hover:text-white"
       )}
     >
       {/* Active Indicator bar */}
@@ -420,7 +430,7 @@ function NavLink({
       <item.icon
         className={cn(
           "shrink-0 transition-transform duration-150 group-hover:scale-105",
-          active ? "text-sky-400" : "text-slate-400 group-hover:text-slate-200",
+          active ? "text-sky-400" : "text-slate-500 group-hover:text-slate-200",
           indent ? "w-3.5 h-3.5" : "w-4 h-4"
         )}
       />
@@ -440,7 +450,7 @@ function NavLink({
           ) : (
             <span
               className={cn(
-                "rounded-full px-1.5 py-0.2 text-[10px] leading-tight shrink-0 shadow-xs",
+                "rounded-full px-1.5 py-0.2 text-[11px] leading-tight shrink-0 shadow-xs",
                 badgeTheme
               )}
             >

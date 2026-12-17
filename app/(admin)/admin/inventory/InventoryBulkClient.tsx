@@ -346,7 +346,7 @@ export default function InventoryBulkClient({
         <div className="p-4 border-b border-slate-100 bg-white space-y-3.5">
           {/* Baby Age Stage filter chips */}
           <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
-            <div className="flex items-center gap-1 text-[11px] font-bold text-slate-400 uppercase tracking-wider mr-1 shrink-0">
+            <div className="flex items-center gap-1 text-[11px] font-bold text-slate-500 uppercase tracking-wider mr-1 shrink-0">
               <Baby className="w-3.5 h-3.5 text-sky-500" />
               <span>Stage:</span>
             </div>
@@ -386,7 +386,7 @@ export default function InventoryBulkClient({
                     350
                   )
                 }}
-                className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50/70 pl-9 pr-3 text-xs text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition-all"
+                className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50/70 pl-9 pr-3 text-xs text-slate-900 placeholder:text-slate-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition-all"
               />
             </div>
 
@@ -422,7 +422,7 @@ export default function InventoryBulkClient({
                 onClick={() => router.push("/admin/inventory")}
                 className="inline-flex items-center gap-1 h-9 px-3 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-100 transition-colors shrink-0"
               >
-                <X className="w-3.5 h-3.5 text-slate-400" />
+                <X className="w-3.5 h-3.5 text-slate-500" />
                 <span>Reset</span>
               </button>
             )}
@@ -485,7 +485,7 @@ export default function InventoryBulkClient({
                           >
                             {row.product.name}
                           </Link>
-                          <span className="inline-block text-[11px] text-slate-400 mt-0.5">
+                          <span className="inline-block text-[11px] text-slate-500 mt-0.5">
                             {row.product.category?.name || "Uncategorized"}
                           </span>
                         </div>
@@ -507,7 +507,7 @@ export default function InventoryBulkClient({
                             type="button"
                             onClick={() => generateSku(row.id)}
                             title="Auto-generate SKU"
-                            className="absolute right-1.5 p-1 text-slate-400 hover:text-sky-600 transition-colors"
+                            className="absolute right-1.5 p-1 text-slate-500 hover:text-sky-600 transition-colors"
                           >
                             <Wand2 className="w-3.5 h-3.5" />
                           </button>
@@ -572,7 +572,7 @@ export default function InventoryBulkClient({
                             <button
                               type="button"
                               onClick={() => modifyStock(row.id, 5)}
-                              className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-600 hover:bg-sky-100 hover:text-sky-700 border border-slate-200"
+                              className="px-1.5 py-0.5 rounded text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-sky-100 hover:text-sky-700 border border-slate-200"
                               title="+5 units"
                             >
                               +5
@@ -580,7 +580,7 @@ export default function InventoryBulkClient({
                             <button
                               type="button"
                               onClick={() => modifyStock(row.id, 10)}
-                              className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-600 hover:bg-sky-100 hover:text-sky-700 border border-slate-200"
+                              className="px-1.5 py-0.5 rounded text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-sky-100 hover:text-sky-700 border border-slate-200"
                               title="+10 units"
                             >
                               +10
@@ -592,7 +592,7 @@ export default function InventoryBulkClient({
                       {/* Purchase Cost Price */}
                       <td className="py-3.5 px-3">
                         <div className="relative flex items-center">
-                          <span className="absolute left-2.5 text-xs font-semibold text-slate-400">
+                          <span className="absolute left-2.5 text-xs font-semibold text-slate-500">
                             ৳
                           </span>
                           <input
@@ -615,7 +615,7 @@ export default function InventoryBulkClient({
                       {/* Selling Price (Inherited from product or custom) */}
                       <td className="py-3.5 px-3">
                         <div className="relative flex items-center">
-                          <span className="absolute left-2.5 text-xs font-semibold text-slate-400">
+                          <span className="absolute left-2.5 text-xs font-semibold text-slate-500">
                             ৳
                           </span>
                           <input
@@ -644,7 +644,7 @@ export default function InventoryBulkClient({
                       <td className="py-3.5 px-3 text-center">
                         <span
                           className={cn(
-                            "inline-flex items-center gap-0.5 px-2 py-0.5 rounded-md text-[10px] font-extrabold border",
+                            "inline-flex items-center gap-0.5 px-2 py-0.5 rounded-md text-[11px] font-extrabold border",
                             marginPercent >= 40
                               ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                               : marginPercent > 0
@@ -702,7 +702,7 @@ export default function InventoryBulkClient({
               </div>
               <button
                 onClick={() => setImportModalOpen(false)}
-                className="rounded-xl p-1 text-slate-400 hover:bg-slate-200/60 hover:text-slate-600 transition-colors"
+                className="rounded-xl p-1 text-slate-500 hover:bg-slate-200/60 hover:text-slate-600 transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -734,11 +734,11 @@ export default function InventoryBulkClient({
                 onClick={() => fileInputRef.current?.click()}
                 className="border-2 border-dashed border-slate-300 hover:border-sky-500 rounded-2xl p-6 text-center cursor-pointer bg-slate-50/50 hover:bg-sky-50/30 transition-all"
               >
-                <Upload className="w-8 h-8 mx-auto text-slate-400 mb-2" />
+                <Upload className="w-8 h-8 mx-auto text-slate-500 mb-2" />
                 <p className="text-xs font-bold text-slate-800">
                   {importFile ? importFile.name : "Click to select or drop CSV file"}
                 </p>
-                <p className="text-[11px] text-slate-400 mt-1">
+                <p className="text-[11px] text-slate-500 mt-1">
                   Supported format: .csv (Max 10MB)
                 </p>
                 <input

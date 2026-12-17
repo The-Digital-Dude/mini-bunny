@@ -1,5 +1,6 @@
 "use client"
 import { useState } from "react"
+import { usePagination, Pager } from "@/components/admin/Pager"
 import { CheckCircle, Trash2, Eye, EyeOff } from "lucide-react"
 import { toast } from "sonner"
 
@@ -14,6 +15,7 @@ export default function QAClient({ data }: { data: any[] }) {
     return true
   })
 
+  const pg = usePagination(visible, 15)
   const unansweredCount = items.filter((q) => !q.answer).length
 
   const patch = async (id: string, payload: object) => {
@@ -75,7 +77,7 @@ export default function QAClient({ data }: { data: any[] }) {
         {visible.length === 0 && (
           <div className="rounded-xl border bg-white px-6 py-12 text-center text-muted-foreground">No questions found.</div>
         )}
-        {visible.map((q) => (
+        {pg.pageItems.map((q) => (
           <div key={q.id} className="rounded-xl border bg-white p-5 space-y-3">
             <div className="flex items-start justify-between gap-3">
               <div>
@@ -87,7 +89,7 @@ export default function QAClient({ data }: { data: any[] }) {
               <div className="flex items-center gap-1 shrink-0">
                 {q.answer && (
                   <button onClick={() => togglePublished(q)} title={q.isPublished ? "Unpublish" : "Publish"} className="p-1.5 rounded-lg hover:bg-slate-100 transition-colors">
-                    {q.isPublished ? <Eye className="w-4 h-4 text-green-600" /> : <EyeOff className="w-4 h-4 text-gray-400" />}
+                    {q.isPublished ? <Eye className="w-4 h-4 text-green-600" /> : <EyeOff className="w-4 h-4 text-gray-500" />}
                   </button>
                 )}
                 <button onClick={() => remove(q.id)} className="p-1.5 rounded-lg hover:bg-red-50 text-red-500 transition-colors">
@@ -122,6 +124,7 @@ export default function QAClient({ data }: { data: any[] }) {
           </div>
         ))}
       </div>
+        <Pager {...pg} onPage={pg.setPage} />
     </div>
   )
 }

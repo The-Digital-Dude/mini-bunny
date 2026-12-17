@@ -60,7 +60,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
         </div>
       )}
 
-      <div className="container mx-auto px-4 py-12 max-w-3xl">
+      <div className="container mx-auto py-12 max-w-3xl">
         <div className="mb-4 flex items-center gap-3 text-xs text-bunny-text-muted">
           <a href="/blog" className="hover:text-bunny-blue transition-colors">Journal</a>
           <span>/</span>

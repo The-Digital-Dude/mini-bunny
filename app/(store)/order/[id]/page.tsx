@@ -11,6 +11,7 @@ import OrderMessages from "@/components/store/OrderMessages"
 import PostPurchaseUpsell from "@/components/store/PostPurchaseUpsell"
 import PurchaseTracker from "@/components/store/PurchaseTracker"
 import CancelOrderButton from "@/components/store/CancelOrderButton"
+import ReturnRequestButton from "@/components/store/ReturnRequestButton"
 
 const STATUS_STEPS = ["PENDING", "CONFIRMED", "PACKED", "SHIPPED", "DELIVERED"] as const
 
@@ -54,6 +55,7 @@ export default async function OrderConfirmationPage({
     redirect("/shop")
   }
   
+  const returnRequest = await prisma.returnRequest.findFirst({ where: { orderId: id }, orderBy: { createdAt: "desc" } })
   let pointsEarned = 0
   let currentBalance = 0
   if (order.userId) {
@@ -65,7 +67,7 @@ export default async function OrderConfirmationPage({
   }
 
   return (
-    <div className="container mx-auto px-4 py-16 md:py-24 max-w-5xl">
+    <div className="container mx-auto py-16 md:py-24 max-w-5xl">
       <div className="text-center mb-16">
         {payment === "failed" ? (
           <>
@@ -128,16 +130,16 @@ export default async function OrderConfirmationPage({
                     <div key={step} className="relative flex flex-col items-center gap-2 flex-1 z-10">
                       <div
                         className={`w-10 h-10 rounded-full flex items-center justify-center border-2 transition-colors ${
-                          isDone ? "bg-bunny-blue border-bunny-blue text-white" : "bg-white border-bunny-border text-bunny-text-muted"
+                          isDone ? "bg-bunny-blue border-bunny-blue text-[#0D4478]" : "bg-white border-bunny-border text-bunny-text-muted"
                         }`}
                       >
                         <Icon className="w-4 h-4" />
                       </div>
-                      <p className={`text-[10px] font-bold uppercase tracking-widest text-center ${isDone ? "text-bunny-navy" : "text-bunny-text-muted"}`}>
+                      <p className={`text-[11px] font-bold uppercase tracking-widest text-center ${isDone ? "text-bunny-navy" : "text-bunny-text-muted"}`}>
                         {STATUS_META[step].label}
                       </p>
                       {log && (
-                        <p className="text-[10px] text-bunny-text-muted text-center">
+                        <p className="text-[11px] text-bunny-text-muted text-center">
                           {new Date(log.createdAt).toLocaleDateString("en-BD", { day: "numeric", month: "short" })}
                         </p>
                       )}
@@ -145,6 +147,19 @@ export default async function OrderConfirmationPage({
                   )
                 })}
               </div>
+            </section>
+          )}
+
+          {order.status === "DELIVERED" && (
+            <section className="bg-white border border-bunny-border rounded-2xl p-6 md:p-8">
+              {returnRequest ? (
+                <p className="text-sm">Return request: <strong>{returnRequest.status.toLowerCase()}</strong></p>
+              ) : (
+                <ReturnRequestButton
+                  orderId={order.id}
+                  lines={order.items.map((i) => ({ id: i.id, productName: i.productName, size: i.size, color: i.color, quantity: i.quantity }))}
+                />
+              )}
             </section>
           )}
 
@@ -206,7 +221,7 @@ export default async function OrderConfirmationPage({
               </div>
               <div className="flex justify-between pb-3 border-b border-bunny-muted">
                 <span className="text-bunny-text-muted">Status</span>
-                <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-widest ${
+                <span className={`px-2 py-0.5 rounded text-[11px] font-bold uppercase tracking-widest ${
                   order.paymentStatus === 'PAID' ? 'bg-bunny-success/10 text-bunny-success' : 'bg-orange-100 text-orange-800'
                 }`}>
                   {order.paymentStatus}
@@ -261,11 +276,11 @@ export default async function OrderConfirmationPage({
               <h2 className="text-lg font-heading font-bold mb-2 flex items-center gap-3">
                 <Gift className="w-5 h-5 text-bunny-blue" /> Mini Bunny Club
               </h2>
-              <p className="text-gray-300 text-sm mb-4">
+              <p className="text-gray-500 text-sm mb-4">
                 You earned <span className="text-bunny-blue font-bold">{pointsEarned} points</span> from this order!
               </p>
               <div className="bg-white/10 rounded-lg p-3 inline-block">
-                <p className="text-xs text-gray-400">Current Balance</p>
+                <p className="text-xs text-gray-500">Current Balance</p>
                 <p className="font-mono font-bold text-lg">{currentBalance} points</p>
               </div>
             </section>

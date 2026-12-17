@@ -1,6 +1,6 @@
 import prisma from "@/lib/prisma"
 
-export async function resolveShippingCharge(district: string, subtotal: number): Promise<number> {
+export async function resolveShippingCharge(district: string, subtotal: number, parcel?: { qty: number; grams: number }): Promise<number> {
   const zones = await prisma.shippingZone.findMany({ where: { isActive: true } })
   const matched = zones.find(z =>
     z.districts.split(",").map(d => d.trim().toLowerCase()).includes(district.trim().toLowerCase())
@@ -9,6 +9,12 @@ export async function resolveShippingCharge(district: string, subtotal: number):
   if (matched) {
     const freeAbove = matched.freeShippingAbove ? Number(matched.freeShippingAbove) : null
     if (freeAbove !== null && subtotal >= freeAbove) return 0
+    if (parcel) {
+      const rates = await prisma.shippingRate.findMany({ where: { zoneId: matched.id } })
+      const within = (v: number, min: unknown, max: unknown) => (min == null || v >= Number(min)) && (max == null || v <= Number(max))
+      const rate = rates.find((r) => within(parcel.qty, r.minQty, r.maxQty) && within(parcel.grams, r.minWeight, r.maxWeight))
+      if (rate) return Number(rate.rate)
+    }
     return Number(matched.charge)
   }
 

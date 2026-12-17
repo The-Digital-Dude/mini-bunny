@@ -2,21 +2,30 @@ import prisma from "@/lib/prisma"
 import { requireAdmin } from "@/lib/auth"
 import { redirect } from "next/navigation"
 import { Badge } from "@/components/ui/badge"
+import AdminPagination from "@/components/admin/AdminPagination"
+import { buildWaLink } from "@/lib/whatsapp"
+import { APP_URL } from "@/lib/appUrl"
 
 export const dynamic = "force-dynamic"
 
-export default async function AbandonedCartsPage() {
+export default async function AbandonedCartsPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
   const session = await requireAdmin()
   if (!session) redirect("/login")
 
-  const carts = await prisma.abandonedCart.findMany({
-    orderBy: { createdAt: "desc" },
-    take: 100,
-  })
+  const { page: pageParam } = await searchParams
+  const PAGE_SIZE = 25
+  const page = Math.max(1, parseInt(pageParam || "1") || 1)
 
-  const total = carts.reduce((s, c) => s + Number(c.subtotal), 0)
-  const recovered = carts.filter(c => c.recoveredAt)
-  const recoveredTotal = recovered.reduce((s, c) => s + Number(c.subtotal), 0)
+  const [carts, cartCount, allAgg, recoveredAgg] = await Promise.all([
+    prisma.abandonedCart.findMany({ orderBy: { createdAt: "desc" }, skip: (page - 1) * PAGE_SIZE, take: PAGE_SIZE }),
+    prisma.abandonedCart.count(),
+    prisma.abandonedCart.aggregate({ _sum: { subtotal: true } }),
+    prisma.abandonedCart.aggregate({ where: { recoveredAt: { not: null } }, _count: true, _sum: { subtotal: true } }),
+  ])
+  const totalPages = Math.ceil(cartCount / PAGE_SIZE)
+  const total = Number(allAgg._sum.subtotal ?? 0)
+  const recovered = { length: recoveredAgg._count }
+  const recoveredTotal = Number(recoveredAgg._sum.subtotal ?? 0)
 
   return (
     <div className="p-6 space-y-6 max-w-5xl mx-auto">
@@ -28,7 +37,7 @@ export default async function AbandonedCartsPage() {
       <div className="grid grid-cols-3 gap-4">
         <div className="rounded-lg border p-4 bg-white">
           <p className="text-sm text-muted-foreground">Total Abandoned</p>
-          <p className="text-2xl font-bold mt-1">{carts.length}</p>
+          <p className="text-2xl font-bold mt-1">{cartCount}</p>
           <p className="text-xs text-muted-foreground mt-0.5">৳{total.toLocaleString()} at stake</p>
         </div>
         <div className="rounded-lg border p-4 bg-white">
@@ -38,7 +47,7 @@ export default async function AbandonedCartsPage() {
         </div>
         <div className="rounded-lg border p-4 bg-white">
           <p className="text-sm text-muted-foreground">Recovery Rate</p>
-          <p className="text-2xl font-bold mt-1">{carts.length > 0 ? Math.round(recovered.length / carts.length * 100) : 0}%</p>
+          <p className="text-2xl font-bold mt-1">{cartCount > 0 ? Math.round(recovered.length / cartCount * 100) : 0}%</p>
         </div>
       </div>
 
@@ -49,13 +58,14 @@ export default async function AbandonedCartsPage() {
               <th className="text-left px-4 py-3 font-medium text-muted-foreground">Contact</th>
               <th className="text-left px-4 py-3 font-medium text-muted-foreground">Items</th>
               <th className="text-left px-4 py-3 font-medium text-muted-foreground">Value</th>
-              <th className="text-left px-4 py-3 font-medium text-muted-foreground">Emails Sent</th>
+              <th className="text-left px-4 py-3 font-medium text-muted-foreground">Reminders</th>
               <th className="text-left px-4 py-3 font-medium text-muted-foreground">Status</th>
               <th className="text-left px-4 py-3 font-medium text-muted-foreground">Date</th>
+              <th className="text-left px-4 py-3 font-medium text-muted-foreground">Remind</th>
             </tr>
           </thead>
           <tbody className="divide-y">
-            {carts.length === 0 && <tr><td colSpan={6} className="text-center text-muted-foreground py-8">No abandoned carts yet</td></tr>}
+            {carts.length === 0 && <tr><td colSpan={7} className="text-center text-muted-foreground py-8">No abandoned carts yet</td></tr>}
             {carts.map(cart => {
               const items = JSON.parse(cart.items as string || "[]") as any[]
               const emailsSent = [cart.email1SentAt, cart.email2SentAt, cart.email3SentAt].filter(Boolean).length
@@ -73,11 +83,26 @@ export default async function AbandonedCartsPage() {
                     </Badge>
                   </td>
                   <td className="px-4 py-3 text-muted-foreground">{new Date(cart.createdAt).toLocaleDateString()}</td>
+                  <td className="px-4 py-3">
+                    {cart.phone && !cart.recoveredAt ? (
+                      <a
+                        href={buildWaLink(cart.phone, `Hi ${cart.name || "there"}, you left ${items[0]?.name || "some items"}${items.length > 1 ? ` and ${items.length - 1} more` : ""} in your Mini Bunny cart. Complete your order here: ${APP_URL}/checkout?recover=${cart.sessionId}`)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-xs font-semibold text-[#0D4478] underline"
+                      >
+                        WhatsApp
+                      </a>
+                    ) : (
+                      <span className="text-xs text-muted-foreground">—</span>
+                    )}
+                  </td>
                 </tr>
               )
             })}
           </tbody>
         </table>
+        <AdminPagination page={page} totalPages={totalPages} basePath="/admin/abandoned-carts" />
       </div>
     </div>
   )

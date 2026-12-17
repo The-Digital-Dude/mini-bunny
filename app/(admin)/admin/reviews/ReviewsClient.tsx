@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { usePagination, Pager } from "@/components/admin/Pager"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Star, Check, X, Trash2 } from "lucide-react"
@@ -23,6 +24,7 @@ interface Props {
 export default function ReviewsClient({ initialReviews }: Props) {
   const [filter, setFilter] = useState<"pending" | "approved" | "all">("pending")
   const [reviews, setReviews] = useState(initialReviews)
+  const pg = usePagination(reviews, 20)
   const [loading, setLoading] = useState<string | null>(null)
 
   async function act(id: string, action: string) {
@@ -62,7 +64,7 @@ export default function ReviewsClient({ initialReviews }: Props) {
       )}
 
       <div className="space-y-3">
-        {reviews.map((r) => (
+        {pg.pageItems.map((r) => (
           <div key={r.id} className="border rounded-lg p-4 space-y-2">
             <div className="flex items-start justify-between gap-4">
               <div className="space-y-1 flex-1">
@@ -102,6 +104,7 @@ export default function ReviewsClient({ initialReviews }: Props) {
           </div>
         ))}
       </div>
+        <Pager {...pg} onPage={pg.setPage} />
     </div>
   )
 }

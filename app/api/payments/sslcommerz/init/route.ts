@@ -1,24 +1,21 @@
+import { getIntegration } from "@/lib/integrations"
 import { NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
-import { auth } from "@/lib/auth"
 import { APP_URL } from "@/lib/appUrl"
 
 export async function POST(req: Request) {
-  const session = await auth()
-  if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-
   const { orderId } = await req.json()
   const order = await prisma.order.findUnique({
-    where: { id: orderId },
+    where: { id: orderId ?? "" },
     include: { user: true },
   })
-  if (!order || order.userId !== session.user.id) {
+  if (!order || order.paymentMethod !== "SSLCOMMERZ" || order.paymentStatus !== "UNPAID") {
     return NextResponse.json({ error: "Order not found" }, { status: 404 })
   }
 
-  const storeId = process.env.SSL_STORE_ID
-  const storePassword = process.env.SSL_STORE_PASSWORD
-  const mode = process.env.SSL_MODE || "sandbox"
+  const storeId = await getIntegration("ssl_store_id")
+  const storePassword = await getIntegration("ssl_store_password")
+  const mode = (await getIntegration("ssl_mode")) || "sandbox"
   const apiUrl =
     mode === "live"
       ? "https://securepay.sslcommerz.com/gwprocess/v4/api.php"

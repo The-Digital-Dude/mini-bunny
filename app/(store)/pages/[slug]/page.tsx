@@ -37,7 +37,7 @@ export default async function CmsPage({ params }: { params: Promise<{ slug: stri
 
   return (
     <div className="bg-bunny-bg min-h-screen">
-      <div className="container mx-auto px-4 md:px-8 py-16 max-w-3xl">
+      <div className="container mx-auto py-16 max-w-3xl">
         <h1 className="text-3xl md:text-4xl font-heading font-bold text-bunny-navy mb-8">{page.title}</h1>
         <div
           className="prose prose-neutral max-w-none prose-headings:font-heading prose-a:text-bunny-blue prose-a:no-underline hover:prose-a:underline"

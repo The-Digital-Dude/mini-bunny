@@ -13,7 +13,14 @@ export async function GET(req: Request) {
 
     const products = await prisma.product.findMany({
       where: {
-        name: { contains: search, mode: "insensitive" },
+        ...(search
+          ? {
+              OR: [
+                { name: { contains: search, mode: "insensitive" } },
+                { variants: { some: { sku: { contains: search, mode: "insensitive" } } } },
+              ],
+            }
+          : {}),
         ...(categoryId ? { categoryId } : {}),
       },
       include: {

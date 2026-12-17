@@ -31,7 +31,7 @@ export default function BottomNav() {
           {/* Search — opens modal, not a link */}
           <button
             onClick={() => setSearchOpen(true)}
-            className="relative flex flex-col items-center justify-center gap-1 flex-1 h-full text-[11px] font-medium tracking-wide transition-colors text-gray-400 hover:text-bunny-blue"
+            className="relative flex flex-col items-center justify-center gap-1 flex-1 h-full text-[11px] font-medium tracking-wide transition-colors text-gray-500 hover:text-bunny-blue"
             aria-label="Search"
           >
             <Search className="w-5 h-5" strokeWidth={1.75} />
@@ -47,13 +47,13 @@ export default function BottomNav() {
                 href={href}
                 prefetch={false}
                 className={`relative flex flex-col items-center justify-center gap-1 flex-1 h-full text-[11px] font-medium tracking-wide transition-colors ${
-                  isActive ? "text-bunny-blue" : "text-gray-400"
+                  isActive ? "text-bunny-blue" : "text-gray-500"
                 }`}
               >
                 <div className="relative">
                   <Icon className="w-5 h-5" strokeWidth={isActive ? 2.5 : 1.75} />
                   {isCart && cartCount > 0 && (
-                    <span className="absolute -top-1.5 -right-2 min-w-[16px] h-4 flex items-center justify-center bg-bunny-blue text-white text-[9px] font-bold rounded-full px-0.5 leading-none">
+                    <span className="absolute -top-1.5 -right-2 min-w-[16px] h-4 flex items-center justify-center bg-bunny-blue text-[#0D4478] text-[11px] font-bold rounded-full px-0.5 leading-none">
                       {cartCount > 99 ? "99+" : cartCount}
                     </span>
                   )}

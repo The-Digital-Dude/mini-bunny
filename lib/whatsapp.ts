@@ -1,3 +1,4 @@
+import { getIntegration } from "@/lib/integrations"
 // WhatsApp notification & Direct Ordering helper for Mini Bunny Bangladesh
 // Supports:
 // 1. One-click Direct WhatsApp Ordering
@@ -5,9 +6,7 @@
 // 3. Dispatch & Delivery Updates (Pathao / Steadfast)
 // 4. Post-delivery Review & Fit Check requests
 
-const WA_TOKEN = process.env.WHATSAPP_API_TOKEN
-const WA_PHONE_ID = process.env.WHATSAPP_PHONE_NUMBER_ID
-export const OFFICIAL_WHATSAPP_NUMBER = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "8801700000000"
+export const OFFICIAL_WHATSAPP_NUMBER = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || ""
 
 const STATUS_EMOJI: Record<string, string> = {
   CONFIRMED: "🍼",
@@ -27,7 +26,7 @@ export function normalizeBDPhone(phone: string): string {
 
 export function buildWaLink(phone: string, message: string): string {
   const normalized = normalizeBDPhone(phone || OFFICIAL_WHATSAPP_NUMBER)
-  return `https://wa.me/${normalized}?text=${encodeURIComponent(message)}`
+  return `https://wa.me/${phone || OFFICIAL_WHATSAPP_NUMBER ? normalized : ""}?text=${encodeURIComponent(message)}`
 }
 
 // ─────────────────────────────────────────────
@@ -40,6 +39,7 @@ export function buildWhatsAppOrderLink(params: {
   color?: string
   price: number
   quantity?: number
+  phone?: string
 }): string {
   const { productName, productUrl, size, color, price, quantity = 1 } = params
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.minibunny.com"
@@ -60,7 +60,7 @@ export function buildWhatsAppOrderLink(params: {
   message += `• Payment: Cash on Delivery / bKash\n\n`
   message += `Please confirm availability and dispatch time. Thank you! 🍼`
 
-  return buildWaLink(OFFICIAL_WHATSAPP_NUMBER, message)
+  return buildWaLink(params.phone || "", message)
 }
 
 // ─────────────────────────────────────────────
@@ -150,6 +150,8 @@ export function buildWhatsAppReviewRequest(params: {
 
 // Send via WhatsApp Business Cloud API (Meta)
 export async function sendWhatsAppMessage(phone: string, message: string): Promise<boolean> {
+  const WA_TOKEN = await getIntegration("whatsapp_api_token")
+  const WA_PHONE_ID = await getIntegration("whatsapp_phone_number_id")
   if (!WA_TOKEN || !WA_PHONE_ID) return false
 
   const normalized = normalizeBDPhone(phone)

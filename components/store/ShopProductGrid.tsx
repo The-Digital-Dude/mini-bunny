@@ -19,12 +19,28 @@ type Product = {
   flashSaleLabel: string | null
 }
 
-export default function ShopProductGrid() {
+type Initial = { products: Product[]; total: number; hasMore: boolean }
+
+// Server-rendered copy of the unfiltered first page, shown before the browser takes over.
+export function ShopProductsFallback({ products }: { products: Product[] }) {
+  return (
+    <div className="flex-1">
+      <div className="grid grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-10 md:gap-x-8 md:gap-y-12">
+        {products.map((product, i) => (
+          <ProductCard key={product.id} product={product as any} priority={i < 2}
+            flashSalePrice={product.flashSalePrice ?? undefined} flashSaleLabel={product.flashSaleLabel ?? undefined} />
+        ))}
+      </div>
+    </div>
+  )
+}
+
+export default function ShopProductGrid({ initial }: { initial: Initial }) {
   const sp = useSearchParams()
-  const [products, setProducts] = useState<Product[]>([])
-  const [total, setTotal] = useState(0)
-  const [hasMore, setHasMore] = useState(false)
-  const [loading, setLoading] = useState(true)
+  const [products, setProducts] = useState<Product[]>(sp.toString() ? [] : initial.products)
+  const [total, setTotal] = useState(sp.toString() ? 0 : initial.total)
+  const [hasMore, setHasMore] = useState(sp.toString() ? false : initial.hasMore)
+  const [loading, setLoading] = useState(!!sp.toString() || initial.products.length === 0)
 
   const view = sp.get("view") || "grid"
 
@@ -32,6 +48,11 @@ export default function ShopProductGrid() {
 
   useEffect(() => {
     const controller = new AbortController()
+    // the unfiltered page is already rendered by the server
+    if (!query && initial.products.length) {
+      setProducts(initial.products); setTotal(initial.total); setHasMore(initial.hasMore); setLoading(false)
+      return
+    }
     setLoading(true)
     fetch(`/api/store/products?${query}`, { signal: controller.signal, cache: "no-store" })
       .then(async (res) => {
@@ -44,7 +65,7 @@ export default function ShopProductGrid() {
       .catch(() => {})
       .finally(() => { if (!controller.signal.aborted) setLoading(false) })
     return () => controller.abort()
-  }, [query])
+  }, [query, initial])
 
   const take = parseInt(sp.get("take") || "12")
 
@@ -107,7 +128,7 @@ export default function ShopProductGrid() {
                     )}
                   </div>
                   <div className="flex items-center gap-3 mt-3">
-                    <span className="font-bold text-bunny-navy">৳{displayPrice.toLocaleString()}</span>
+                    <span className="font-mono font-extrabold text-lg text-bunny-navy bg-[#D4ECFD] px-2.5 py-1 rounded-lg">৳{displayPrice.toLocaleString()}</span>
                     {product.comparePrice && Number(product.comparePrice) > displayPrice && (
                       <span className="text-sm text-bunny-text-muted line-through">৳{Number(product.comparePrice).toLocaleString()}</span>
                     )}
@@ -124,9 +145,10 @@ export default function ShopProductGrid() {
         </div>
       ) : (
         <div className="grid grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-10 md:gap-x-8 md:gap-y-12">
-          {products.map((product) => (
+          {products.map((product, i) => (
             <ProductCard
               key={product.id}
+              priority={i < 2}
               product={product as any}
               flashSalePrice={product.flashSalePrice ?? undefined}
               flashSaleLabel={product.flashSaleLabel ?? undefined}

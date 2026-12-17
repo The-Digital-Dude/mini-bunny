@@ -1,4 +1,5 @@
 import { cache } from "react"
+import ShowMore from "@/components/store/ShowMore"
 import prisma from "@/lib/prisma"
 import { notFound } from "next/navigation"
 import Image from "next/image"
@@ -16,7 +17,7 @@ const getBrand = cache(async (slug: string) => {
         where: { isActive: true },
         include: { images: { take: 1 } },
         orderBy: { createdAt: "desc" },
-        take: 60,
+        take: 200,
       },
     },
   }).catch(() => null)
@@ -74,7 +75,7 @@ export default async function BrandPage({ params }: { params: Promise<{ slug: st
 
       <p className="text-sm text-muted-foreground mb-4">{brand.products.length} products</p>
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+      <ShowMore className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4" step={12}>
         {brand.products.map(product => (
           <Link key={product.id} href={`/shop/${product.slug}`} className="group">
             <div className="aspect-square bg-gray-100 rounded-lg overflow-hidden mb-2">
@@ -94,7 +95,7 @@ export default async function BrandPage({ params }: { params: Promise<{ slug: st
             <p className="text-sm font-bold mt-0.5">৳{Number(product.price).toLocaleString()}</p>
           </Link>
         ))}
-      </div>
+      </ShowMore>
 
       {brand.products.length === 0 && (
         <p className="text-center text-muted-foreground py-16">No products available for this brand yet.</p>

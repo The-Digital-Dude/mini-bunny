@@ -1,5 +1,6 @@
 "use client"
 import { useState } from "react"
+import { usePagination, Pager } from "@/components/admin/Pager"
 import { Mail, UserX, Download } from "lucide-react"
 import { toast } from "sonner"
 
@@ -12,6 +13,7 @@ export default function SubscribersClient({ data }: { data: any[] }) {
     (s.name || "").toLowerCase().includes(search.toLowerCase())
   )
 
+  const pg = usePagination(filtered, 25)
   const active = subscribers.filter((s) => !s.unsubscribedAt)
   const unsub = subscribers.filter((s) => !!s.unsubscribedAt)
 
@@ -92,7 +94,7 @@ export default function SubscribersClient({ data }: { data: any[] }) {
             {filtered.length === 0 && (
               <tr><td colSpan={6} className="px-4 py-12 text-center text-muted-foreground">No subscribers found.</td></tr>
             )}
-            {filtered.map((s) => (
+            {pg.pageItems.map((s) => (
               <tr key={s.id} className="hover:bg-slate-50 transition-colors">
                 <td className="px-4 py-3 font-medium flex items-center gap-2">
                   <Mail className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
@@ -126,6 +128,7 @@ export default function SubscribersClient({ data }: { data: any[] }) {
           </tbody>
         </table>
 </div>
+        <Pager {...pg} onPage={pg.setPage} />
       </div>
     </div>
   )

@@ -1,13 +1,14 @@
 import { withStoreRevalidate } from "@/lib/revalidateStore"
 import { NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
+import { INTEGRATION_KEYS } from "@/lib/integrationFields"
 import { requireAdmin } from "@/lib/adminAuth"
 
 export async function GET(req: Request) {
   const { error } = await requireAdmin()
   if (error) return error
   try {
-    const settings = await prisma.setting.findMany()
+    const settings = await prisma.setting.findMany({ where: { key: { notIn: INTEGRATION_KEYS } } })
     const settingsMap = settings.reduce((acc, setting) => {
       acc[setting.key] = setting.value
       return acc
@@ -29,7 +30,8 @@ async function PATCH_handler(req: Request) {
       return NextResponse.json({ error: "Invalid settings data" }, { status: 400 })
     }
 
-    const updatePromises = Object.entries(settings).map(([key, value]) =>
+    // integration credentials are saved through /api/admin/integrations only
+    const updatePromises = Object.entries(settings).filter(([key]) => !INTEGRATION_KEYS.includes(key)).map(([key, value]) =>
       prisma.setting.upsert({
         where: { key },
         update: { value: String(value) },

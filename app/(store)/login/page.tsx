@@ -2,18 +2,24 @@
 
 import Link from "next/link"
 import { ArrowRight } from "lucide-react"
-import { useState } from "react"
+import { useEffect, useState } from "react"
+import { useStoreInfo } from "@/components/store/StoreInfo"
 import { useRouter } from "next/navigation"
 import { createClient } from "@/lib/supabase/client"
 import { toast } from "sonner"
 
 export default function LoginPage() {
   const router = useRouter()
+  const { providers, signIn } = useStoreInfo()
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [error, setError] = useState("")
   const [loading, setLoading] = useState(false)
   const [oauthLoading, setOauthLoading] = useState<"google" | "facebook" | null>(null)
+
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("error")) setError("Sign-in did not complete. Please try again.")
+  }, [])
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -26,13 +32,16 @@ export default function LoginPage() {
     setLoading(false)
 
     if (signInError || !data.session) {
-      setError("Invalid email or password.")
+      setError(/banned/i.test(signInError?.message ?? "") ? "This account is locked. Please contact us." : "Invalid email or password.")
       toast.error("Login failed. Please check your credentials.")
     } else {
       toast.success("Welcome back!")
       router.refresh()
       const role = (data.user.app_metadata as { role?: string } | undefined)?.role
-      router.push(role === "ADMIN" || role === "STAFF" ? "/admin" : "/account")
+      // only same-site paths, so a crafted link cannot send people elsewhere
+      const back = new URLSearchParams(window.location.search).get("callbackUrl") ?? ""
+      const safe = /^\/(?![\/\\])/.test(back) ? back : ""
+      router.push(safe || (role === "ADMIN" ? "/admin" : "/account"))
     }
   }
 
@@ -96,13 +105,15 @@ export default function LoginPage() {
             </button>
           </form>
 
+          {providers.length > 0 && (<>
           <div className="flex items-center gap-4">
             <div className="flex-1 h-px bg-bunny-border" />
-            <span className="text-[10px] uppercase tracking-widest text-bunny-text-muted">Or continue with</span>
+            <span className="text-[11px] uppercase tracking-widest text-bunny-text-muted">Or continue with</span>
             <div className="flex-1 h-px bg-bunny-border" />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
+            {providers.includes("google") && (
             <button
               type="button"
               onClick={() => handleOAuth("google")}
@@ -111,6 +122,8 @@ export default function LoginPage() {
             >
               {oauthLoading === "google" ? "Redirecting..." : "Google"}
             </button>
+            )}
+            {providers.includes("facebook") && (
             <button
               type="button"
               onClick={() => handleOAuth("facebook")}
@@ -119,7 +132,9 @@ export default function LoginPage() {
             >
               {oauthLoading === "facebook" ? "Redirecting..." : "Facebook"}
             </button>
+            )}
           </div>
+          </>)}
 
           <p className="text-center text-sm text-bunny-text-muted pt-4 border-t border-bunny-border">
             Don't have an account? <Link href="/register" className="font-bold text-bunny-navy hover:text-bunny-blue transition-colors">Sign up</Link>
@@ -129,16 +144,12 @@ export default function LoginPage() {
       </div>
 
       {/* Image Side */}
-      <div className="hidden md:block w-1/2 relative bg-amber-50 overflow-hidden">
-        <img
-          src="https://images.unsplash.com/photo-1522771930-78848d9293e8?q=80&w=1920&auto=format&fit=crop"
-          alt="Mini Bunny Babywear"
-          className="absolute inset-0 w-full h-full object-cover"
-        />
+      <div className="hidden md:block w-1/2 relative bg-[#0D4478] overflow-hidden">
+        {signIn.loginImage && <img src={signIn.loginImage} alt="" className="absolute inset-0 w-full h-full object-cover" />}
         <div className="absolute inset-0 bg-black/25" />
         <div className="absolute bottom-12 left-12 right-12 text-white">
-          <h2 className="text-3xl md:text-4xl font-heading font-bold mb-3">Made with Love.</h2>
-          <p className="text-base text-gray-100">Join the Mini Bunny family to track your orders, save favorites, and enjoy exclusive member discounts.</p>
+          <h2 className="text-3xl md:text-4xl font-heading font-bold mb-3">{signIn.loginTitle}</h2>
+          <p className="text-base text-gray-100">{signIn.loginText}</p>
         </div>
       </div>
 

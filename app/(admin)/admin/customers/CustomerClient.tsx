@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { usePagination, Pager } from "@/components/admin/Pager"
 import { useRouter, useSearchParams } from "next/navigation"
 import { format } from "date-fns"
 import { StatusBadge } from "@/components/admin/ui/StatusBadge"
@@ -86,6 +87,7 @@ export function CustomerClient({ data }: { data: Customer[] }) {
     return true
   })
 
+  const pg = usePagination(filteredData, 20)
   return (
     <div>
       {/* Search & Filter Header Bar */}
@@ -126,7 +128,7 @@ export function CustomerClient({ data }: { data: Customer[] }) {
               placeholder="Search parent name, email address, or phone..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50/70 pl-9 pr-3 text-xs text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition-all"
+              className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50/70 pl-9 pr-3 text-xs text-slate-900 placeholder:text-slate-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition-all"
             />
           </div>
           <button
@@ -178,7 +180,7 @@ export function CustomerClient({ data }: { data: Customer[] }) {
                 </td>
               </tr>
             ) : (
-              filteredData.map((customer) => {
+              pg.pageItems.map((customer) => {
                 const isGuest = customer.id.startsWith("guest:")
                 const isVip = customer.totalOrders >= 3 || customer.totalSpent >= 5000
 
@@ -209,17 +211,17 @@ export function CustomerClient({ data }: { data: Customer[] }) {
                               {customer.name}
                             </span>
                             {isVip && (
-                              <span className="rounded bg-amber-100 px-1.5 py-0.2 text-[9px] font-extrabold text-amber-800">
+                              <span className="rounded bg-amber-100 px-1.5 py-0.2 text-[11px] font-extrabold text-amber-800">
                                 VIP
                               </span>
                             )}
                             {customer.isLocked && (
-                              <span className="rounded bg-rose-100 px-1.5 py-0.2 text-[9px] font-bold text-rose-700">
+                              <span className="rounded bg-rose-100 px-1.5 py-0.2 text-[11px] font-bold text-rose-700">
                                 Locked
                               </span>
                             )}
                           </div>
-                          <p className="text-[11px] text-slate-400 truncate">
+                          <p className="text-[11px] text-slate-500 truncate">
                             {customer.email || "No email on record"}
                           </p>
                         </div>
@@ -237,7 +239,7 @@ export function CustomerClient({ data }: { data: Customer[] }) {
                     <td className="py-3.5 px-3">
                       <span
                         className={cn(
-                          "inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border",
+                          "inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider border",
                           customer.role === "ADMIN"
                             ? "bg-rose-50 text-rose-700 border-rose-200"
                             : customer.role === "STAFF"
@@ -288,6 +290,7 @@ export function CustomerClient({ data }: { data: Customer[] }) {
           </tbody>
         </table>
       </div>
+          <Pager {...pg} onPage={pg.setPage} />
 
       {/* Customer Order History Modal Drawer */}
       {selectedCustomer && (
@@ -336,7 +339,7 @@ export function CustomerClient({ data }: { data: Customer[] }) {
                 )}
                 <button
                   onClick={() => setSelectedCustomer(null)}
-                  className="rounded-xl p-1.5 text-slate-400 hover:bg-slate-200/60 hover:text-slate-600 transition-colors"
+                  className="rounded-xl p-1.5 text-slate-500 hover:bg-slate-200/60 hover:text-slate-600 transition-colors"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -355,7 +358,7 @@ export function CustomerClient({ data }: { data: Customer[] }) {
               </div>
 
               {selectedCustomer.orders.length === 0 ? (
-                <div className="py-8 text-center text-xs text-slate-400">
+                <div className="py-8 text-center text-xs text-slate-500">
                   No orders recorded for this customer.
                 </div>
               ) : (
@@ -375,7 +378,7 @@ export function CustomerClient({ data }: { data: Customer[] }) {
                           </Link>
                           <StatusBadge status={order.status} size="sm" />
                         </div>
-                        <p className="text-[11px] text-slate-400 mt-0.5">
+                        <p className="text-[11px] text-slate-500 mt-0.5">
                           {format(new Date(order.createdAt), "MMM d, yyyy · h:mm a")}
                         </p>
                       </div>

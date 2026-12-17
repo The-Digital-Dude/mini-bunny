@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
+import { runWorkflows } from "@/lib/workflowEngine"
+import { gatewayData } from "@/lib/payments"
 import { verifyPayment } from "@/lib/nagad"
 import { awardPoints } from "@/lib/loyalty"
 
@@ -17,6 +19,12 @@ export async function GET(req: Request) {
     }
 
     if (status !== "Success") {
+      return NextResponse.redirect(`${appUrl}/order/${orderId}?payment=failed`)
+    }
+
+    // the reference must be the one created for this order
+    const started = await prisma.payment.findUnique({ where: { orderId } })
+    if (gatewayData(started?.gatewayResponse).paymentReferenceId !== paymentRefId) {
       return NextResponse.redirect(`${appUrl}/order/${orderId}?payment=failed`)
     }
 
@@ -63,6 +71,8 @@ export async function GET(req: Request) {
         console.error("Failed to award loyalty points:", err)
       }
     }
+
+    runWorkflows("PAYMENT_RECEIVED", { orderId, orderNumber: order.orderNumber, total: Number(order.total), userId: order.userId }).catch(() => {})
 
     return NextResponse.redirect(`${appUrl}/order/${orderId}?payment=success`)
   } catch (error: any) {

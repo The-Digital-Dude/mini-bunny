@@ -13,22 +13,17 @@ async function PUT_handler(req: Request) {
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   const data = await req.json()
   const district = data.district || null
-  const schedule = await prisma.deliverySchedule.upsert({
-    where: { district: district ?? undefined },
-    create: {
-      district,
-      leadDays: Number(data.leadDays ?? 2),
-      cutoffHour: Number(data.cutoffHour ?? 14),
-      blackoutDates: data.blackoutDates || [],
-      workingDays: data.workingDays || [1, 2, 3, 4, 5, 6],
-    },
-    update: {
-      leadDays: Number(data.leadDays ?? 2),
-      cutoffHour: Number(data.cutoffHour ?? 14),
-      blackoutDates: data.blackoutDates || [],
-      workingDays: data.workingDays || [1, 2, 3, 4, 5, 6],
-    },
-  })
+  // a NULL district cannot be used in an upsert, so look the row up first
+  const fields = {
+    leadDays: Number(data.leadDays ?? 2),
+    cutoffHour: Number(data.cutoffHour ?? 14),
+    blackoutDates: JSON.stringify(data.blackoutDates || []),
+    workingDays: JSON.stringify(data.workingDays || [1, 2, 3, 4, 5, 6]),
+  }
+  const existing = await prisma.deliverySchedule.findFirst({ where: { district } })
+  const schedule = existing
+    ? await prisma.deliverySchedule.update({ where: { id: existing.id }, data: fields })
+    : await prisma.deliverySchedule.create({ data: { district, ...fields } })
   return NextResponse.json(schedule)
 }
 

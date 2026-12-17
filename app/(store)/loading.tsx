@@ -2,14 +2,14 @@ export default function StoreLoading() {
   return (
     <div className="min-h-screen bg-bunny-bg animate-pulse">
       {/* Top Banner Skeleton */}
-      <div className="w-full bg-[#F0F7FB]/70 border-b border-bunny-border/50 py-3">
-        <div className="container mx-auto px-4 flex justify-between items-center">
+      <div className="w-full bg-[#E3F3FE]/70 border-b border-bunny-border/50 py-3">
+        <div className="container mx-auto flex justify-between items-center">
           <div className="h-4 w-40 bg-bunny-muted/60 rounded-full" />
           <div className="h-4 w-32 bg-bunny-muted/60 rounded-full hidden sm:block" />
         </div>
       </div>
 
-      <div className="container mx-auto px-4 py-8 space-y-10">
+      <div className="container mx-auto py-8 space-y-10">
         {/* Hero Section Skeleton */}
         <div className="w-full aspect-[21/9] min-h-[220px] max-h-[460px] bg-gradient-to-r from-bunny-muted/60 via-bunny-muted/40 to-bunny-muted/60 rounded-3xl" />
 

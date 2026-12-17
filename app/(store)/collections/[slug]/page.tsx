@@ -1,4 +1,5 @@
 import { cache } from "react"
+import ShowMore from "@/components/store/ShowMore"
 import prisma from "@/lib/prisma"
 import { notFound } from "next/navigation"
 import ProductCard from "@/components/store/ProductCard"
@@ -51,7 +52,7 @@ export default async function CollectionPage({ params }: { params: Promise<{ slu
   const products = collection.products.map((cp) => cp.product)
 
   return (
-    <div className="container mx-auto px-4 py-16">
+    <div className="container mx-auto py-16">
       <div className="mb-12">
         <h1 className="text-3xl md:text-4xl font-heading font-bold text-bunny-navy">{collection.name}</h1>
         {collection.description && (
@@ -65,11 +66,11 @@ export default async function CollectionPage({ params }: { params: Promise<{ slu
           <p>No products in this collection yet.</p>
         </div>
       ) : (
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-8">
+        <ShowMore className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-8" step={12}>
           {serialize(products).map((p: any) => (
             <ProductCard key={p.id} product={p} />
           ))}
-        </div>
+        </ShowMore>
       )}
     </div>
   )

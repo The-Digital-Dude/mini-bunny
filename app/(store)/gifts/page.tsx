@@ -7,11 +7,16 @@ import ProductCard from "@/components/store/ProductCard"
 import { BunnyIcon } from "@/components/store/BunnyLogo"
 import { Gift, Heart, Sparkles, Star, ArrowRight, CheckCircle2, ShieldCheck, Truck } from "lucide-react"
 import FadeIn from "@/components/ui/FadeIn"
+import HamperBuilder from "@/components/store/HamperBuilder"
+import { getContent } from "@/lib/siteContentServer"
+import { HAMPER_STEPS } from "@/lib/siteContent"
 
 export const metadata: Metadata = {
   title: "Baby Shower Gifts & Keepsake Hampers — Mini Bunny",
   description: "Explore premium baby shower gifts, newborn welcome boxes, and organic milestone hampers crafted with love for little ones.",
 }
+
+export const revalidate = 300
 
 export default async function GiftsPage() {
   const [giftProducts, bundles] = await Promise.all([
@@ -39,87 +44,72 @@ export default async function GiftsPage() {
     }).catch(() => []),
   ])
 
-  const giftCategories = [
-    {
-      title: "Baby Shower Favorites",
-      desc: "Top curated hampers with newborn essentials & celebratory boxes.",
-      icon: "🎉",
-      tag: "Top Pick",
-      link: "/bundles",
-    },
-    {
-      title: "Gender-Neutral Neutrals",
-      desc: "Warm cream, oatmeal & soft butter tones for surprise arrivals.",
-      icon: "🤍",
-      tag: "Organic",
-      link: "/shop?color=Oatmeal+Beige",
-    },
-    {
-      title: "First Birthday Milestones",
-      desc: "Party rompers, memory keepsakes, & cuddly plush companions.",
-      icon: "🎂",
-      tag: "1-Year",
-      link: "/shop?size=12-18M",
-    },
-    {
-      title: "Digital Gift Cards",
-      desc: "Instant delivery with luxury themes, personalized note & 1-year validity.",
-      icon: "🎁",
-      tag: "Instant ৳",
-      link: "/gift-cards",
-    },
-  ]
+  const content = await getContent("gifts")
+  const picks = content.hamperItems.map((h: any) => h.productId)
+  const hamperProducts = picks.length
+    ? await prisma.product.findMany({ where: { id: { in: picks }, isActive: true }, include: { images: { take: 1 }, variants: { where: { stock: { gt: 0 } } } } }).catch(() => [])
+    : []
+  // only offer the builder when every configured step has something in stock
+  const steps = HAMPER_STEPS.filter((name) => content.hamperItems.some((h: any) => h.step === name)).map((name) => ({
+    name,
+    products: content.hamperItems
+      .filter((h: any) => h.step === name)
+      .map((h: any) => hamperProducts.find((p) => p.id === h.productId))
+      .filter((p: any) => p?.variants.length)
+      .map((p: any) => ({ id: p.id, name: p.name, slug: p.slug, price: Number(p.price), image: p.images[0]?.url ?? "", variants: p.variants.map((v: any) => ({ id: v.id, size: v.size, color: v.color })) })),
+  }))
+  const hamper = steps.length > 0 && steps.every((s) => s.products.length) ? steps : null
 
   return (
-    <div className="w-full bg-[#FAF9F5] pb-24">
+    <div className="w-full bg-[#F8FCFF] pb-24">
       
       {/* Hero */}
-      <section className="relative bg-gradient-to-b from-[#FFF0F3]/80 via-[#FFF9F0]/60 to-[#FAF9F5] py-20 px-4 text-center overflow-hidden border-b border-[#EDE8DF]">
-        <div className="absolute top-0 right-10 w-72 h-72 rounded-full bg-[#FF758F]/15 blur-3xl pointer-events-none" />
-        <div className="absolute bottom-0 left-10 w-72 h-72 rounded-full bg-[#4A8DB7]/10 blur-3xl pointer-events-none" />
+      <section className="relative bg-gradient-to-b from-[#FFF0F3]/80 via-[#F3FAFF]/60 to-[#F8FCFF] py-20 px-4 text-center overflow-hidden border-b border-[#D4ECFD]">
+        <div className="absolute top-0 right-10 w-72 h-72 rounded-full bg-[#F3849B]/15 blur-3xl pointer-events-none" />
+        <div className="absolute bottom-0 left-10 w-72 h-72 rounded-full bg-[#1F74B2]/10 blur-3xl pointer-events-none" />
 
         <div className="relative z-10 max-w-3xl mx-auto space-y-4">
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/90 border border-[#EDE8DF] text-[#FF758F] font-bold text-xs uppercase tracking-widest shadow-sm">
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/90 border border-[#D4ECFD] text-[#C4336A] font-bold text-xs uppercase tracking-widest shadow-sm">
             <Gift className="w-4 h-4" />
             <span>The Baby Gift Boutique</span>
           </div>
 
-          <h1 className="text-4xl md:text-6xl font-heading font-black text-[#1E3E5B] tracking-tight">
-            Baby Shower & Welcome Hampers
+          <h1 className="text-4xl md:text-6xl font-heading font-black text-[#0D4478] tracking-tight">
+            {content.heading}
           </h1>
 
-          <p className="text-base md:text-lg text-[#6C7A89] max-w-xl mx-auto">
-            Give the gift of cloud-soft organic cotton, deluxe bunny keepsake packaging, and unforgettable memories.
+          <p className="text-base md:text-lg text-[#55636F] max-w-xl mx-auto">
+            {content.subheading}
           </p>
         </div>
       </section>
 
-      <div className="container mx-auto px-4 max-w-6xl mt-12 space-y-16">
+      <div className="container mx-auto max-w-6xl mt-12 space-y-16">
         
         {/* Gift Categories Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {giftCategories.map((c, i) => (
+          {content.cards.map((c: any, i: number) => (
             <FadeIn key={c.title} delay={i * 0.1}>
               <Link
-                href={c.link}
-                className="group p-8 bg-white rounded-3xl border border-[#EDE8DF] hover:border-[#FF758F] shadow-sm hover:shadow-bunny-pink transition-all duration-300 flex flex-col justify-between h-full hover:-translate-y-1"
+                href={c.link || "/shop"}
+                className="group p-8 bg-white rounded-3xl border border-[#D4ECFD] hover:border-[#F3849B] shadow-sm hover:shadow-bunny-pink transition-all duration-300 flex flex-col justify-between h-full hover:-translate-y-1"
               >
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-3xl">{c.icon}</span>
-                    <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#FFF0F3] text-[#FF758F]">
+                    <span className="text-3xl">{c.emoji}</span>
+                    <span className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#FFF0F3] text-[#C4336A]">
                       {c.tag}
                     </span>
                   </div>
-                  <h3 className="font-heading font-black text-lg text-[#1E3E5B] group-hover:text-[#FF758F] transition-colors">
+                  <h3 className="font-heading font-black text-lg text-[#0D4478] group-hover:text-[#C4336A] transition-colors">
                     {c.title}
                   </h3>
-                  <p className="text-xs text-[#6C7A89] leading-relaxed">
-                    {c.desc}
+                  <p className="text-xs text-[#55636F] leading-relaxed">
+                    {c.text}
                   </p>
                 </div>
 
-                <div className="pt-6 border-t border-[#EDE8DF] flex items-center justify-between text-xs font-bold text-[#FF758F]">
+                <div className="pt-6 border-t border-[#D4ECFD] flex items-center justify-between text-xs font-bold text-[#C4336A]">
                   <span>Explore Gifts</span>
                   <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
                 </div>
@@ -129,41 +119,40 @@ export default async function GiftsPage() {
         </div>
 
         {/* Gift Wrapping Feature Highlight Banner */}
-        <FadeIn>
-          <div className="p-8 md:p-12 rounded-3xl bg-gradient-to-r from-[#FFF0F3] via-[#FFF9F0] to-[#EBF5FB] border border-[#EDE8DF] flex flex-col md:flex-row items-center gap-8 shadow-sm">
-            <div className="w-20 h-20 rounded-3xl bg-white text-[#FF758F] flex items-center justify-center shrink-0 shadow-md">
+        {content.bannerTitle && <FadeIn>
+          <div className="p-8 md:p-12 rounded-3xl bg-gradient-to-r from-[#FFF0F3] via-[#F3FAFF] to-[#E3F3FE] border border-[#D4ECFD] flex flex-col md:flex-row items-center gap-8 shadow-sm">
+            <div className="w-20 h-20 rounded-3xl bg-white text-[#C4336A] flex items-center justify-center shrink-0 shadow-md">
               <Gift className="w-10 h-10" />
             </div>
             <div className="flex-1 space-y-2 text-center md:text-left">
-              <span className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-[#FF758F]">
-                <Sparkles className="w-3.5 h-3.5" /> Signature Keepsake Packaging
-              </span>
-              <h2 className="text-2xl md:text-3xl font-heading font-black text-[#1E3E5B]">
-                Complimentary Greeting Card & Luxe Box
+              <h2 className="text-2xl md:text-3xl font-heading font-black text-[#0D4478]">
+                {content.bannerTitle}
               </h2>
-              <p className="text-xs md:text-sm text-[#6C7A89] leading-relaxed max-w-2xl">
-                Every Mini Bunny gift order can include our signature sturdy pastel keepsake box, soft tissue paper wrap, satin ribbon finish, and a personalized message printed on our deluxe bunny parchment.
+              <p className="text-xs md:text-sm text-[#55636F] leading-relaxed max-w-2xl">
+                {content.bannerText}
               </p>
             </div>
             <Link
-              href="/bundles"
-              className="px-6 py-3.5 bg-[#FF758F] hover:bg-[#F45D7B] text-white font-bold text-xs rounded-2xl shadow-sm transition-all shrink-0"
+              href={content.bannerLink || "/bundles"}
+              className="px-6 py-3.5 bg-[#C4336A] hover:bg-[#F3849B] text-white font-bold text-xs rounded-2xl shadow-sm transition-all shrink-0"
             >
-              Shop Curated Hampers
+              {content.bannerButton || "Shop now"}
             </Link>
           </div>
-        </FadeIn>
+        </FadeIn>}
+
+        {hamper && <HamperBuilder title={content.hamperTitle} discountPct={Math.min(90, Number(content.hamperDiscount) || 0)} steps={hamper} />}
 
         {/* Ready-to-Gift Products Grid */}
         <div className="space-y-8">
-          <div className="flex items-end justify-between border-b border-[#EDE8DF] pb-4">
+          <div className="flex items-end justify-between border-b border-[#D4ECFD] pb-4">
             <div>
-              <span className="text-xs font-bold uppercase tracking-wider text-[#FF758F]">Ready to Gift</span>
-              <h2 className="text-2xl md:text-3xl font-heading font-black text-[#1E3E5B]">
-                Popular Baby Shower Presents
+              <span className="text-xs font-bold uppercase tracking-wider text-[#C4336A]">Ready to Gift</span>
+              <h2 className="text-2xl md:text-3xl font-heading font-black text-[#0D4478]">
+                Popular Gifts
               </h2>
             </div>
-            <Link href="/shop" className="text-xs font-bold text-[#4A8DB7] hover:underline flex items-center gap-1">
+            <Link href="/shop" className="text-xs font-bold text-[#17639B] hover:underline flex items-center gap-1">
               <span>View All</span>
               <ArrowRight className="w-4 h-4" />
             </Link>

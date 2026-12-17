@@ -24,11 +24,11 @@ function CustomChartTooltip({ active, payload, label }: any) {
   if (!active || !payload?.length) return null
   return (
     <div className="rounded-xl border border-slate-700 bg-slate-900/95 p-3 text-xs text-white shadow-xl backdrop-blur-md">
-      <p className="font-semibold text-slate-400 mb-1">{label}</p>
+      <p className="font-semibold text-slate-500 mb-1">{label}</p>
       {payload.map((entry: any, i: number) => (
         <div key={i} className="flex items-center gap-2">
           <div className="w-2 h-2 rounded-full" style={{ backgroundColor: entry.color || "#0284c7" }} />
-          <span className="text-slate-300 capitalize">{entry.name}:</span>
+          <span className="text-slate-500 capitalize">{entry.name}:</span>
           <span className="font-bold font-mono text-white">
             {entry.name?.toLowerCase().includes("orders") ? entry.value : fmt(entry.value)}
           </span>
@@ -143,7 +143,7 @@ export function ReportsClient() {
       />
 
       {loading ? (
-        <div className="py-20 flex flex-col items-center justify-center text-sm text-slate-400">
+        <div className="py-20 flex flex-col items-center justify-center text-sm text-slate-500">
           <div className="w-8 h-8 border-2 border-amber-500 border-t-transparent rounded-full animate-spin mb-3" />
           <p>Compiling audited financial data...</p>
         </div>
@@ -206,7 +206,7 @@ export function ReportsClient() {
               <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
                 <p className="text-xs font-semibold text-slate-500 uppercase">Gross Sales</p>
                 <p className="text-xl font-bold font-mono text-slate-900 mt-1">{fmt(data.pnl.grossSales)}</p>
-                <p className="text-[11px] text-slate-400 mt-1">Catalog pricing subtotal</p>
+                <p className="text-[11px] text-slate-500 mt-1">Catalog pricing subtotal</p>
               </div>
 
               <div className="p-4 rounded-xl bg-rose-50/50 border border-rose-200/60">
@@ -258,7 +258,7 @@ export function ReportsClient() {
             description="Daily income curve across selected date period"
           >
             {data.revenueData.length === 0 ? (
-              <div className="h-56 flex items-center justify-center text-xs text-slate-400">
+              <div className="h-56 flex items-center justify-center text-xs text-slate-500">
                 No revenue records in this timeframe
               </div>
             ) : (
@@ -311,7 +311,7 @@ export function ReportsClient() {
                 description="Ranked by total revenue with units sold and estimated gross margin"
               >
                 {data.topProducts.length === 0 ? (
-                  <div className="py-8 text-center text-xs text-slate-400">No product sales in this period</div>
+                  <div className="py-8 text-center text-xs text-slate-500">No product sales in this period</div>
                 ) : (
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-xs">
@@ -352,7 +352,7 @@ export function ReportsClient() {
                 description="Orders split by payment channel"
               >
                 {data.paymentData.length === 0 ? (
-                  <div className="h-52 flex items-center justify-center text-xs text-slate-400">
+                  <div className="h-52 flex items-center justify-center text-xs text-slate-500">
                     No payment data recorded
                   </div>
                 ) : (

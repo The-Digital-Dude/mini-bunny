@@ -18,7 +18,7 @@ const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://www.minibunny.com"
 export const revalidate = 300 // ISR: revalidate root metadata every 5 minutes
 
 export const viewport: Viewport = {
-  themeColor: "#4A8DB7",
+  themeColor: "#1F74B2",
   width: "device-width",
   initialScale: 1,
 }
@@ -76,7 +76,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   let storeName = "Mini Bunny"
-  let supportEmail = "support@minibunny.com"
+  let supportEmail = ""
   let supportPhone = ""
   let sameAs: string[] = []
 
@@ -100,7 +100,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     contactPoint: {
       "@type": "ContactPoint",
       contactType: "customer service",
-      email: supportEmail,
+      ...(supportEmail && { email: supportEmail }),
       ...(supportPhone && { telephone: supportPhone }),
       availableLanguage: ["English", "Bengali"],
     },
@@ -135,7 +135,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
           dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd) }}
         />
         <NextTopLoader
-          color="#4A8DB7"
+          color="#1F74B2"
           initialPosition={0.12}
           crawlSpeed={200}
           height={3}
@@ -143,7 +143,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
           showSpinner={false}
           easing="ease"
           speed={200}
-          shadow="0 0 12px #4A8DB7, 0 0 6px #4A8DB7"
+          shadow="0 0 12px #1F74B2, 0 0 6px #1F74B2"
           zIndex={99999}
         />
         <VercelAnalytics />

@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { usePagination, Pager } from "@/components/admin/Pager"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
@@ -20,6 +21,7 @@ export default function AffiliatesClient({ data }: { data: Affiliate[] }) {
   const [open, setOpen] = useState(false)
   const [form, setForm] = useState(emptyForm)
   const [saving, setSaving] = useState(false)
+  const pg = usePagination(data, 20)
 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault()
@@ -103,7 +105,7 @@ export default function AffiliatesClient({ data }: { data: Affiliate[] }) {
           </TableHeader>
           <TableBody>
             {data.length === 0 && <TableRow><TableCell colSpan={8} className="text-center text-muted-foreground py-8">No affiliates yet</TableCell></TableRow>}
-            {data.map(a => (
+            {pg.pageItems.map(a => (
               <TableRow key={a.id}>
                 <TableCell><div className="font-medium">{a.name}</div><div className="text-xs text-muted-foreground">{a.email}</div></TableCell>
                 <TableCell>
@@ -122,6 +124,7 @@ export default function AffiliatesClient({ data }: { data: Affiliate[] }) {
             ))}
           </TableBody>
         </Table>
+        <Pager {...pg} onPage={pg.setPage} />
       </div>
     </div>
   )

@@ -10,6 +10,8 @@ const config: Config = {
   theme: {
     container: {
       center: true,
+      // one content width for header, pages and footer, so their edges line up
+      screens: { sm: "640px", md: "768px", lg: "1024px", xl: "1280px", "2xl": "1320px" },
       padding: {
         DEFAULT: "1rem",
         sm: "1.5rem",
@@ -26,19 +28,34 @@ const config: Config = {
         mono: ["var(--font-mono)", "monospace"],
       },
       colors: {
+        // one brand palette: any old decorative shade name resolves to banner blue, pink or navy-grey
+        ...Object.fromEntries(["amber", "orange", "yellow", "purple", "violet", "indigo", "sky", "blue", "teal"].map((n) => [n, { 50: "#EEF8FF", 100: "#E3F3FE", 200: "#D4ECFD", 300: "#BCE3FB", 400: "#62A5D6", 500: "#1F74B2", 600: "#17639B", 700: "#17527F", 800: "#0D4478", 900: "#083158", 950: "#05213D" }])),
+        ...Object.fromEntries(["rose", "pink", "fuchsia"].map((n) => [n, { 50: "#FFF0F3", 100: "#FFE3E8", 200: "#FFCCD5", 300: "#FFA3B5", 400: "#F3849B", 500: "#D9497B", 600: "#C4336A", 700: "#A82D53", 800: "#8E2546", 900: "#701D38", 950: "#4A1225" }])),
+        ...Object.fromEntries(["stone", "neutral"].map((n) => [n, { 50: "#F8FCFF", 100: "#EEF5FB", 200: "#DCE7F0", 300: "#C3D2DE", 400: "#8496A6", 500: "#55636F", 600: "#46545F", 700: "#33424F", 800: "#1C3550", 900: "#0D2A47", 950: "#071B30" }])),
         // Mini Bunny core brand tokens
         "bunny-blue": {
-          DEFAULT: "#3A6D95",
-          50: "#F0F7FB",
-          100: "#E1EFF7",
-          200: "#C3DFEF",
-          300: "#8EBCD9",
-          400: "#5D96BC",
-          500: "#3A6D95",
-          600: "#315D80",
-          700: "#274B67",
-          800: "#1E3B51",
-          900: "#162D3E",
+          DEFAULT: "#1F74B2", // Banner blue (primary)
+          50: "#EEF6FC",
+          100: "#D4ECFD",
+          200: "#B9D7EF",
+          300: "#8FC0E6",
+          400: "#62A5D6",
+          500: "#1F74B2",
+          600: "#17639B",
+          700: "#17527F",
+          800: "#124267",
+          900: "#0E3350",
+        },
+        "bunny-powder": {
+          DEFAULT: "#BCE3FB", // Powder Blue (secondary)
+          50: "#F4F8FB",
+          100: "#E3F3FE",
+          200: "#DCE8F0",
+          300: "#C3D6E5",
+          400: "#B2CADB",
+          500: "#BCE3FB",
+          600: "#85A5BE",
+          700: "#668AA6",
         },
         "bunny-pink": {
           DEFAULT: "#F7A3B3",
@@ -52,23 +69,23 @@ const config: Config = {
           700: "#B82341",
         },
         "bunny-cream": {
-          DEFAULT: "#FFF9F0",
+          DEFAULT: "#F3FAFF",
           50: "#FFFDF9",
-          100: "#FFF9F0",
+          100: "#F3FAFF",
           200: "#FEF2E0",
           300: "#FCE5C2",
           400: "#F7D299",
           500: "#EDB86E",
         },
         // Legacy variable map preserved for template compatibility with baby boutique palette
-        "bunny-navy": "#1E3E5B",      // Deep Bunny Navy Blue (high contrast, warm, friendly)
-        "bunny-coral": "#FF758F",     // Pastel Pink / Coral Accent (hero buttons, highlights)
-        "bunny-bg": "#FAF9F5",         // Soft Warm White / Alabaster background
+        "bunny-navy": "#0D4478",      // Deep Bunny Navy Blue (high contrast, warm, friendly)
+        "bunny-coral": "#F3849B",     // Pastel Pink / Coral Accent (hero buttons, highlights)
+        "bunny-bg": "#F8FCFF",         // Soft Warm White / Alabaster background
         "bunny-surface": "#FFFFFF",    // Crisp Pure White card surface
-        "bunny-muted": "#F4F2EC",      // Warm Cream Muted container
-        "bunny-border": "#EDE8DF",     // Soft Alabaster Border
+        "bunny-muted": "#EEF8FF",      // Warm Cream Muted container
+        "bunny-border": "#D4ECFD",     // Soft Alabaster Border
         "bunny-text": "#24303E",       // Soft Charcoal for friendly legibility
-        "bunny-text-muted": "#6C7A89", // Gentle Slate
+        "bunny-text-muted": "#55636F", // Gentle Slate
         "bunny-success": "#38A169",    // Soft Sage Green
         "bunny-error": "#E53E3E",      // Soft Coral Red
         border: "var(--border)",

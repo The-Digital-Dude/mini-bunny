@@ -60,7 +60,7 @@ export default function ComparePage() {
                         <div className="w-full h-full flex items-center justify-center text-xs text-muted-foreground">No image</div>
                       )}
                     </div>
-                    <Link href={`/products/${item.slug}`} className="text-sm font-semibold hover:underline line-clamp-2">
+                    <Link href={`/shop/${item.slug}`} className="text-sm font-semibold hover:underline line-clamp-2">
                       {item.name}
                     </Link>
                   </div>
@@ -83,7 +83,7 @@ export default function ComparePage() {
               <td className="p-3" />
               {items.map(item => (
                 <td key={item.id} className="p-3 text-center">
-                  <Link href={`/products/${item.slug}`}>
+                  <Link href={`/shop/${item.slug}`}>
                     <Button size="sm" className="w-full">View product</Button>
                   </Link>
                 </td>

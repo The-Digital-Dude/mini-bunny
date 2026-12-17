@@ -19,13 +19,18 @@ export async function POST(req: NextRequest) {
   const body = await req.json()
   const plan = await prisma.subscriptionPlan.findUnique({ where: { id: body.planId } })
   if (!plan) return NextResponse.json({ error: "Plan not found" }, { status: 404 })
+  const variant = await prisma.productVariant.findFirst({ where: { id: body.variantId ?? "", productId: plan.productId } })
+  if (!variant || !plan.isActive) return NextResponse.json({ error: "Choose a size" }, { status: 400 })
+  if (!(await prisma.address.findFirst({ where: { userId: session.user.id } }))) {
+    return NextResponse.json({ error: "Add a delivery address in your account (or place one order) first." }, { status: 400 })
+  }
   const nextOrderAt = new Date(Date.now() + plan.intervalDays * 24 * 60 * 60 * 1000)
   const sub = await prisma.subscription.create({
     data: {
       userId: session.user.id,
       planId: body.planId,
       variantId: body.variantId || null,
-      quantity: body.quantity || 1,
+      quantity: Math.min(Math.max(Math.trunc(Number(body.quantity)) || 1, 1), 10),
       nextOrderAt,
       addressId: body.addressId || null,
       paymentMethod: body.paymentMethod || "COD",
@@ -40,7 +45,7 @@ export async function PATCH(req: NextRequest) {
   const body = await req.json()
   const sub = await prisma.subscription.update({
     where: { id: body.id, userId: session.user.id },
-    data: { status: body.status },
+    data: { status: ["ACTIVE", "PAUSED", "CANCELLED"].includes(body.status) ? body.status : "PAUSED" },
   })
   return NextResponse.json(sub)
 }

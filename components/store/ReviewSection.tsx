@@ -81,9 +81,10 @@ export default function ReviewSection({ productId }: { productId: string }) {
     try {
       const fd = new FormData()
       fd.append("file", file)
-      const res = await fetch("/api/admin/upload", { method: "POST", body: fd })
+      const res = await fetch("/api/store/reviews/upload", { method: "POST", body: fd })
       const d = await res.json()
       if (d.url) setPhotos((p) => [...p, d.url])
+      else toast.error(d.error || "Photo upload failed")
     } catch { toast.error("Photo upload failed") }
     finally { setUploadingPhoto(false) }
   }
@@ -167,7 +168,7 @@ export default function ReviewSection({ productId }: { productId: string }) {
                 {photos.length < 4 && (
                   <label className="w-16 h-16 border-2 border-dashed border-bunny-border rounded-lg flex flex-col items-center justify-center cursor-pointer hover:border-bunny-blue transition-colors text-bunny-text-muted hover:text-bunny-blue">
                     {uploadingPhoto ? <Loader2 className="w-5 h-5 animate-spin" /> : <Camera className="w-5 h-5" />}
-                    <span className="text-[9px] mt-0.5">Add photo</span>
+                    <span className="text-[11px] mt-0.5">Add photo</span>
                     <input
                       type="file"
                       accept="image/*"

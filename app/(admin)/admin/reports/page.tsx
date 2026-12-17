@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic"
 
 export default async function ReportsPage() {
   const { error } = await requireAdmin()
-  if (error) redirect("/admin/login")
+  if (error) redirect("/login")
 
   return <ReportsClient />
 }

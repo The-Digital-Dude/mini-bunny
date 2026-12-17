@@ -1,5 +1,6 @@
 "use client"
 import { useState } from "react"
+import { usePagination, Pager } from "@/components/admin/Pager"
 import { useRouter } from "next/navigation"
 
 interface Draft {
@@ -24,6 +25,7 @@ const STATUS_BADGE: Record<string, string> = {
 export default function DraftOrdersClient({ drafts }: { drafts: Draft[] }) {
   const router = useRouter()
   const [items, setItems] = useState(drafts)
+  const pg = usePagination(items, 20)
 
   const cancel = async (id: string) => {
     await fetch(`/api/admin/draft-orders/${id}`, {
@@ -56,7 +58,7 @@ export default function DraftOrdersClient({ drafts }: { drafts: Draft[] }) {
             </tr>
           </thead>
           <tbody className="divide-y">
-            {items.map((d) => (
+            {pg.pageItems.map((d) => (
               <tr key={d.id}>
                 <td className="px-4 py-2 font-mono text-xs text-gray-500">{d.id.slice(0, 8)}…</td>
                 <td className="px-4 py-2">{d.guestEmail ?? d.userId ?? "—"}</td>
@@ -78,7 +80,8 @@ export default function DraftOrdersClient({ drafts }: { drafts: Draft[] }) {
           </tbody>
         </table>
 </div>
-        {items.length === 0 && <p className="text-center py-8 text-gray-400 text-sm">No draft orders yet.</p>}
+        <Pager {...pg} onPage={pg.setPage} />
+        {items.length === 0 && <p className="text-center py-8 text-gray-500 text-sm">No draft orders yet.</p>}
       </div>
     </div>
   )

@@ -1,5 +1,6 @@
 "use client"
 import { useState } from "react"
+import { usePagination, Pager } from "@/components/admin/Pager"
 import { Badge } from "@/components/ui/badge"
 import { RefreshCw, Pause, Play } from "lucide-react"
 import { toast } from "sonner"
@@ -16,6 +17,7 @@ export default function SubscriptionsClient({ data }: { data: any[] }) {
   const [filter, setFilter] = useState("ALL")
 
   const filtered = filter === "ALL" ? subs : subs.filter((s) => s.status === filter)
+  const pg = usePagination(filtered, 20)
 
   const patch = async (id: string, status: string) => {
     const res = await fetch(`/api/admin/subscriptions/${id}`, {
@@ -70,7 +72,7 @@ export default function SubscriptionsClient({ data }: { data: any[] }) {
             {filtered.length === 0 && (
               <tr><td colSpan={6} className="px-4 py-12 text-center text-muted-foreground">No subscriptions found.</td></tr>
             )}
-            {filtered.map((sub) => (
+            {pg.pageItems.map((sub) => (
               <tr key={sub.id} className="hover:bg-slate-50 transition-colors">
                 <td className="px-4 py-3">
                   <p className="font-medium">{sub.customerEmail || sub.userId || "—"}</p>
@@ -114,6 +116,7 @@ export default function SubscriptionsClient({ data }: { data: any[] }) {
           </tbody>
         </table>
 </div>
+        <Pager {...pg} onPage={pg.setPage} />
       </div>
     </div>
   )

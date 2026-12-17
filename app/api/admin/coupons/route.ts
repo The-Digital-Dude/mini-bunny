@@ -19,7 +19,7 @@ async function POST_handler(req: Request) {
   if (error) return error
   try {
     const body = await req.json()
-    const { code, type, value, minOrderAmount, maxUses, expiresAt } = body
+    const { code, type, value, minOrderAmount, maxUses, expiresAt, showOnHome } = body
 
     const existing = await prisma.coupon.findUnique({ where: { code } })
     if (existing) {
@@ -27,7 +27,7 @@ async function POST_handler(req: Request) {
     }
 
     const coupon = await prisma.coupon.create({
-      data: { code, type, value, minOrderAmount, maxUses, expiresAt: expiresAt ? new Date(expiresAt) : null },
+      data: { code, type, value, minOrderAmount, maxUses, showOnHome: !!showOnHome, expiresAt: expiresAt ? new Date(expiresAt) : null },
     })
     return NextResponse.json({ coupon }, { status: 201 })
   } catch (error: any) {

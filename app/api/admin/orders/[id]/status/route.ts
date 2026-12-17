@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
+import { runWorkflows } from "@/lib/workflowEngine"
 import { requireAdmin } from "@/lib/adminAuth"
 import { sendOrderStatusUpdate, sendShippingDispatched, sendReviewRequestEmail } from "@/lib/email"
 import {
@@ -9,6 +10,7 @@ import {
   buildWaLink,
   sendWhatsAppMessage,
 } from "@/lib/whatsapp"
+import { sendSms, buildOrderStatusSms } from "@/lib/sms"
 
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { error } = await requireAdmin()
@@ -63,6 +65,14 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 
       const sent = await sendWhatsAppMessage(order.shippingPhone, waMsg).catch(() => false)
       if (!sent) waLink = buildWaLink(order.shippingPhone, waMsg)
+
+      // SMS (only when an SMS gateway is configured) — fire-and-forget
+      const smsText = buildOrderStatusSms(order.orderNumber, status, body.trackingNumber || order.delivery?.trackingCode)
+      if (smsText) sendSms(order.shippingPhone, smsText).catch(() => {})
+    }
+
+    if (status || paymentStatus === "PAID") {
+      runWorkflows(status ? "ORDER_STATUS_CHANGED" : "PAYMENT_RECEIVED", { orderId: id, orderNumber: order.orderNumber, status, total: Number(order.total), userId: order.userId, customerName: order.user?.name || order.shippingName, customerEmail: order.user?.email || order.guestEmail }).catch(() => {})
     }
 
     if (status) {

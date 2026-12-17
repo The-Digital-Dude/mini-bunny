@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { codAmountFor } from "@/lib/codAmount"
 import { useRouter } from "next/navigation"
 import Image from "next/image"
 import Link from "next/link"
@@ -57,9 +58,11 @@ const COURIER_LINKS: Record<string, (code: string) => string> = {
 export default function OrderDetailsClient({
   initialOrder,
   customerRisk,
+  orderWarnings = [],
 }: {
   initialOrder: any
   customerRisk?: CustomerRisk | null
+  orderWarnings?: { level: "high" | "medium"; text: string }[]
 }) {
   const router = useRouter()
   const [order, setOrder] = useState(initialOrder)
@@ -241,7 +244,7 @@ export default function OrderDetailsClient({
                     "noopener,noreferrer"
                   )
                 }}
-                className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-[#25D366] text-xs font-bold text-white hover:bg-[#1EBE5D] transition-all shadow-md shadow-emerald-500/20"
+                className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-[#25D366] text-xs font-bold text-[#083158] hover:bg-[#1EBE5D] transition-all shadow-md shadow-emerald-500/20"
               >
                 <MessageCircle className="h-3.5 w-3.5" />
                 <span>WhatsApp COD Verify</span>
@@ -344,7 +347,7 @@ export default function OrderDetailsClient({
                           ? "bg-sky-600 text-white shadow-md shadow-sky-500/20"
                           : isPassed
                           ? "bg-emerald-500 text-white"
-                          : "bg-slate-100 text-slate-400"
+                          : "bg-slate-100 text-slate-500"
                       )}
                     >
                       <Icon className="h-4 w-4" />
@@ -356,7 +359,7 @@ export default function OrderDetailsClient({
                           ? "text-sky-900"
                           : isPassed
                           ? "text-slate-800"
-                          : "text-slate-400"
+                          : "text-slate-500"
                       )}
                     >
                       {step.label}
@@ -416,7 +419,7 @@ export default function OrderDetailsClient({
                             sizes="56px"
                           />
                         ) : (
-                          <div className="flex h-full w-full items-center justify-center text-slate-400">
+                          <div className="flex h-full w-full items-center justify-center text-slate-500">
                             <ShoppingBag className="h-6 w-6" />
                           </div>
                         )}
@@ -441,7 +444,7 @@ export default function OrderDetailsClient({
                     </div>
 
                     <div className="text-right shrink-0">
-                      <p className="text-xs text-slate-400">
+                      <p className="text-xs text-slate-500">
                         ৳{Number(item.price).toLocaleString()} × {item.quantity}
                       </p>
                       <p className="font-heading text-sm font-bold text-slate-900 mt-0.5">
@@ -591,7 +594,7 @@ export default function OrderDetailsClient({
                           Automated 1-Click Steadfast Dispatch
                         </p>
                         <p className="text-[11px] text-indigo-700 leading-relaxed">
-                          Auto-submits recipient name ({order.shippingName || "Customer"}), phone ({order.shippingPhone || "N/A"}), address & COD amount (৳{(order.paymentMethod === "COD" && order.paymentStatus !== "PAID" ? Math.round(Number(order.total || 0) - Number(order.depositAmount || 0)) : 0).toLocaleString()}) straight to Steadfast API.
+                          Auto-submits recipient name ({order.shippingName || "Customer"}), phone ({order.shippingPhone || "N/A"}), address & COD amount (৳{codAmountFor(order).toLocaleString()}) straight to Steadfast API.
                         </p>
                       </div>
                     </div>
@@ -675,7 +678,7 @@ export default function OrderDetailsClient({
             </div>
 
             <div className="mt-5 pt-4 border-t border-slate-100 flex justify-between items-center">
-              <span className="text-[11px] text-slate-400">
+              <span className="text-[11px] text-slate-500">
                 {deliveryData.courier === "STEADFAST" ? "Supports real-time webhooks & 1-click dispatch" : "Manual courier assignment"}
               </span>
               <button
@@ -702,7 +705,7 @@ export default function OrderDetailsClient({
                   <p className="font-heading text-sm font-bold text-slate-900">
                     {order.shippingName || "Guest Parent"}
                   </p>
-                  <p className="text-slate-400 mt-0.5">
+                  <p className="text-slate-500 mt-0.5">
                     {order.user?.email || order.guestEmail || "No email provided"}
                   </p>
                 </div>
@@ -714,7 +717,7 @@ export default function OrderDetailsClient({
               {/* Phone & WhatsApp */}
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <Phone className="w-4 h-4 text-slate-400" />
+                  <Phone className="w-4 h-4 text-slate-500" />
                   <span className="font-mono font-bold text-slate-900">
                     {order.shippingPhone || "—"}
                   </span>
@@ -736,7 +739,7 @@ export default function OrderDetailsClient({
 
               {/* Address */}
               <div className="flex items-start gap-2 pt-2 border-t border-slate-100">
-                <MapPin className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
+                <MapPin className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" />
                 <div>
                   <p className="font-medium text-slate-900">{order.shippingAddress}</p>
                   <p className="text-slate-500 mt-0.5">
@@ -746,6 +749,21 @@ export default function OrderDetailsClient({
                   </p>
                 </div>
               </div>
+
+              {/* Fake-order warnings */}
+              {orderWarnings.length > 0 && (
+                <div className="p-3.5 rounded-2xl border border-amber-300 bg-amber-50 text-amber-950 text-xs space-y-1.5">
+                  <div className="flex items-center gap-2 font-bold">
+                    <AlertTriangle className="h-4 w-4 text-amber-600" />
+                    <span>Check before shipping</span>
+                  </div>
+                  <ul className="list-disc pl-4 space-y-1 text-[11px] leading-relaxed">
+                    {orderWarnings.map((w, i) => (
+                      <li key={i} className={w.level === "high" ? "font-semibold text-rose-800" : ""}>{w.text}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
 
               {/* Customer Delivery Risk Badge */}
               {customerRisk && customerRisk.riskLevel !== "NEW" && (
@@ -787,7 +805,7 @@ export default function OrderDetailsClient({
             <div className="space-y-4 text-xs">
               <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-100">
                 <div>
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                     Method
                   </span>
                   <p className="font-heading text-sm font-bold text-slate-900 mt-0.5">
@@ -873,7 +891,7 @@ export default function OrderDetailsClient({
                   onChange={(e) => setCodNote(e.target.value)}
                   placeholder="e.g. Parent requested afternoon delivery, confirmed by mother…"
                   rows={3}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition-all resize-none"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs text-slate-800 placeholder:text-slate-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition-all resize-none"
                 />
                 <button
                   onClick={async () => {
@@ -899,7 +917,7 @@ export default function OrderDetailsClient({
                     value={tagsInput}
                     onChange={(e) => setTagsInput(e.target.value)}
                     placeholder="vip, gift, urgent (comma-separated)"
-                    className="h-8.5 flex-1 rounded-xl border border-slate-200 bg-slate-50/70 px-3 text-xs text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition-all"
+                    className="h-8.5 flex-1 rounded-xl border border-slate-200 bg-slate-50/70 px-3 text-xs text-slate-800 placeholder:text-slate-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition-all"
                   />
                   <button
                     onClick={async () => {
@@ -944,7 +962,7 @@ export default function OrderDetailsClient({
                         <span className="font-bold text-slate-900">
                           {log.status}
                         </span>
-                        <time className="text-[10px] text-slate-400">
+                        <time className="text-[11px] text-slate-500">
                           {new Date(log.createdAt).toLocaleDateString("en-US", {
                             month: "short",
                             day: "numeric",

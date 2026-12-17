@@ -338,7 +338,7 @@ export default async function DashboardPage() {
           >
             <div className="divide-y divide-slate-100">
               {recentOrders.length === 0 ? (
-                <div className="py-12 text-center text-xs text-slate-400">
+                <div className="py-12 text-center text-xs text-slate-500">
                   No orders placed yet
                 </div>
               ) : (
@@ -365,7 +365,7 @@ export default async function DashboardPage() {
                       <p className="font-heading text-xs font-bold text-slate-900">
                         ৳{Number(order.total).toLocaleString()}
                       </p>
-                      <p className="text-[10px] text-slate-400 mt-0.5">
+                      <p className="text-[11px] text-slate-500 mt-0.5">
                         {new Date(order.createdAt).toLocaleTimeString([], {
                           hour: "2-digit",
                           minute: "2-digit",
@@ -405,7 +405,7 @@ export default async function DashboardPage() {
               <span className="font-heading text-xs font-bold text-slate-800 group-hover:text-slate-900 transition-colors">
                 {item.label}
               </span>
-              <span className="text-[10px] text-slate-400 font-medium">
+              <span className="text-[11px] text-slate-500 font-medium">
                 {item.count}
               </span>
             </Link>

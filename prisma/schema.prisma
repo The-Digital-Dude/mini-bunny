@@ -300,6 +300,10 @@ model Order {
   guestEmail      String?
   codCallNote     String?       // admin note from COD verification call
   tags            String?       // comma-separated admin tags on the order
+  channel         String        @default("WEBSITE") // WEBSITE | POS | FACEBOOK | INSTAGRAM | WHATSAPP | PHONE | OTHER
+  channelRef      String?       // chat handle / message link / note about where the order came from
+  clientOrderId   String?       @unique // idempotency key so a double-click never creates two orders
+  amountPaid      Decimal       @default(0) // for partial payments / baki (due = total - amountPaid)
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
 
@@ -425,6 +429,7 @@ model Coupon {
   maxUses       Int?
   usedCount     Int          @default(0)
   isActive      Boolean      @default(true)
+  showOnHome    Boolean      @default(false) // show this code in the home-page offer banner
   expiresAt     DateTime?
   createdAt     DateTime     @default(now())
 

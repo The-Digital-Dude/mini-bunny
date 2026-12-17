@@ -19,7 +19,7 @@ export default async function InventoryPage({
   }>
 }) {
   const { error } = await requireAdmin()
-  if (error) redirect("/admin/login")
+  if (error) redirect("/login")
 
   const params = await searchParams
   const search = params.search || ""

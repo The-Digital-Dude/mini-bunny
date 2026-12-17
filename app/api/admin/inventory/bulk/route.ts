@@ -1,4 +1,5 @@
 import { withStoreRevalidate } from "@/lib/revalidateStore"
+import { logStockAdjustment } from "@/lib/stock"
 import { NextRequest, NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
 import { requireAdmin } from "@/lib/adminAuth"
@@ -48,6 +49,14 @@ async function PATCH_handler(req: NextRequest) {
           })
       )
     )
+
+    // Record each manual stock change in the movement log
+    for (let i = 0; i < updates.length; i++) {
+      const { variantId, stock } = updates[i] as { variantId: string; stock?: number }
+      if (stock !== undefined && results[i]?.status === "fulfilled") {
+        await logStockAdjustment(prisma, variantId, currentStockMap[variantId] ?? 0, Math.max(0, Math.floor(stock)), "bulk-edit").catch(() => {})
+      }
+    }
 
     // Notify back-in-stock subscribers for variants that just came back in stock
     for (const update of updates) {

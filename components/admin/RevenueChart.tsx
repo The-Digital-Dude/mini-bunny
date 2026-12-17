@@ -18,7 +18,7 @@ function CustomTooltip({ active, payload, label }: any) {
   if (active && payload && payload.length) {
     return (
       <div className="rounded-xl border border-slate-700/80 bg-slate-900/95 p-3 text-white shadow-xl backdrop-blur-md">
-        <p className="text-[11px] font-medium text-slate-400">{label}</p>
+        <p className="text-[11px] font-medium text-slate-500">{label}</p>
         <p className="text-sm font-bold text-sky-400 mt-0.5">
           ৳{Number(payload[0].value || 0).toLocaleString()}
         </p>
@@ -31,7 +31,7 @@ function CustomTooltip({ active, payload, label }: any) {
 export default function RevenueChart({ data }: { data: RevenueData[] }) {
   if (!data || data.length === 0) {
     return (
-      <div className="w-full h-[280px] flex items-center justify-center text-xs text-slate-400">
+      <div className="w-full h-[280px] flex items-center justify-center text-xs text-slate-500">
         No sales data recorded this week
       </div>
     )
@@ -47,7 +47,7 @@ export default function RevenueChart({ data }: { data: RevenueData[] }) {
           <defs>
             <linearGradient id="revenueBarGradient" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#38BDF8" stopOpacity={1} />
-              <stop offset="100%" stopColor="#2563EB" stopOpacity={0.8} />
+              <stop offset="100%" stopColor="#1F74B2" stopOpacity={0.8} />
             </linearGradient>
           </defs>
           <XAxis

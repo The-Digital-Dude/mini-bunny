@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
+import { runWorkflows } from "@/lib/workflowEngine"
 import { getUddoktaPayConfig, verifyPayment } from "@/lib/uddoktapay"
 import { processReferral } from "@/lib/referral"
 
@@ -15,6 +16,10 @@ export async function GET(req: NextRequest) {
   }
 
   const order = await prisma.order.findUnique({ where: { id: orderId } })
+  // the invoice must belong to this order and cover its total
+  if (order && (verification.metadata?.order_id !== orderId || Number((verification as any).amount) + 0.01 < Number(order.total))) {
+    return NextResponse.redirect(new URL("/checkout?uddokta=fail", req.url))
+  }
   if (!order) return NextResponse.redirect(new URL("/checkout?uddokta=fail", req.url))
 
   if (order.paymentStatus !== "PAID") {
@@ -22,6 +27,7 @@ export async function GET(req: NextRequest) {
       where: { id: orderId },
       data: { paymentStatus: "PAID", status: "CONFIRMED" },
     })
+    runWorkflows("PAYMENT_RECEIVED", { orderId: orderId }).catch(() => {})
     await prisma.payment.updateMany({
       where: { orderId },
       data: { status: "COMPLETED", transactionId: invoiceId },

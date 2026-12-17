@@ -17,7 +17,7 @@ export async function GET(req: NextRequest) {
           display: "flex",
           width: "1200px",
           height: "630px",
-          background: "#1E3E5B",
+          background: "#0D4478",
           position: "relative",
           fontFamily: "sans-serif",
         }}
@@ -48,7 +48,7 @@ export async function GET(req: NextRequest) {
           </div>
           {price && (
             <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-              <div style={{ fontSize: 32, color: "#FF758F", fontWeight: 800, background: "rgba(255, 255, 255, 0.15)", padding: "8px 24px", borderRadius: "100px" }}>
+              <div style={{ fontSize: 32, color: "#F3849B", fontWeight: 800, background: "rgba(255, 255, 255, 0.15)", padding: "8px 24px", borderRadius: "100px" }}>
                 ৳{price}
               </div>
             </div>

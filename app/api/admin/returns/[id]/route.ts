@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
+import { runWorkflows } from "@/lib/workflowEngine"
 import { requireAdmin } from "@/lib/auth"
 import { logAudit } from "@/lib/auditLog"
 import { sendReturnUpdate } from "@/lib/email"
@@ -25,6 +26,8 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     entityId: id,
     after: { status, adminNote, refundAmount },
   })
+
+  if (status === "APPROVED") runWorkflows("RETURN_APPROVED", { orderId: updated.orderId, userId: updated.order.userId, customerEmail: updated.order.user?.email || updated.order.guestEmail }).catch(() => {})
 
   const toEmail = updated.order.user?.email || updated.order.guestEmail
   if (toEmail) {

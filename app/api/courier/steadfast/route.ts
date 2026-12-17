@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
+import { codAmountFor } from "@/lib/codAmount"
 import prisma from "@/lib/prisma"
 import { requireAdmin } from "@/lib/adminAuth"
 import { createConsignment, getConsignmentStatus } from "@/lib/steadfast"
@@ -31,14 +32,12 @@ export async function POST(req: NextRequest) {
     ].filter(Boolean)
 
     const fullAddress = addressParts.length > 0 ? addressParts.join(", ") : "Dhaka, Bangladesh"
-    const codAmount = order.paymentMethod === "COD" && order.paymentStatus !== "PAID" 
-      ? Math.round(Number(order.total || 0) - Number(order.depositAmount || 0)) 
-      : 0
+    const codAmount = codAmountFor(order)
 
     const consignment = await createConsignment({
       invoice: order.orderNumber,
       recipient_name: order.shippingName || "Valued Parent",
-      recipient_phone: order.shippingPhone || "01700000000",
+      recipient_phone: order.shippingPhone || "",
       recipient_address: fullAddress,
       cod_amount: codAmount,
       note: order.note || `Order #${order.orderNumber} - Mini Bunny Baby Store`,

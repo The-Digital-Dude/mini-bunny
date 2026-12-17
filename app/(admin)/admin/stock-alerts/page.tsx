@@ -1,4 +1,5 @@
 import prisma from "@/lib/prisma"
+import LoadOlder, { listLimit } from "@/components/admin/LoadOlder"
 import { auth } from "@/lib/auth"
 import { redirect } from "next/navigation"
 import Link from "next/link"
@@ -7,13 +8,14 @@ import StockAlertActions from "./StockAlertActions"
 
 export const dynamic = "force-dynamic"
 
-export default async function StockAlertsPage() {
+export default async function StockAlertsPage({ searchParams }: { searchParams: Promise<{ limit?: string }> }) {
+  const limit = listLimit((await searchParams).limit, 200)
   const session = await auth()
   if (!session?.user || session.user.role !== "ADMIN") redirect("/")
 
   const alerts = await prisma.stockAlert.findMany({
     orderBy: { createdAt: "desc" },
-    take: 200,
+    take: limit,
     include: {
       variant: {
         include: {
@@ -31,7 +33,7 @@ export default async function StockAlertsPage() {
       <div className="flex items-start justify-between gap-4">
         <div>
           <h1 className="text-xl font-bold text-gray-900">Back-in-Stock Alerts</h1>
-          <p className="text-sm text-gray-400 mt-0.5">Customers waiting to be notified when stock returns</p>
+          <p className="text-sm text-gray-500 mt-0.5">Customers waiting to be notified when stock returns</p>
         </div>
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2 bg-amber-50 border border-amber-200 rounded-xl px-4 py-2">
@@ -50,7 +52,7 @@ export default async function StockAlertsPage() {
         {pending.length === 0 ? (
           <div className="py-16 text-center">
             <Package className="w-10 h-10 text-gray-200 mx-auto mb-3" />
-            <p className="text-sm text-gray-400">No pending alerts</p>
+            <p className="text-sm text-gray-500">No pending alerts</p>
           </div>
         ) : (
           <div className="divide-y divide-gray-100">
@@ -63,17 +65,17 @@ export default async function StockAlertsPage() {
                   >
                     {alert.variant?.product?.name ?? "Unknown product"}
                   </Link>
-                  <p className="text-xs text-gray-400 mt-0.5">
+                  <p className="text-xs text-gray-500 mt-0.5">
                     {alert.variant?.size} / {alert.variant?.color}
                     {alert.variant?.sku ? ` · SKU: ${alert.variant.sku}` : ""}
                   </p>
                 </div>
                 <div className="text-sm text-gray-700 shrink-0">{alert.email}</div>
-                <div className="text-xs text-gray-400 shrink-0">
+                <div className="text-xs text-gray-500 shrink-0">
                   {new Date(alert.createdAt).toLocaleDateString("en-BD")}
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
-                  <span className={`text-[10px] font-bold uppercase tracking-wider border rounded-full px-2 py-0.5 ${
+                  <span className={`text-[11px] font-bold uppercase tracking-wider border rounded-full px-2 py-0.5 ${
                     (alert.variant?.stock ?? 0) > 0
                       ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                       : "bg-red-50 text-red-700 border-red-200"
@@ -103,10 +105,10 @@ export default async function StockAlertsPage() {
                   </p>
                 </div>
                 <div className="text-sm text-gray-500">{alert.email}</div>
-                <div className="text-xs text-gray-400">
+                <div className="text-xs text-gray-500">
                   Notified
                 </div>
-                <span className="text-[10px] font-bold uppercase tracking-wider border rounded-full px-2 py-0.5 bg-gray-50 text-gray-500 border-gray-200">
+                <span className="text-[11px] font-bold uppercase tracking-wider border rounded-full px-2 py-0.5 bg-gray-50 text-gray-500 border-gray-200">
                   Notified
                 </span>
               </div>
@@ -114,6 +116,7 @@ export default async function StockAlertsPage() {
           </div>
         </div>
       )}
+      <LoadOlder shown={alerts.length} limit={limit} step={200} />
     </div>
   )
 }

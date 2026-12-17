@@ -7,6 +7,7 @@ import { useState, useEffect } from "react"
 import { useCartStore } from "@/store/useCartStore"
 import { useWishlistStore } from "@/store/useWishlistStore"
 import CartDrawer from "@/components/store/CartDrawer"
+import { useStoreInfo } from "@/components/store/StoreInfo"
 import SearchModal from "@/components/store/SearchModal"
 import BunnyLogo from "@/components/store/BunnyLogo"
 import ChildSwitcher from "@/components/store/ChildSwitcher"
@@ -24,15 +25,6 @@ type NavFlashSale = {
   discountValue: number
   endsAt: string
 }
-
-const AGE_STAGES = [
-  { label: "0-3 Months", stage: "Newborn", slug: "0-3M" },
-  { label: "3-6 Months", stage: "Infant", slug: "3-6M" },
-  { label: "6-12 Months", stage: "Crawler", slug: "6-12M" },
-  { label: "12-18 Months", stage: "First Steps", slug: "12-18M" },
-  { label: "18-24 Months", stage: "Toddler", slug: "18-24M" },
-  { label: "2-4 Years", stage: "Play & Explore", slug: "2-4Y" },
-]
 
 function useCountdown(endsAt: string) {
   const [label, setLabel] = useState("")
@@ -69,6 +61,7 @@ export default function Navbar({
   categories?: NavCategory[]
   activeFlashSale?: NavFlashSale | null
 }) {
+  const AGE_STAGES = useStoreInfo().ages.map((a) => ({ label: a.label, stage: a.note, slug: a.code }))
   const pathname = usePathname()
   const [mobileOpen, setMobileOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
@@ -94,7 +87,7 @@ export default function Navbar({
       {/* Announcement Bar */}
       <div
         className={`text-white text-center py-2 text-xs md:text-sm font-medium tracking-wide overflow-hidden transition-colors ${
-          activeFlashSale && flashCountdown ? "bg-[#FF758F]" : "bg-[#1E3E5B]"
+          activeFlashSale && flashCountdown ? "bg-[#C4336A]" : "bg-[#0D4478]"
         }`}
       >
         {activeFlashSale && flashCountdown ? (
@@ -119,12 +112,12 @@ export default function Navbar({
       </div>
 
       {/* Main Header */}
-      <header className="sticky top-0 z-50 w-full border-b border-[#EDE8DF] bg-white/95 backdrop-blur-md">
+      <header className="sticky top-0 z-50 w-full border-b border-[#D4ECFD] bg-white/95 backdrop-blur-md">
         <div className="w-full max-w-7xl mx-auto px-3 sm:px-4 md:px-6 h-16 sm:h-20 flex items-center justify-between gap-2 sm:gap-4">
           {/* Logo & Mobile Menu Trigger */}
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <button
-              className="xl:hidden p-2 -ml-1.5 text-[#1E3E5B] hover:text-[#3A6D95] transition-colors shrink-0"
+              className="xl:hidden p-2 -ml-1.5 text-[#0D4478] hover:text-[#17639B] transition-colors shrink-0"
               onClick={() => setMobileOpen(true)}
               aria-label="Open menu"
             >
@@ -136,10 +129,10 @@ export default function Navbar({
           </div>
 
           {/* Desktop Navigation Menu (Shown on screens >= 1280px) */}
-          <nav className="hidden xl:flex items-center gap-6 2xl:gap-8 mx-4">
+          <nav className="hidden xl:flex items-center gap-4 2xl:gap-8 mx-2 2xl:mx-4 min-w-0">
             <Link
               href="/"
-              className="text-sm font-bold text-[#1E3E5B] hover:text-[#4A8DB7] transition-colors whitespace-nowrap"
+              className="text-sm font-bold text-[#0D4478] hover:text-[#17639B] transition-colors whitespace-nowrap"
             >
               Home
             </Link>
@@ -153,7 +146,7 @@ export default function Navbar({
               <button
                 type="button"
                 className={`text-sm font-bold transition-colors whitespace-nowrap flex items-center gap-1.5 py-2 ${
-                  catDropdownOpen ? "text-[#4A8DB7]" : "text-[#1E3E5B] hover:text-[#4A8DB7]"
+                  catDropdownOpen ? "text-[#17639B]" : "text-[#0D4478] hover:text-[#17639B]"
                 }`}
               >
                 <span>Categories</span>
@@ -163,14 +156,14 @@ export default function Navbar({
               {/* Mega Dropdown Panel */}
               {catDropdownOpen && (
                 <div className="absolute left-1/2 -translate-x-1/2 top-full pt-2 w-[820px] max-w-[95vw] animate-in fade-in slide-in-from-top-2 duration-150">
-                  <div className="bg-white border border-[#EDE8DF] rounded-3xl shadow-2xl p-6 overflow-hidden max-h-[85vh] overflow-y-auto">
-                    <div className="flex items-center justify-between pb-3 mb-4 border-b border-[#EDE8DF]">
-                      <span className="text-xs font-bold text-[#4A8DB7] uppercase tracking-wider flex items-center gap-1.5">
+                  <div className="bg-white border border-[#D4ECFD] rounded-3xl shadow-2xl p-6 overflow-hidden max-h-[85vh] overflow-y-auto">
+                    <div className="flex items-center justify-between pb-3 mb-4 border-b border-[#D4ECFD]">
+                      <span className="text-xs font-bold text-[#17639B] uppercase tracking-wider flex items-center gap-1.5">
                         <Sparkles className="w-3.5 h-3.5" /> All 9 Mini Bunny Departments
                       </span>
                       <Link
                         href="/shop"
-                        className="text-xs font-bold text-[#6C7A89] hover:text-[#4A8DB7] transition-colors"
+                        className="text-xs font-bold text-[#55636F] hover:text-[#17639B] transition-colors"
                       >
                         View All Products →
                       </Link>
@@ -180,25 +173,25 @@ export default function Navbar({
                       {categories.map((cat) => (
                         <div
                           key={cat.id}
-                          className="p-3 rounded-2xl bg-[#FAF9F5] hover:bg-[#F0F7FB] border border-[#EDE8DF] transition-colors group flex flex-col justify-between"
+                          className="p-3 rounded-2xl bg-[#F8FCFF] hover:bg-[#E3F3FE] border border-[#D4ECFD] transition-colors group flex flex-col justify-between"
                         >
                           <div>
                             <Link
                               href={`/shop?category=${cat.slug}`}
-                              className="font-bold text-xs sm:text-sm text-[#1E3E5B] group-hover:text-[#4A8DB7] flex items-center justify-between"
+                              className="font-bold text-xs sm:text-sm text-[#0D4478] group-hover:text-[#17639B] flex items-center justify-between"
                             >
                               <span className="truncate">{cat.name}</span>
-                              <span className="text-xs text-[#6C7A89] group-hover:translate-x-0.5 transition-transform">→</span>
+                              <span className="text-xs text-[#55636F] group-hover:translate-x-0.5 transition-transform">→</span>
                             </Link>
 
                             {/* Subcategories */}
                             {cat.children && cat.children.length > 0 && (
-                              <div className="mt-2 pt-1.5 border-t border-[#EDE8DF]/70 flex flex-wrap gap-1">
+                              <div className="mt-2 pt-1.5 border-t border-[#D4ECFD]/70 flex flex-wrap gap-1">
                                 {cat.children.slice(0, 3).map((sub) => (
                                   <Link
                                     key={sub.id}
                                     href={`/shop?category=${sub.slug}`}
-                                    className="text-[10px] font-medium bg-white hover:bg-[#4A8DB7] hover:text-white text-[#6C7A89] px-2 py-0.5 rounded-md border border-[#EDE8DF] transition-colors"
+                                    className="text-[11px] font-medium bg-white hover:bg-[#1F74B2] hover:text-white text-[#55636F] px-2 py-0.5 rounded-md border border-[#D4ECFD] transition-colors"
                                   >
                                     {sub.name}
                                   </Link>
@@ -206,7 +199,7 @@ export default function Navbar({
                                 {cat.children.length > 3 && (
                                   <Link
                                     href={`/shop?category=${cat.slug}`}
-                                    className="text-[9px] font-bold text-[#4A8DB7] hover:underline px-1 py-0.5"
+                                    className="text-[11px] font-bold text-[#17639B] hover:underline px-1 py-0.5"
                                   >
                                     +{cat.children.length - 3} more
                                   </Link>
@@ -231,7 +224,7 @@ export default function Navbar({
               <button
                 type="button"
                 className={`text-sm font-bold transition-colors whitespace-nowrap flex items-center gap-1.5 py-2 ${
-                  ageDropdownOpen ? "text-[#4A8DB7]" : "text-[#1E3E5B] hover:text-[#4A8DB7]"
+                  ageDropdownOpen ? "text-[#17639B]" : "text-[#0D4478] hover:text-[#17639B]"
                 }`}
               >
                 <span>Shop by Age</span>
@@ -240,9 +233,9 @@ export default function Navbar({
 
               {ageDropdownOpen && (
                 <div className="absolute left-1/2 -translate-x-1/2 top-full pt-2 w-72 animate-in fade-in slide-in-from-top-2 duration-150">
-                  <div className="bg-white border border-[#EDE8DF] rounded-2xl shadow-xl p-3 space-y-1">
-                    <div className="px-3 py-1.5 border-b border-[#EDE8DF] mb-1">
-                      <span className="text-[10px] font-bold text-[#4A8DB7] uppercase tracking-wider flex items-center gap-1">
+                  <div className="bg-white border border-[#D4ECFD] rounded-2xl shadow-xl p-3 space-y-1">
+                    <div className="px-3 py-1.5 border-b border-[#D4ECFD] mb-1">
+                      <span className="text-[11px] font-bold text-[#17639B] uppercase tracking-wider flex items-center gap-1">
                         <Baby className="w-3 h-3" /> Growth Milestones
                       </span>
                     </div>
@@ -250,10 +243,10 @@ export default function Navbar({
                       <Link
                         key={age.slug}
                         href={`/shop?age=${age.slug}`}
-                        className="flex items-center justify-between px-3 py-2 rounded-xl text-xs hover:bg-[#F0F7FB] transition-colors group"
+                        className="flex items-center justify-between px-3 py-2 rounded-xl text-xs hover:bg-[#E3F3FE] transition-colors group"
                       >
-                        <span className="font-bold text-[#1E3E5B] group-hover:text-[#4A8DB7]">{age.label}</span>
-                        <span className="text-[10px] font-medium text-[#6C7A89] bg-gray-50 px-2 py-0.5 rounded-full border border-gray-100">
+                        <span className="font-bold text-[#0D4478] group-hover:text-[#17639B]">{age.label}</span>
+                        <span className="text-[11px] font-medium text-[#55636F] bg-gray-50 px-2 py-0.5 rounded-full border border-gray-100">
                           {age.stage}
                         </span>
                       </Link>
@@ -265,31 +258,31 @@ export default function Navbar({
 
             <Link
               href="/shop"
-              className="text-sm font-bold text-[#1E3E5B] hover:text-[#4A8DB7] transition-colors whitespace-nowrap"
+              className="text-sm font-bold text-[#0D4478] hover:text-[#17639B] transition-colors whitespace-nowrap"
             >
               All Products
             </Link>
 
             <Link
               href="/bundles"
-              className="text-sm font-bold text-[#1E3E5B] hover:text-[#4A8DB7] transition-colors whitespace-nowrap flex items-center gap-1.5"
+              className="text-sm font-bold text-[#0D4478] hover:text-[#17639B] transition-colors whitespace-nowrap flex items-center gap-1.5"
             >
-              <Package className="w-3.5 h-3.5 text-[#4A8DB7]" />
+              <Package className="w-3.5 h-3.5 text-[#17639B]" />
               <span>Bundles</span>
             </Link>
 
             <Link
               href="/gifts"
-              className="text-sm font-bold text-[#1E3E5B] hover:text-[#FF758F] transition-colors whitespace-nowrap flex items-center gap-1.5"
+              className="text-sm font-bold text-[#0D4478] hover:text-[#C4336A] transition-colors whitespace-nowrap flex items-center gap-1.5"
             >
-              <Gift className="w-3.5 h-3.5 text-[#FF758F]" />
+              <Gift className="w-3.5 h-3.5 text-[#C4336A]" />
               <span>Gifts</span>
-              <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-[#FFF0F3] text-[#FF758F] font-bold">New</span>
+              <span className="text-[11px] px-1.5 py-0.2 rounded-full bg-[#FFF0F3] text-[#C4336A] font-bold">New</span>
             </Link>
 
             <Link
               href="/shop?sale=true"
-              className="text-sm font-bold text-[#FF758F] hover:text-[#e0546e] transition-colors whitespace-nowrap flex items-center gap-1"
+              className="text-sm font-bold text-[#C4336A] hover:text-[#C4336A] transition-colors whitespace-nowrap flex items-center gap-1"
             >
               <Flame className="w-3.5 h-3.5 fill-current" />
               <span>Sale</span>
@@ -303,7 +296,7 @@ export default function Navbar({
 
             <button
               onClick={() => setSearchOpen(true)}
-              className="p-2 sm:p-2.5 text-[#1E3E5B] hover:text-[#3A6D95] hover:bg-gray-50 rounded-xl transition-colors shrink-0"
+              className="p-2 sm:p-2.5 text-[#0D4478] hover:text-[#17639B] hover:bg-gray-50 rounded-xl transition-colors shrink-0"
               aria-label="Search products"
             >
               <Search className="w-5 h-5" />
@@ -311,12 +304,12 @@ export default function Navbar({
 
             <Link
               href="/wishlist"
-              className="p-2.5 hidden xl:flex relative text-[#1E3E5B] hover:text-[#FF758F] hover:bg-pink-50/50 rounded-xl transition-colors shrink-0"
+              className="p-2.5 hidden xl:flex relative text-[#0D4478] hover:text-[#C4336A] hover:bg-pink-50/50 rounded-xl transition-colors shrink-0"
               aria-label="Wishlist"
             >
               <Heart className="w-5 h-5" />
               {wishlistCount > 0 && (
-                <span className="absolute 1 top-1.5 right-1.5 bg-[#FF758F] text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center shadow-xs">
+                <span className="absolute 1 top-1.5 right-1.5 bg-[#C4336A] text-white text-[11px] font-bold w-4 h-4 rounded-full flex items-center justify-center shadow-xs">
                   {wishlistCount}
                 </span>
               )}
@@ -324,7 +317,7 @@ export default function Navbar({
 
             <Link
               href="/account"
-              className="p-2.5 hidden xl:flex text-[#1E3E5B] hover:text-[#3A6D95] hover:bg-gray-50 rounded-xl transition-colors shrink-0"
+              className="p-2.5 hidden xl:flex text-[#0D4478] hover:text-[#17639B] hover:bg-gray-50 rounded-xl transition-colors shrink-0"
               aria-label="Parent Account & Profile"
             >
               <User className="w-5 h-5" />
@@ -351,13 +344,13 @@ export default function Navbar({
             style={{ paddingBottom: "max(7rem, calc(env(safe-area-inset-bottom, 0px) + 6rem))" }}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between border-b border-[#EDE8DF] pb-4">
+            <div className="flex items-center justify-between border-b border-[#D4ECFD] pb-4">
               <Link href="/" onClick={() => setMobileOpen(false)} className="inline-flex items-center">
                 <BunnyLogo showTagline={false} />
               </Link>
               <button
                 onClick={() => setMobileOpen(false)}
-                className="p-2 text-gray-400 hover:text-gray-700 transition-colors"
+                className="p-2 text-gray-500 hover:text-gray-700 transition-colors"
                 aria-label="Close menu"
               >
                 <X className="w-6 h-6" />
@@ -374,7 +367,7 @@ export default function Navbar({
                 href="/"
                 prefetch={false}
                 onClick={() => setMobileOpen(false)}
-                className="text-[#1E3E5B] hover:text-[#4A8DB7] py-1.5"
+                className="text-[#0D4478] hover:text-[#17639B] py-1.5"
               >
                 Home
               </Link>
@@ -382,14 +375,14 @@ export default function Navbar({
                 href="/shop"
                 prefetch={false}
                 onClick={() => setMobileOpen(false)}
-                className="text-[#1E3E5B] hover:text-[#4A8DB7] py-1.5"
+                className="text-[#0D4478] hover:text-[#17639B] py-1.5"
               >
                 All Products
               </Link>
 
               {/* Categories with Subcategories Accordion */}
-              <div className="space-y-2 pt-2 border-t border-[#EDE8DF]">
-                <span className="text-[11px] font-bold text-[#4A8DB7] uppercase tracking-wider block mb-1">
+              <div className="space-y-2 pt-2 border-t border-[#D4ECFD]">
+                <span className="text-[11px] font-bold text-[#17639B] uppercase tracking-wider block mb-1">
                   Categories
                 </span>
                 {categories.map((cat) => (
@@ -398,19 +391,19 @@ export default function Navbar({
                       href={`/shop?category=${cat.slug}`}
                       prefetch={false}
                       onClick={() => setMobileOpen(false)}
-                      className="text-[#1E3E5B] hover:text-[#4A8DB7] block font-bold py-1"
+                      className="text-[#0D4478] hover:text-[#17639B] block font-bold py-1"
                     >
                       {cat.name}
                     </Link>
                     {cat.children && cat.children.length > 0 && (
-                      <div className="pl-3 space-y-1 border-l-2 border-[#EBF5FB]">
+                      <div className="pl-3 space-y-1 border-l-2 border-[#E3F3FE]">
                         {cat.children.map((sub) => (
                           <Link
                             key={sub.id}
                             href={`/shop?category=${sub.slug}`}
                             prefetch={false}
                             onClick={() => setMobileOpen(false)}
-                            className="text-xs text-[#6C7A89] hover:text-[#4A8DB7] block py-0.5"
+                            className="text-xs text-[#55636F] hover:text-[#17639B] block py-0.5"
                           >
                             ↳ {sub.name}
                           </Link>
@@ -422,8 +415,8 @@ export default function Navbar({
               </div>
 
               {/* Shop By Age Group */}
-              <div className="space-y-1.5 pt-3 border-t border-[#EDE8DF]">
-                <span className="text-[11px] font-bold text-[#4A8DB7] uppercase tracking-wider block mb-1">
+              <div className="space-y-1.5 pt-3 border-t border-[#D4ECFD]">
+                <span className="text-[11px] font-bold text-[#17639B] uppercase tracking-wider block mb-1">
                   Shop by Age
                 </span>
                 <div className="grid grid-cols-2 gap-1.5">
@@ -433,7 +426,7 @@ export default function Navbar({
                       href={`/shop?age=${age.slug}`}
                       prefetch={false}
                       onClick={() => setMobileOpen(false)}
-                      className="text-xs text-[#1E3E5B] bg-[#FAF9F5] p-2 rounded-xl text-center hover:bg-[#EBF5FB] font-medium"
+                      className="text-xs text-[#0D4478] bg-[#F8FCFF] p-2 rounded-xl text-center hover:bg-[#E3F3FE] font-medium"
                     >
                       {age.label}
                     </Link>
@@ -442,35 +435,35 @@ export default function Navbar({
               </div>
 
               {/* Direct Links */}
-              <div className="space-y-2 pt-3 border-t border-[#EDE8DF]">
+              <div className="space-y-2 pt-3 border-t border-[#D4ECFD]">
                 <Link
                   href="/bundles"
                   prefetch={false}
                   onClick={() => setMobileOpen(false)}
-                  className="text-[#1E3E5B] hover:text-[#4A8DB7] flex items-center justify-between py-1"
+                  className="text-[#0D4478] hover:text-[#17639B] flex items-center justify-between py-1"
                 >
                   <span>Bundles & Kits</span>
-                  <Package className="w-4 h-4 text-[#4A8DB7]" />
+                  <Package className="w-4 h-4 text-[#17639B]" />
                 </Link>
                 <Link
                   href="/gifts"
                   prefetch={false}
                   onClick={() => setMobileOpen(false)}
-                  className="text-[#1E3E5B] hover:text-[#FF758F] flex items-center justify-between py-1"
+                  className="text-[#0D4478] hover:text-[#C4336A] flex items-center justify-between py-1"
                 >
                   <div className="flex items-center gap-2">
                     <span>Gifts</span>
-                    <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-[#FFF0F3] text-[#FF758F] font-bold">
+                    <span className="text-[11px] px-1.5 py-0.2 rounded-full bg-[#FFF0F3] text-[#C4336A] font-bold">
                       New
                     </span>
                   </div>
-                  <Gift className="w-4 h-4 text-[#FF758F]" />
+                  <Gift className="w-4 h-4 text-[#C4336A]" />
                 </Link>
                 <Link
                   href="/shop?sale=true"
                   prefetch={false}
                   onClick={() => setMobileOpen(false)}
-                  className="text-[#FF758F] font-bold flex items-center justify-between py-1"
+                  className="text-[#C4336A] font-bold flex items-center justify-between py-1"
                 >
                   <span>Special Offers & Sale</span>
                   <Flame className="w-4 h-4 fill-current" />
@@ -479,7 +472,7 @@ export default function Navbar({
                   href="/account"
                   prefetch={false}
                   onClick={() => setMobileOpen(false)}
-                  className="text-[#1E3E5B] hover:text-[#4A8DB7] flex items-center justify-between py-1"
+                  className="text-[#0D4478] hover:text-[#17639B] flex items-center justify-between py-1"
                 >
                   <span>Parent Profile & Orders</span>
                   <User className="w-4 h-4 text-gray-500" />

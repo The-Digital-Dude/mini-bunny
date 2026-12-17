@@ -12,6 +12,7 @@ import RecordView from "@/components/store/RecordView"
 import FlashSaleCountdown from "@/components/store/FlashSaleCountdown"
 import SocialProof from "@/components/store/SocialProof"
 import ProductAddons from "@/components/store/ProductAddons"
+import SubscribeBox from "@/components/store/SubscribeBox"
 import ReviewMediaGallery from "@/components/store/ReviewMediaGallery"
 import ProductQA from "@/components/store/ProductQA"
 import SizeQuiz from "@/components/store/SizeQuiz"
@@ -33,13 +34,14 @@ export const dynamicParams = true // Allow on-demand ISR for new products
 
 const getProduct = cache(async (slug: string) => {
   return prisma.product.findUnique({
-    where: { slug, isActive: true },
+    where: { slug: decodeURIComponent(slug), isActive: true },
     include: {
       category: true,
       images: { orderBy: { sortOrder: 'asc' } },
       variants: true,
       brand: true,
       addons: { orderBy: { sortOrder: 'asc' } },
+      subscriptionPlans: { where: { isActive: true } },
     }
   }).catch(() => null)
 })
@@ -255,7 +257,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
       <ViewContentTracker product={{ id: product.id, name: product.name, price: displayPrice, category: product.category?.name }} />
 
       {/* Breadcrumb - Minimal */}
-      <div className="container mx-auto px-4 py-6 text-[10px] uppercase tracking-widest text-bunny-text-muted">
+      <div className="container mx-auto py-6 text-[11px] uppercase tracking-widest text-bunny-text-muted">
         <a href="/" className="hover:text-bunny-blue transition-colors">Home</a>
         <span className="mx-2">/</span>
         <a href="/shop" className="hover:text-bunny-blue transition-colors">Shop</a>
@@ -265,7 +267,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
         <span className="text-bunny-text font-bold">{product.name}</span>
       </div>
 
-      <div className="container mx-auto px-4 pb-16 md:pb-24">
+      <div className="container mx-auto pb-16 md:pb-24">
         <div className="flex flex-col lg:flex-row gap-12 lg:gap-20">
           
           {/* Image Gallery - Split layout on desktop, stacked on mobile */}
@@ -291,7 +293,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
                 </div>
               )}
               <div className="flex items-center gap-4">
-                <span className="font-mono text-2xl font-bold">৳{displayPrice.toLocaleString()}</span>
+                <span className="font-mono text-3xl font-extrabold text-[#0D4478] bg-[#D4ECFD] px-3 py-1.5 rounded-xl">৳{displayPrice.toLocaleString()}</span>
                 {(hasCompareDiscount || (flashSale && Number(product.price) !== displayPrice)) && (
                   <span className="font-mono text-lg text-bunny-text-muted line-through">
                     ৳{Number(hasCompareDiscount ? product.comparePrice : product.price).toLocaleString()}
@@ -356,6 +358,9 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
             </div>
 
             {/* Product Add-ons */}
+            {product.subscriptionPlans.length > 0 && (
+              <SubscribeBox plans={serialize(product.subscriptionPlans).map((s: any) => ({ ...s, discountPct: Number(s.discountPct) }))} variants={serialize(product.variants)} />
+            )}
             {product.addons.length > 0 && (
               <ProductAddons addons={serialize(product.addons)} productId={product.id} />
             )}

@@ -98,7 +98,7 @@ export default function FBTClient({ products, initialPairs }: { products: Produc
                       <span className="text-xs text-slate-700 max-w-[100px] truncate">{pair.secondary?.name}</span>
                       <button
                         onClick={() => removePair(pair.id)}
-                        className="text-slate-400 hover:text-red-500 transition-colors ml-0.5"
+                        className="text-slate-500 hover:text-red-500 transition-colors ml-0.5"
                         title="Remove"
                       >
                         ×

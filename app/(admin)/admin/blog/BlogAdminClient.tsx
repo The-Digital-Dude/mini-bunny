@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { usePagination, Pager } from "@/components/admin/Pager"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
@@ -21,6 +22,7 @@ export default function BlogAdminClient({ data }: { data: Post[] }) {
   const [editing, setEditing] = useState<Post | null>(null)
   const [form, setForm] = useState(empty)
   const [saving, setSaving] = useState(false)
+  const pg = usePagination(data, 20)
 
   function openNew() { setEditing(null); setForm(empty); setOpen(true) }
   function openEdit(p: Post) {
@@ -119,7 +121,7 @@ export default function BlogAdminClient({ data }: { data: Post[] }) {
           </TableHeader>
           <TableBody>
             {data.length === 0 && <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground py-8">No posts yet</TableCell></TableRow>}
-            {data.map(p => (
+            {pg.pageItems.map(p => (
               <TableRow key={p.id}>
                 <TableCell className="font-medium">{p.title}</TableCell>
                 <TableCell className="text-sm text-muted-foreground">{p.authorName}</TableCell>
@@ -134,6 +136,7 @@ export default function BlogAdminClient({ data }: { data: Post[] }) {
             ))}
           </TableBody>
         </Table>
+        <Pager {...pg} onPage={pg.setPage} />
       </div>
     </div>
   )

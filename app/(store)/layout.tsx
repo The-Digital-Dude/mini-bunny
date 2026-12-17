@@ -1,3 +1,6 @@
+import { getAuthProviders } from "@/lib/authProviders"
+import { getContent } from "@/lib/siteContentServer"
+import { StoreInfoProvider } from "@/components/store/StoreInfo"
 export const revalidate = 300 // ISR: cache store layout and revalidate every 5 minutes
 
 import Navbar from "@/components/store/Navbar";
@@ -7,6 +10,7 @@ import { CompareBar } from "@/components/store/CompareBar";
 import WishlistSync from "@/components/store/WishlistSync";
 import AbandonedCartTracker from "@/components/store/AbandonedCartTracker";
 import MetaPixelTracker from "@/components/MetaPixelTracker";
+import TrafficTracker from "@/components/store/TrafficTracker";
 import FloatingWhatsApp from "@/components/store/FloatingWhatsApp";
 import { Suspense } from "react";
 import prisma from "@/lib/prisma";
@@ -61,14 +65,34 @@ export default async function StoreLayout({
     storeDescription:
       settingsMap.store_description ||
       "Premium baby and kids clothing store. Soft, organic, infant-safe fabrics made with love for your little ones.",
-    supportEmail: settingsMap.support_email || "support@minibunny.com",
-    supportPhone: settingsMap.support_phone || "+880 1700 000000",
+    supportEmail: settingsMap.support_email || "",
+    supportPhone: settingsMap.support_phone || "",
     socialFacebook: settingsMap.social_facebook || "",
     socialInstagram: settingsMap.social_instagram || "",
     socialTiktok: settingsMap.social_tiktok || "",
   }
 
+  const [storeContent, giftContent] = await Promise.all([getContent("store"), getContent("gifts")])
+  const storeInfo = {
+    whatsapp: storeContent.whatsapp,
+    deliveryDhaka: storeContent.deliveryDhaka,
+    deliveryOutside: storeContent.deliveryOutside,
+    ages: storeContent.ages,
+    providers: await getAuthProviders(),
+    signIn: {
+      loginImage: storeContent.loginImage, loginTitle: storeContent.loginTitle, loginText: storeContent.loginText,
+      registerImage: storeContent.registerImage, registerTitle: storeContent.registerTitle, registerText: storeContent.registerText,
+    },
+    giftWrap: {
+      enabled: settingsMap.gift_wrap_enabled === "true",
+      charge: Number(settingsMap.gift_wrap_charge || 50),
+      text: giftContent.wrapText,
+      messages: giftContent.messages.map((m: any) => m.text).filter(Boolean),
+    },
+  }
+
   return (
+    <StoreInfoProvider value={storeInfo}>
     <div className="min-h-screen flex flex-col bg-bunny-bg text-bunny-text">
       {metaPixelId && (
         <>
@@ -92,6 +116,7 @@ export default async function StoreLayout({
           </Suspense>
         </>
       )}
+      <TrafficTracker />
       <Navbar
         freeShippingThreshold={freeShippingThreshold}
         storeName={branding.storeName}
@@ -114,5 +139,6 @@ export default async function StoreLayout({
       <BottomNav />
       <FloatingWhatsApp />
     </div>
+    </StoreInfoProvider>
   );
 }

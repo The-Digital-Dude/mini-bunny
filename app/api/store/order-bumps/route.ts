@@ -10,11 +10,11 @@ export async function GET(req: NextRequest) {
     },
     include: {
       product: {
-        select: { id: true, name: true, slug: true, price: true, images: { take: 1 } },
+        select: { id: true, name: true, slug: true, price: true, isActive: true, images: { take: 1 }, variants: { where: { stock: { gt: 0 } }, take: 1 } },
       },
     },
     orderBy: { sortOrder: "asc" },
     take: 3,
   })
-  return NextResponse.json(bumps)
+  return NextResponse.json(bumps.filter((b) => b.product.isActive).map((b) => ({ ...b, variant: b.product.variants[0] ?? null })))
 }

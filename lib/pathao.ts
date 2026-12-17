@@ -1,16 +1,20 @@
+import { getIntegration } from "@/lib/integrations"
 let pathaoAccessToken: string | null = null;
 let pathaoTokenExpiry: number | null = null;
 
-const baseUrl = process.env.PATHAO_BASE_URL || "https://api-hermes.pathao.com"
-const client_id = process.env.PATHAO_CLIENT_ID
-const client_secret = process.env.PATHAO_CLIENT_SECRET
-const username = process.env.PATHAO_USERNAME
-const password = process.env.PATHAO_PASSWORD
+// Assigned from Settings (or env) each time a token is requested; every API call below gets a token first.
+let baseUrl = "https://api-hermes.pathao.com"
 
 export async function getPathaoToken() {
   if (pathaoAccessToken && pathaoTokenExpiry && Date.now() < pathaoTokenExpiry) {
     return pathaoAccessToken;
   }
+
+  baseUrl = (await getIntegration("pathao_base_url")) || "https://api-hermes.pathao.com"
+  const client_id = await getIntegration("pathao_client_id")
+  const client_secret = await getIntegration("pathao_client_secret")
+  const username = await getIntegration("pathao_username")
+  const password = await getIntegration("pathao_password")
 
   const res = await fetch(`${baseUrl}/aladdin/api/v1/issue-token`, {
     method: "POST",
@@ -93,7 +97,7 @@ export async function createParcel(order: any) {
   const areaId = parseInt(order.shippingAddress) || 1 // Fallback
 
   const payload = {
-    store_id: process.env.PATHAO_STORE_ID || 1, // Store ID is required for Pathao
+    store_id: Number(await getIntegration("pathao_store_id")) || 1, // Store ID is required for Pathao
     merchant_order_id: order.orderNumber,
     recipient_name: order.shippingName,
     recipient_phone: order.shippingPhone,

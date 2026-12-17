@@ -12,15 +12,18 @@ async function PATCH_handler(
   try {
     const { id } = await params
     const body = await request.json()
-    const { isActive } = body
+    const { isActive, showOnHome } = body
 
-    if (typeof isActive !== "boolean") {
-      return NextResponse.json({ error: "Invalid active status" }, { status: 400 })
+    if (typeof isActive !== "boolean" && typeof showOnHome !== "boolean") {
+      return NextResponse.json({ error: "Nothing to update" }, { status: 400 })
     }
 
     const coupon = await prisma.coupon.update({
       where: { id },
-      data: { isActive },
+      data: {
+        ...(typeof isActive === "boolean" ? { isActive } : {}),
+        ...(typeof showOnHome === "boolean" ? { showOnHome } : {}),
+      },
     })
 
     return NextResponse.json({ coupon })

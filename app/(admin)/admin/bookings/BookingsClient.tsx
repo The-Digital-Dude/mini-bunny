@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { usePagination, Pager } from "@/components/admin/Pager"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -57,6 +58,7 @@ function ServiceForm({ editing, onSave, onClose }: { editing: Service | null; on
 
 export default function BookingsClient({ bookings: initialBookings, services: initialServices }: { bookings: Booking[]; services: Service[] }) {
   const [bookings, setBookings] = useState(initialBookings)
+  const pg = usePagination(bookings, 20)
   const [services, setServices] = useState(initialServices)
   const [serviceDialog, setServiceDialog] = useState(false)
   const [editingService, setEditingService] = useState<Service | null>(null)
@@ -111,7 +113,7 @@ export default function BookingsClient({ bookings: initialBookings, services: in
             </TableHeader>
             <TableBody>
               {bookings.length === 0 && <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground py-8">No bookings yet.</TableCell></TableRow>}
-              {bookings.map(b => (
+              {pg.pageItems.map(b => (
                 <TableRow key={b.id}>
                   <TableCell className="text-sm font-medium">{new Date(b.bookingDate).toLocaleString("en-BD", { dateStyle: "medium", timeStyle: "short" })}</TableCell>
                   <TableCell className="text-sm">{b.service.name}<br /><span className="text-xs text-muted-foreground">{b.service.durationMins}min · ৳{Number(b.service.price).toLocaleString()}</span></TableCell>
@@ -128,6 +130,7 @@ export default function BookingsClient({ bookings: initialBookings, services: in
             </TableBody>
           </Table>
         </div>
+          <Pager {...pg} onPage={pg.setPage} />
       </TabsContent>
 
       <TabsContent value="services" className="space-y-4 mt-4">

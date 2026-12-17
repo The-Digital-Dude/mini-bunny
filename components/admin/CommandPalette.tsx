@@ -140,7 +140,7 @@ export function CommandPalette() {
           {loading ? (
             <Loader2 className="w-5 h-5 text-amber-500 animate-spin shrink-0" />
           ) : (
-            <Search className="w-5 h-5 text-slate-400 shrink-0" />
+            <Search className="w-5 h-5 text-slate-500 shrink-0" />
           )}
           <input
             ref={inputRef}
@@ -148,11 +148,11 @@ export function CommandPalette() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search orders, products, customers, or jump to page..."
-            className="w-full bg-transparent pl-3 pr-8 text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none"
+            className="w-full bg-transparent pl-3 pr-8 text-sm font-medium text-slate-900 placeholder:text-slate-500 focus:outline-none"
           />
           <button
             onClick={() => setCommandPaletteOpen(false)}
-            className="rounded-lg p-1 text-slate-400 hover:bg-slate-200/60 hover:text-slate-600 transition-colors"
+            className="rounded-lg p-1 text-slate-500 hover:bg-slate-200/60 hover:text-slate-600 transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
@@ -163,7 +163,7 @@ export function CommandPalette() {
           {/* Live Search Results */}
           {results.length > 0 && (
             <div>
-              <div className="px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              <div className="px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">
                 Search Results
               </div>
               <div className="mt-1 space-y-1">
@@ -176,7 +176,7 @@ export function CommandPalette() {
                     <div className="flex items-center gap-3 min-w-0">
                       <span
                         className={cn(
-                          "rounded-lg px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider shrink-0",
+                          "rounded-lg px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider shrink-0",
                           r.type === "order" && "bg-sky-100 text-sky-700",
                           r.type === "product" && "bg-emerald-100 text-emerald-700",
                           r.type === "customer" && "bg-violet-100 text-violet-700"
@@ -191,7 +191,7 @@ export function CommandPalette() {
                         <p className="text-xs text-slate-500 truncate">{r.sub}</p>
                       </div>
                     </div>
-                    <ArrowRight className="w-4 h-4 text-slate-300 opacity-0 group-hover:opacity-100 group-hover:text-slate-600 transition-all" />
+                    <ArrowRight className="w-4 h-4 text-slate-500 opacity-0 group-hover:opacity-100 group-hover:text-slate-600 transition-all" />
                   </button>
                 ))}
               </div>
@@ -200,9 +200,9 @@ export function CommandPalette() {
 
           {/* Quick Navigation Items */}
           <div>
-            <div className="px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center justify-between">
+            <div className="px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center justify-between">
               <span>{query.trim() ? "Matching Pages & Actions" : "Quick Actions & Pages"}</span>
-              <span className="text-[10px] font-normal lowercase text-slate-400">
+              <span className="text-[11px] font-normal lowercase text-slate-500">
                 press Esc to exit
               </span>
             </div>
@@ -220,7 +220,7 @@ export function CommandPalette() {
                     <p className="font-medium text-slate-900 truncate group-hover:text-amber-600 transition-colors">
                       {item.label}
                     </p>
-                    <p className="text-[11px] text-slate-400 truncate">
+                    <p className="text-[11px] text-slate-500 truncate">
                       {item.category}
                     </p>
                   </div>
@@ -231,19 +231,19 @@ export function CommandPalette() {
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between border-t border-slate-100 px-4 py-2.5 bg-slate-50 text-xs text-slate-400">
+        <div className="flex items-center justify-between border-t border-slate-100 px-4 py-2.5 bg-slate-50 text-xs text-slate-500">
           <div className="flex items-center gap-3">
             <span className="flex items-center gap-1">
-              <kbd className="rounded bg-white px-1.5 py-0.5 border border-slate-200 text-[10px] font-mono text-slate-600">
+              <kbd className="rounded bg-white px-1.5 py-0.5 border border-slate-200 text-[11px] font-mono text-slate-600">
                 ↑
               </kbd>
-              <kbd className="rounded bg-white px-1.5 py-0.5 border border-slate-200 text-[10px] font-mono text-slate-600">
+              <kbd className="rounded bg-white px-1.5 py-0.5 border border-slate-200 text-[11px] font-mono text-slate-600">
                 ↓
               </kbd>{" "}
               navigate
             </span>
             <span className="flex items-center gap-1">
-              <kbd className="rounded bg-white px-1.5 py-0.5 border border-slate-200 text-[10px] font-mono text-slate-600">
+              <kbd className="rounded bg-white px-1.5 py-0.5 border border-slate-200 text-[11px] font-mono text-slate-600">
                 ↵
               </kbd>{" "}
               select

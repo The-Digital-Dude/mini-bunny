@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
+import { requireAdmin } from "@/lib/auth"
 import { createParcel } from "@/lib/pathao"
 
 export async function POST(req: Request) {
+  if (!(await requireAdmin())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   try {
     const { orderId } = await req.json()
 

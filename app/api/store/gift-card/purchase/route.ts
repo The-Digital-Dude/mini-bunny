@@ -24,6 +24,11 @@ export async function POST(req: Request) {
       paymentTrxId,
     } = body
 
+    // only methods an admin can verify; nothing is issued as paid from the browser
+    if (!["BKASH", "NAGAD"].includes(paymentMethod)) {
+      return NextResponse.json({ error: "Please pay with bKash or Nagad." }, { status: 400 })
+    }
+
     const numericAmount = Number(amount)
     if (!numericAmount || numericAmount < 100) {
       return NextResponse.json(

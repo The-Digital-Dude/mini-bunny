@@ -76,7 +76,7 @@ export default function SearchModal({ onClose }: { onClose: () => void }) {
         className="bg-bunny-surface border-b border-bunny-border shadow-lg animate-in slide-in-from-top duration-200"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="container mx-auto px-4 py-4">
+        <div className="container mx-auto py-4">
           <form onSubmit={handleSubmit} className="flex items-center gap-3">
             <Search className="w-5 h-5 text-bunny-text-muted shrink-0" />
             <input
@@ -95,7 +95,7 @@ export default function SearchModal({ onClose }: { onClose: () => void }) {
         </div>
 
         {/* Results dropdown */}
-        <div className="container mx-auto px-4 pb-4 max-h-[70vh] overflow-y-auto">
+        <div className="container mx-auto pb-4 max-h-[70vh] overflow-y-auto">
           {query.length < 2 ? (
             <div className="py-2">
               <p className="text-xs font-bold uppercase tracking-widest text-bunny-text-muted mb-3 flex items-center gap-1.5">

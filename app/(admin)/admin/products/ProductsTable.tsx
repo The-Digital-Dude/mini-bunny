@@ -93,7 +93,7 @@ export default function ProductsTable({ products }: { products: any[] }) {
                           sizes="44px"
                         />
                       ) : (
-                        <div className="flex h-full w-full items-center justify-center text-slate-400">
+                        <div className="flex h-full w-full items-center justify-center text-slate-500">
                           <ShoppingBag className="h-5 w-5" />
                         </div>
                       )}
@@ -105,7 +105,7 @@ export default function ProductsTable({ products }: { products: any[] }) {
                       >
                         {product.name}
                       </Link>
-                      <div className="flex items-center gap-1.5 text-[11px] text-slate-400 mt-0.5">
+                      <div className="flex items-center gap-1.5 text-[11px] text-slate-500 mt-0.5">
                         {product.brand?.name && (
                           <span className="font-medium text-slate-500">
                             {product.brand.name} ·
@@ -167,7 +167,7 @@ export default function ProductsTable({ products }: { products: any[] }) {
                     <Link
                       href={`/shop/${product.slug}`}
                       target="_blank"
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-400 hover:border-slate-300 hover:text-slate-700 transition-all shadow-2xs"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 hover:border-slate-300 hover:text-slate-700 transition-all shadow-2xs"
                       title="View on storefront"
                     >
                       <ExternalLink className="h-3.5 w-3.5" />

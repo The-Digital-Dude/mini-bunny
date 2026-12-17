@@ -47,7 +47,7 @@ export default function ProductsFilters({
     <div className="border-b border-slate-100 bg-white p-4 space-y-3.5">
       {/* Age Stage Filter Chips */}
       <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
-        <div className="flex items-center gap-1 text-[11px] font-bold text-slate-400 uppercase tracking-wider mr-1 shrink-0">
+        <div className="flex items-center gap-1 text-[11px] font-bold text-slate-500 uppercase tracking-wider mr-1 shrink-0">
           <Baby className="w-3.5 h-3.5 text-sky-500" />
           <span>Stage:</span>
         </div>
@@ -74,7 +74,7 @@ export default function ProductsFilters({
       {/* Search Bar and Status Selector */}
       <div className="flex flex-col sm:flex-row items-center gap-3">
         <div className="relative w-full sm:max-w-md">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400 pointer-events-none" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-500 pointer-events-none" />
           <input
             type="search"
             defaultValue={currentSearch}
@@ -87,7 +87,7 @@ export default function ProductsFilters({
                 350
               )
             }}
-            className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50/70 pl-9 pr-3 text-xs text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition-all"
+            className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50/70 pl-9 pr-3 text-xs text-slate-900 placeholder:text-slate-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition-all"
           />
         </div>
 
@@ -107,7 +107,7 @@ export default function ProductsFilters({
               onClick={clearAll}
               className="inline-flex items-center gap-1 h-9 px-3 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors"
             >
-              <X className="w-3.5 h-3.5 text-slate-400" />
+              <X className="w-3.5 h-3.5 text-slate-500" />
               <span>Reset</span>
             </button>
           )}

@@ -54,7 +54,7 @@ export default function PostPurchaseUpsell({ orderId }: { orderId: string }) {
       <div className="bg-white rounded-2xl w-full max-w-lg p-6 shadow-2xl">
         <div className="flex items-center justify-between mb-4">
           <h2 className="font-bold text-lg">Customers also loved</h2>
-          <button onClick={() => setDismissed(true)} className="text-gray-400 hover:text-gray-600 text-xl leading-none">&times;</button>
+          <button onClick={() => setDismissed(true)} className="text-gray-500 hover:text-gray-600 text-xl leading-none">&times;</button>
         </div>
         <div className="space-y-3">
           {products.slice(0, 3).map((p) => {

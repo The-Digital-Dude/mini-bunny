@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
+import { getIntegration } from "@/lib/integrations"
+import { codAmountFor } from "@/lib/codAmount"
 import prisma from "@/lib/prisma"
 import { requireAdmin } from "@/lib/auth"
 
@@ -30,8 +32,8 @@ export async function POST(req: NextRequest) {
   let apiResponse: any = null
 
   if (body.courier === "STEADFAST") {
-    const apiKey = process.env.STEADFAST_API_KEY
-    const secretKey = process.env.STEADFAST_SECRET_KEY
+    const apiKey = await getIntegration("steadfast_api_key")
+    const secretKey = await getIntegration("steadfast_secret_key")
     if (apiKey && secretKey) {
       try {
         const res = await fetch("https://portal.steadfast.com.bd/api/v1/create_order", {
@@ -46,7 +48,7 @@ export async function POST(req: NextRequest) {
             recipient_name: order.shippingName,
             recipient_phone: order.shippingPhone,
             recipient_address: `${order.shippingAddress}, ${order.shippingArea}, ${order.shippingDistrict}`,
-            cod_amount: order.paymentMethod === "COD" ? Number(order.total) : 0,
+            cod_amount: codAmountFor(order),
             note: order.note || "",
           }),
         })

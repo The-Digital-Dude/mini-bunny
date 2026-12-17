@@ -1,16 +1,17 @@
 "use client"
 
 import Link from "next/link"
-import { ArrowRight, Baby, Sparkles, Heart, ChevronDown, ChevronUp } from "lucide-react"
+import { ArrowRight, Baby, Sparkles, ChevronDown, ChevronUp } from "lucide-react"
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { createClient } from "@/lib/supabase/client"
-import { useParentProfile, BabyGender, FitPreference } from "@/hooks/useParentProfile"
+import type { BabyGender, FitPreference } from "@/hooks/useParentProfile"
+import { useStoreInfo } from "@/components/store/StoreInfo"
 import { toast } from "sonner"
 
 export default function RegisterPage() {
   const router = useRouter()
-  const { addChild } = useParentProfile()
+  const { providers, signIn } = useStoreInfo()
 
   const [name, setName] = useState("")
   const [email, setEmail] = useState("")
@@ -74,16 +75,10 @@ export default function RegisterPage() {
         return
       }
 
-      // Save baby profile if provided
-      if (includeBaby && babyName.trim() && babyBirthday) {
-        try {
-          addChild({
-            babyName: babyName.trim(),
-            birthday: babyBirthday,
-            gender: babyGender,
-            fitPreference: babyFitPref,
-          })
-        } catch {}
+      // Supabase hides duplicates by returning a user with no identities
+      if (data.user.identities?.length === 0) {
+        toast.error("An account with this email already exists. Please sign in.")
+        return
       }
 
       // Create matching Prisma profile
@@ -110,8 +105,10 @@ export default function RegisterPage() {
         return
       }
 
+      const { pointsAwarded } = await res.json()
+
       if (data.session) {
-        toast.success(`Welcome to Mini Bunny! 🎉 ${includeBaby ? "+100 VIP Points (৳50 value) added!" : ""}`)
+        toast.success(`Welcome to Mini Bunny! 🎉${pointsAwarded ? " 100 points added to your account." : ""}`)
         router.push("/account")
         router.refresh()
       } else {
@@ -128,24 +125,24 @@ export default function RegisterPage() {
   return (
     <div className="min-h-[80vh] flex flex-col md:flex-row-reverse">
       {/* Form Side */}
-      <div className="w-full md:w-1/2 flex items-center justify-center p-6 md:p-10 lg:p-16 bg-[#FAF9F5]">
+      <div className="w-full md:w-1/2 flex items-center justify-center p-6 md:p-10 lg:p-16 bg-[#F8FCFF]">
         <div className="w-full max-w-md space-y-6">
           <div className="text-center md:text-left">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFF0F3] text-[#FF758F] text-xs font-bold mb-3 border border-[#FF758F]/20">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFF0F3] text-[#C4336A] text-xs font-bold mb-3 border border-[#F3849B]/20">
               <Sparkles className="w-3.5 h-3.5" />
-              <span>Bunny VIP Club · Earn 100 Welcome Points</span>
+              <span>Add your baby's profile and earn 100 points</span>
             </div>
-            <h1 className="text-2xl md:text-3xl font-heading font-black text-[#1E3E5B] mb-1.5">
+            <h1 className="text-2xl md:text-3xl font-heading font-black text-[#0D4478] mb-1.5">
               Create Parent Account
             </h1>
-            <p className="text-xs text-[#6C7A89]">
+            <p className="text-xs text-[#55636F]">
               Join Mini Bunny for personalized baby size recommendations, milestone gifts, and ৳ rewards.
             </p>
           </div>
 
           <form className="space-y-4" onSubmit={handleSubmit}>
             <div className="space-y-1">
-              <label className="text-[11px] font-bold uppercase tracking-wider text-[#1E3E5B]">
+              <label className="text-[11px] font-bold uppercase tracking-wider text-[#0D4478]">
                 Full Name
               </label>
               <input
@@ -155,8 +152,8 @@ export default function RegisterPage() {
                   setName(e.target.value)
                   if (errors.name) setErrors((prev) => ({ ...prev, name: "" }))
                 }}
-                placeholder="e.g. Sarah Jenkins"
-                className={`w-full bg-white border border-[#EDE8DF] focus:border-[#4A8DB7] rounded-xl px-3.5 py-2.5 text-sm outline-none transition-all shadow-2xs ${
+                placeholder="Your name"
+                className={`w-full bg-white border border-[#D4ECFD] focus:border-[#1F74B2] rounded-xl px-3.5 py-2.5 text-sm outline-none transition-all shadow-2xs ${
                   errors.name ? "border-red-500" : ""
                 }`}
               />
@@ -165,7 +162,7 @@ export default function RegisterPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1">
-                <label className="text-[11px] font-bold uppercase tracking-wider text-[#1E3E5B]">
+                <label className="text-[11px] font-bold uppercase tracking-wider text-[#0D4478]">
                   Email Address
                 </label>
                 <input
@@ -176,7 +173,7 @@ export default function RegisterPage() {
                     if (errors.email) setErrors((prev) => ({ ...prev, email: "" }))
                   }}
                   placeholder="name@example.com"
-                  className={`w-full bg-white border border-[#EDE8DF] focus:border-[#4A8DB7] rounded-xl px-3.5 py-2.5 text-sm outline-none transition-all shadow-2xs ${
+                  className={`w-full bg-white border border-[#D4ECFD] focus:border-[#1F74B2] rounded-xl px-3.5 py-2.5 text-sm outline-none transition-all shadow-2xs ${
                     errors.email ? "border-red-500" : ""
                   }`}
                 />
@@ -184,7 +181,7 @@ export default function RegisterPage() {
               </div>
 
               <div className="space-y-1">
-                <label className="text-[11px] font-bold uppercase tracking-wider text-[#1E3E5B]">
+                <label className="text-[11px] font-bold uppercase tracking-wider text-[#0D4478]">
                   Phone (for Delivery)
                 </label>
                 <input
@@ -195,7 +192,7 @@ export default function RegisterPage() {
                     if (errors.phone) setErrors((prev) => ({ ...prev, phone: "" }))
                   }}
                   placeholder="01XXXXXXXXX"
-                  className={`w-full bg-white border border-[#EDE8DF] focus:border-[#4A8DB7] rounded-xl px-3.5 py-2.5 text-sm outline-none transition-all shadow-2xs ${
+                  className={`w-full bg-white border border-[#D4ECFD] focus:border-[#1F74B2] rounded-xl px-3.5 py-2.5 text-sm outline-none transition-all shadow-2xs ${
                     errors.phone ? "border-red-500" : ""
                   }`}
                 />
@@ -204,7 +201,7 @@ export default function RegisterPage() {
             </div>
 
             <div className="space-y-1">
-              <label className="text-[11px] font-bold uppercase tracking-wider text-[#1E3E5B]">
+              <label className="text-[11px] font-bold uppercase tracking-wider text-[#0D4478]">
                 Password
               </label>
               <input
@@ -215,7 +212,7 @@ export default function RegisterPage() {
                   if (errors.password) setErrors((prev) => ({ ...prev, password: "" }))
                 }}
                 placeholder="Minimum 8 characters"
-                className={`w-full bg-white border border-[#EDE8DF] focus:border-[#4A8DB7] rounded-xl px-3.5 py-2.5 text-sm outline-none transition-all shadow-2xs ${
+                className={`w-full bg-white border border-[#D4ECFD] focus:border-[#1F74B2] rounded-xl px-3.5 py-2.5 text-sm outline-none transition-all shadow-2xs ${
                   errors.password ? "border-red-500" : ""
                 }`}
               />
@@ -223,36 +220,36 @@ export default function RegisterPage() {
             </div>
 
             {/* Optional Collapsible Baby Profile Card */}
-            <div className="border border-[#4A8DB7]/30 bg-gradient-to-br from-[#F0F7FB] to-[#FFF0F3]/40 rounded-2xl p-3.5 transition-all shadow-2xs">
+            <div className="border border-[#1F74B2]/30 bg-gradient-to-br from-[#E3F3FE] to-[#FFF0F3]/40 rounded-2xl p-3.5 transition-all shadow-2xs">
               <div
                 onClick={() => setIncludeBaby(!includeBaby)}
                 className="flex items-center justify-between cursor-pointer select-none"
               >
                 <div className="flex items-center gap-2">
-                  <div className="w-7 h-7 rounded-full bg-[#4A8DB7]/15 flex items-center justify-center text-[#4A8DB7]">
+                  <div className="w-7 h-7 rounded-full bg-[#1F74B2]/15 flex items-center justify-center text-[#17639B]">
                     <Baby className="w-4 h-4" />
                   </div>
                   <div>
-                    <p className="text-xs font-bold text-[#1E3E5B] flex items-center gap-1.5">
+                    <p className="text-xs font-bold text-[#0D4478] flex items-center gap-1.5">
                       Add Baby Profile
-                      <span className="text-[10px] font-extrabold bg-[#FF758F] text-white px-1.5 py-0.2 rounded-full">
+                      <span className="text-[11px] font-extrabold bg-[#C4336A] text-white px-1.5 py-0.2 rounded-full">
                         +100 VIP Pts
                       </span>
                     </p>
-                    <p className="text-[10px] text-[#6C7A89]">
+                    <p className="text-[11px] text-[#55636F]">
                       Get accurate size picks & birthday treats
                     </p>
                   </div>
                 </div>
-                <div className="text-[#4A8DB7]">
+                <div className="text-[#17639B]">
                   {includeBaby ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                 </div>
               </div>
 
               {includeBaby && (
-                <div className="mt-3.5 pt-3 border-t border-[#EDE8DF] space-y-3 animate-in fade-in slide-in-from-top-2">
+                <div className="mt-3.5 pt-3 border-t border-[#D4ECFD] space-y-3 animate-in fade-in slide-in-from-top-2">
                   <div>
-                    <label className="text-[10px] font-bold text-[#1E3E5B] block mb-1">
+                    <label className="text-[11px] font-bold text-[#0D4478] block mb-1">
                       Baby Name or Nickname
                     </label>
                     <input
@@ -260,34 +257,34 @@ export default function RegisterPage() {
                       value={babyName}
                       onChange={(e) => setBabyName(e.target.value)}
                       placeholder="e.g. Aria, Liam, Little Angel"
-                      className="w-full bg-white border border-[#EDE8DF] focus:border-[#4A8DB7] rounded-xl px-3 py-2 text-xs outline-none"
+                      className="w-full bg-white border border-[#D4ECFD] focus:border-[#1F74B2] rounded-xl px-3 py-2 text-xs outline-none"
                     />
                   </div>
 
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <label className="text-[10px] font-bold text-[#1E3E5B] block mb-1">
+                      <label className="text-[11px] font-bold text-[#0D4478] block mb-1">
                         Birthdate / Due Date
                       </label>
                       <input
                         type="date"
                         value={babyBirthday}
                         onChange={(e) => setBabyBirthday(e.target.value)}
-                        className="w-full bg-white border border-[#EDE8DF] focus:border-[#4A8DB7] rounded-xl px-2.5 py-2 text-xs outline-none"
+                        className="w-full bg-white border border-[#D4ECFD] focus:border-[#1F74B2] rounded-xl px-2.5 py-2 text-xs outline-none"
                       />
                     </div>
                     <div>
-                      <label className="text-[10px] font-bold text-[#1E3E5B] block mb-1">Gender</label>
+                      <label className="text-[11px] font-bold text-[#0D4478] block mb-1">Gender</label>
                       <div className="grid grid-cols-3 gap-1">
                         {(["Boy", "Girl", "Surprise"] as BabyGender[]).map((g) => (
                           <button
                             key={g}
                             type="button"
                             onClick={() => setBabyGender(g)}
-                            className={`py-2 text-[10px] font-bold rounded-xl border transition-all ${
+                            className={`py-2 text-[11px] font-bold rounded-xl border transition-all ${
                               babyGender === g
-                                ? "bg-[#4A8DB7] text-white border-[#4A8DB7]"
-                                : "bg-white text-[#6C7A89] border-[#EDE8DF]"
+                                ? "bg-[#1F74B2] text-white border-[#1F74B2]"
+                                : "bg-white text-[#55636F] border-[#D4ECFD]"
                             }`}
                           >
                             {g}
@@ -298,7 +295,7 @@ export default function RegisterPage() {
                   </div>
 
                   <div>
-                    <label className="text-[10px] font-bold text-[#1E3E5B] block mb-1">Fit Preference</label>
+                    <label className="text-[11px] font-bold text-[#0D4478] block mb-1">Fit Preference</label>
                     <div className="grid grid-cols-3 gap-1">
                       {[
                         { key: "slim", label: "Slim" },
@@ -309,10 +306,10 @@ export default function RegisterPage() {
                           key={f.key}
                           type="button"
                           onClick={() => setBabyFitPref(f.key as FitPreference)}
-                          className={`py-1.5 text-[10px] font-bold rounded-xl border transition-all ${
+                          className={`py-1.5 text-[11px] font-bold rounded-xl border transition-all ${
                             babyFitPref === f.key
-                              ? "bg-[#FF758F] text-white border-[#FF758F]"
-                              : "bg-white text-[#6C7A89] border-[#EDE8DF]"
+                              ? "bg-[#C4336A] text-white border-[#F3849B]"
+                              : "bg-white text-[#55636F] border-[#D4ECFD]"
                           }`}
                         >
                           {f.label}
@@ -329,7 +326,7 @@ export default function RegisterPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-3.5 mt-4 bg-[#1E3E5B] hover:bg-[#4A8DB7] text-white font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 rounded-2xl shadow-md hover:shadow-lg transition-all disabled:opacity-50"
+              className="w-full py-3.5 mt-4 bg-[#0D4478] hover:bg-[#1F74B2] text-white font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 rounded-2xl shadow-md hover:shadow-lg transition-all disabled:opacity-50"
             >
               {loading ? (
                 "Creating Account..."
@@ -342,34 +339,40 @@ export default function RegisterPage() {
             </button>
           </form>
 
+          {providers.length > 0 && (<>
           <div className="flex items-center gap-4">
-            <div className="flex-1 h-px bg-[#EDE8DF]" />
-            <span className="text-[10px] uppercase tracking-widest text-[#6C7A89]">Or continue with</span>
-            <div className="flex-1 h-px bg-[#EDE8DF]" />
+            <div className="flex-1 h-px bg-[#D4ECFD]" />
+            <span className="text-[11px] uppercase tracking-widest text-[#55636F]">Or continue with</span>
+            <div className="flex-1 h-px bg-[#D4ECFD]" />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
+            {providers.includes("google") && (
             <button
               type="button"
               onClick={() => handleOAuth("google")}
               disabled={oauthLoading !== null}
-              className="py-2.5 border border-[#EDE8DF] bg-white hover:bg-[#FAF9F5] rounded-xl text-xs font-bold text-[#1E3E5B] flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
+              className="py-2.5 border border-[#D4ECFD] bg-white hover:bg-[#F8FCFF] rounded-xl text-xs font-bold text-[#0D4478] flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
             >
               {oauthLoading === "google" ? "Redirecting..." : "Google"}
             </button>
+            )}
+            {providers.includes("facebook") && (
             <button
               type="button"
               onClick={() => handleOAuth("facebook")}
               disabled={oauthLoading !== null}
-              className="py-2.5 border border-[#EDE8DF] bg-white hover:bg-[#FAF9F5] rounded-xl text-xs font-bold text-[#1E3E5B] flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
+              className="py-2.5 border border-[#D4ECFD] bg-white hover:bg-[#F8FCFF] rounded-xl text-xs font-bold text-[#0D4478] flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
             >
               {oauthLoading === "facebook" ? "Redirecting..." : "Facebook"}
             </button>
+            )}
           </div>
+          </>)}
 
-          <p className="text-center text-xs text-[#6C7A89] pt-3 border-t border-[#EDE8DF]">
+          <p className="text-center text-xs text-[#55636F] pt-3 border-t border-[#D4ECFD]">
             Already have an account?{" "}
-            <Link href="/login" className="font-bold text-[#4A8DB7] hover:underline transition-colors">
+            <Link href="/login" className="font-bold text-[#17639B] hover:underline transition-colors">
               Sign in
             </Link>
           </p>
@@ -377,21 +380,12 @@ export default function RegisterPage() {
       </div>
 
       {/* Image Side */}
-      <div className="hidden md:block w-1/2 relative bg-[#FAF9F5] overflow-hidden">
-        <img
-          src="https://images.unsplash.com/photo-1515488042361-ee00e0ddd4e4?q=80&w=1920&auto=format&fit=crop"
-          alt="Mini Bunny Baby Boutique"
-          className="absolute inset-0 w-full h-full object-cover"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#1E3E5B]/85 via-[#1E3E5B]/30 to-transparent" />
+      <div className="hidden md:block w-1/2 relative bg-[#0D4478] overflow-hidden">
+        {signIn.registerImage && <img src={signIn.registerImage} alt="" className="absolute inset-0 w-full h-full object-cover" />}
+        <div className="absolute inset-0 bg-gradient-to-t from-[#0D4478]/85 via-[#0D4478]/30 to-transparent" />
         <div className="absolute bottom-10 left-10 right-10 text-white space-y-2">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 backdrop-blur-md text-white text-xs font-bold">
-            <Heart className="w-3.5 h-3.5 fill-current text-[#FF758F]" />
-            <span>Gentle Organic Fabrics</span>
-          </div>
-          <h2 className="text-3xl font-heading font-black">Made with Love for Little Ones.</h2>
-          <p className="text-xs text-white/80 leading-relaxed max-w-md">
-            Sign up to get 10% off your first boutique order, free size exchange, and earn Bunny VIP loyalty points on every purchase across Bangladesh.
+          <h2 className="text-3xl font-heading font-black">{signIn.registerTitle}</h2>
+          <p className="text-xs text-white/80 leading-relaxed max-w-md">{signIn.registerText}
           </p>
         </div>
       </div>

@@ -53,6 +53,7 @@ export async function GET(req: NextRequest) {
       return {
         orderNumber: o.orderNumber,
         date: o.createdAt.toISOString().split("T")[0],
+        channel: o.channel,
         status: o.status,
         customerName: o.user?.name || o.shippingName,
         customerPhone: o.user?.phone || o.shippingPhone,
@@ -60,6 +61,8 @@ export async function GET(req: NextRequest) {
         shippingAddress: `${o.shippingAddress || ""}, ${o.shippingDistrict || ""}, ${o.shippingDivision || ""}`.trim(),
         paymentMethod: o.paymentMethod,
         paymentStatus: o.paymentStatus,
+        amountPaid: Number(o.amountPaid || 0),
+        amountDue: Math.max(0, Number(o.total || 0) - Number(o.amountPaid || 0)),
         subtotal: Number(o.subtotal || 0),
         discount: Number(o.discount || 0),
         shippingCharge: Number(o.shippingCharge || 0),
@@ -264,7 +267,8 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Invalid type. Use: orders | inventory | customers | products | pnl" }, { status: 400 })
   }
 
-  return new NextResponse(csv, {
+  // UTF-8 BOM so Excel shows ৳ and Bangla text correctly
+  return new NextResponse("\uFEFF" + csv, {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
       "Content-Disposition": `attachment; filename="${filename}"`,

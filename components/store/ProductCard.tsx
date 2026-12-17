@@ -10,10 +10,12 @@ export default function ProductCard({
   product,
   flashSalePrice,
   flashSaleLabel,
+  priority,
 }: {
   product: any
   flashSalePrice?: number
   flashSaleLabel?: string
+  priority?: boolean
 }) {
   const { toggleItem, isWishlisted } = useWishlistStore()
   const { toggleItem: toggleCompare, hasItem: inCompare } = useCompareStore()
@@ -63,6 +65,7 @@ export default function ProductCard({
             src={thumbnail}
             alt={product.name}
             fill
+            priority={priority}
             sizes="(max-width: 768px) 50vw, 25vw"
             className={`object-cover transition-opacity duration-500 ${hoverImage ? "group-hover:opacity-0" : ""}`}
           />
@@ -79,11 +82,11 @@ export default function ProductCard({
 
         {/* Badges */}
         <div className="absolute top-2 left-2 flex flex-col gap-1 pointer-events-none">
-          {isNew && <span className="bg-bunny-navy text-white text-[10px] font-bold uppercase tracking-widest px-2 py-1 rounded-full">New</span>}
-          {hasFlashSale && <span className="bg-bunny-error text-white text-[10px] font-bold uppercase tracking-widest px-2 py-1 rounded-full flex items-center gap-1">⚡ {flashSaleLabel}</span>}
-          {!hasFlashSale && hasSale && <span className="bg-bunny-blue text-white text-[10px] font-bold uppercase tracking-widest px-2 py-1 rounded-full">Sale</span>}
-          {isLowStock && <span className="bg-bunny-error text-white text-[10px] font-bold uppercase tracking-widest px-2 py-1 rounded-full">Low Stock</span>}
-          {hasSet && <span className="bg-bunny-blue/90 text-white text-[10px] font-bold uppercase tracking-widest px-2 py-1 rounded-full">Set</span>}
+          {isNew && <span className="bg-bunny-navy text-white text-[11px] font-bold uppercase tracking-widest px-2 py-1 rounded-full">New</span>}
+          {hasFlashSale && <span className="bg-bunny-error text-white text-[11px] font-bold uppercase tracking-widest px-2 py-1 rounded-full flex items-center gap-1">⚡ {flashSaleLabel}</span>}
+          {!hasFlashSale && hasSale && <span className="bg-bunny-blue text-[#0D4478] text-[11px] font-bold uppercase tracking-widest px-2 py-1 rounded-full">Sale</span>}
+          {isLowStock && <span className="bg-bunny-error text-white text-[11px] font-bold uppercase tracking-widest px-2 py-1 rounded-full">Low Stock</span>}
+          {hasSet && <span className="bg-bunny-blue/90 text-white text-[11px] font-bold uppercase tracking-widest px-2 py-1 rounded-full">Set</span>}
         </div>
 
         {/* Wishlist & Compare */}
@@ -108,7 +111,7 @@ export default function ProductCard({
             aria-label={comparing ? "Remove from compare" : "Add to compare"}
             className={`p-1.5 rounded-full backdrop-blur-sm transition-all duration-300 opacity-0 group-hover:opacity-100 translate-y-2 group-hover:translate-y-0 delay-75 ${
               comparing
-                ? "bg-bunny-blue text-white opacity-100 translate-y-0"
+                ? "bg-bunny-blue text-[#0D4478] opacity-100 translate-y-0"
                 : "bg-white/50 text-bunny-text-muted hover:bg-bunny-blue hover:text-white"
             }`}
             title="Compare"
@@ -129,12 +132,12 @@ export default function ProductCard({
 
       {/* Info Box */}
       <div className="flex flex-col gap-1 px-1">
-        <p className="text-[10px] uppercase tracking-widest text-bunny-text-muted">{product.category?.name}</p>
+        <p className="text-[11px] uppercase tracking-widest text-bunny-text-muted">{product.category?.name}</p>
         <Link href={`/shop/${product.slug}`} className="font-medium text-sm line-clamp-1 group-hover:text-bunny-blue transition-colors">
           {product.name}
         </Link>
         <div className="flex items-center gap-2 mt-0.5">
-          <span className={`font-mono font-medium text-sm ${hasFlashSale ? "text-bunny-error" : ""}`}>
+          <span className={`font-mono font-extrabold text-base leading-none px-2 py-1 rounded-md ${hasFlashSale ? "text-bunny-error bg-red-50" : "text-[#0D4478] bg-[#D4ECFD]"}`}>
             ৳{displayPrice.toLocaleString()}
           </span>
           {(hasSale || hasFlashSale) && (
@@ -142,7 +145,7 @@ export default function ProductCard({
               <span className="font-mono text-xs text-bunny-text-muted line-through">
                 ৳{Number(product.comparePrice || product.price).toLocaleString()}
               </span>
-              <span className="text-[10px] text-bunny-success font-bold bg-bunny-success/10 px-1.5 py-0.5 rounded">
+              <span className="text-[11px] text-bunny-success font-bold bg-bunny-success/10 px-1.5 py-0.5 rounded">
                 -{discountPercent}%
               </span>
             </>
@@ -150,7 +153,7 @@ export default function ProductCard({
         </div>
         <div className="flex gap-1 mt-1 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
           {(sizes as string[]).map((size, i) => (
-            <span key={i} className="text-[10px] border border-bunny-border text-bunny-text-muted px-1.5 py-0.5 rounded-full">
+            <span key={i} className="text-[11px] border border-bunny-border text-bunny-text-muted px-1.5 py-0.5 rounded-full">
               {size}
             </span>
           ))}

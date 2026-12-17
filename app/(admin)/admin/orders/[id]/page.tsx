@@ -3,6 +3,7 @@ import { serialize } from "@/lib/utils"
 import { notFound } from "next/navigation"
 import OrderDetailsClient from "@/components/admin/OrderDetailsClient"
 import { getCustomerRisk } from "@/lib/customerRisk"
+import { getOrderWarnings } from "@/lib/orderRisk"
 import OrderMessages from "@/components/store/OrderMessages"
 import { AdminCard } from "@/components/admin/ui/AdminCard"
 import { MessageSquare } from "lucide-react"
@@ -38,12 +39,14 @@ export default async function OrderDetailPage({
   }
 
   const risk = await getCustomerRisk(order.shippingPhone).catch(() => null)
+  const warnings = ["CANCELLED", "DELIVERED", "RETURNED"].includes(order.status) ? [] : await getOrderWarnings(order as any).catch(() => [])
 
   return (
     <div className="mx-auto max-w-6xl w-full space-y-6">
       <OrderDetailsClient
         initialOrder={serialize(order)}
         customerRisk={risk}
+        orderWarnings={warnings}
       />
 
       <AdminCard
