@@ -100,12 +100,15 @@ export default async function StoreHomepage() {
   const heroRow = await prisma.setting.findUnique({ where: { key: HERO_SLIDES_KEY } }).catch(() => null)
   const heroSlides = (heroRow ? parseHeroSlides(heroRow.value) : DEFAULT_HERO_SLIDES).filter((x) => x.active)
 
+  // our own illustration until a tile picture is chosen in admin
+  const giftImage = content.giftImage || "/gifts/collection.svg"
+
   const giftTile = (size: string) => (
           <Link
             href={content.giftLink || "/gifts"}
             className={`group relative block overflow-hidden rounded-3xl border border-[#D4ECFD] bg-[#FFF0F3] ${size}`}
           >
-            {content.giftImage && <Image src={content.giftImage} alt="" fill sizes="(max-width: 1024px) 100vw, 33vw" className="object-cover group-hover:scale-105 transition-transform duration-500" />}
+            <Image src={giftImage} alt="" fill sizes="(max-width: 1024px) 100vw, 33vw" className={`${content.giftImage ? "object-cover" : "object-contain object-top"} group-hover:scale-105 transition-transform duration-500`} />
             <div className="absolute inset-0 bg-gradient-to-t from-[#0D4478]/75 via-[#0D4478]/20 to-transparent" />
             <div className="absolute inset-x-0 bottom-0 p-5 md:p-6 text-white">
               <p className="font-heading font-black text-xl">{content.giftTitle}</p>
@@ -169,7 +172,7 @@ export default async function StoreHomepage() {
         <section key={cat.id} className="container mx-auto pt-10 md:pt-14">
           <div className="flex items-start gap-3 md:gap-4 overflow-x-auto snap-x scrollbar-none pb-1 lg:grid lg:grid-cols-5 lg:overflow-visible">
             <Link href={`/shop?category=${cat.slug}`} className="group relative shrink-0 snap-start w-[46%] sm:w-[31%] lg:w-auto overflow-hidden rounded-xl border border-[#D4ECFD] bg-[#EEF8FF] aspect-[3/4]">
-              <Image src={cat.image || fallbackImg} alt="" fill sizes="(max-width: 1024px) 46vw, 20vw" className="object-cover group-hover:scale-105 transition-transform duration-500" />
+              <Image src={cat.image || fallbackImg} alt="" fill sizes="(max-width: 1024px) 46vw, 20vw" className={`${content.giftImage ? "object-cover" : "object-contain object-top"} group-hover:scale-105 transition-transform duration-500`} />
               <div className="absolute inset-0 bg-gradient-to-t from-[#0D4478]/80 via-[#0D4478]/20 to-transparent" />
               <div className="absolute inset-x-0 bottom-0 p-5 text-white">
                 <h2 className="font-heading font-black text-xl">{cat.name}</h2>
@@ -239,7 +242,7 @@ export default async function StoreHomepage() {
             <div className="lg:col-span-2 grid grid-cols-2 sm:grid-cols-3 gap-3">
               {pickProducts.map((p: any) => (
                 <Link key={p.id} href={`/shop/${p.slug}`} className="group relative aspect-[4/5] rounded-2xl overflow-hidden bg-[#EEF8FF] border border-[#D4ECFD]">
-                  <Image src={p.images?.[0]?.url || "/placeholder.jpg"} alt={p.name} fill sizes="(max-width: 640px) 50vw, 22vw" className="object-cover group-hover:scale-105 transition-transform duration-500" />
+                  <Image src={p.images?.[0]?.url || "/placeholder.jpg"} alt={p.name} fill sizes="(max-width: 640px) 50vw, 22vw" className={`${content.giftImage ? "object-cover" : "object-contain object-top"} group-hover:scale-105 transition-transform duration-500`} />
                   <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 to-transparent p-3 pt-8">
                     <p className="text-white text-xs font-bold line-clamp-1">{p.name}</p>
                     <p className="text-white/90 text-[11px] font-mono">৳{Number(p.price).toLocaleString()}</p>

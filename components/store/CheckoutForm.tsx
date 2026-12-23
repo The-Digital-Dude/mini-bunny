@@ -1,5 +1,7 @@
 "use client"
 
+import { getOrCreateSessionId } from "@/hooks/useAbandonedCart"
+import { bdDate } from "@/lib/bdTime"
 import { trackAddPaymentInfo } from "@/lib/analytics"
 import OrderBumps from "@/components/store/OrderBumps"
 
@@ -80,6 +82,28 @@ export default function CheckoutForm({
   const [address, setAddress] = useState({ name: "", phone: "", division: "", district: "", area: "", fullAddress: "" })
   const [guestEmail, setGuestEmail] = useState("")
   const [isGuest, setIsGuest] = useState(false)
+
+  // Keep the contact details with the saved cart, so an unfinished order can be followed up
+  useEffect(() => {
+    const phone = address.phone.replace(/\D/g, "")
+    const email = /^\S+@\S+\.\S+$/.test(guestEmail) ? guestEmail : undefined
+    if (!items.length || (phone.length < 10 && !email)) return
+    const timer = setTimeout(() => {
+      fetch("/api/store/abandoned-cart", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sessionId: getOrCreateSessionId(),
+          email,
+          phone: phone.length >= 10 ? address.phone : undefined,
+          name: address.name || undefined,
+          items,
+          subtotal: items.reduce((t, i) => t + i.price * i.quantity, 0),
+        }),
+      }).catch(() => {})
+    }, 2000)
+    return () => clearTimeout(timer)
+  }, [address.phone, address.name, guestEmail, items])
 
   // Step 2 — payment
   const [paymentMethod, setPaymentMethod] = useState(
@@ -257,10 +281,10 @@ export default function CheckoutForm({
   }
 
   const minDeliveryDate = (() => {
-    const d = new Date(); d.setDate(d.getDate() + 1); return d.toISOString().split("T")[0]
+    const d = new Date(); d.setDate(d.getDate() + 1); return bdDate(d)
   })()
   const maxDeliveryDate = (() => {
-    const d = new Date(); d.setDate(d.getDate() + 8); return d.toISOString().split("T")[0]
+    const d = new Date(); d.setDate(d.getDate() + 8); return bdDate(d)
   })()
 
   const handleSubmitStep1 = async (e: React.FormEvent) => {
@@ -328,6 +352,7 @@ export default function CheckoutForm({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           items,
+          cartSessionId: getOrCreateSessionId(),
           address,
           paymentMethod,
           subtotal,

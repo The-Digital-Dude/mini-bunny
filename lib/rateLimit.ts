@@ -10,6 +10,8 @@ const configs: Record<string, RateLimitConfig> = {
   referral: { windowMs: 60_000, max: 5 },
   newsletter: { windowMs: 60_000, max: 3 },
   contact: { windowMs: 60_000, max: 3 },
+  track: { windowMs: 60_000, max: 10 },
+  screenshot: { windowMs: 60_000, max: 5 },
 }
 
 export async function checkRateLimit(

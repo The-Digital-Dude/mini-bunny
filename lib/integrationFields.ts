@@ -1,8 +1,8 @@
-// Integration credentials that can be set from Admin → Settings → Integrations.
+// Integration credentials that can be set from Admin → Settings.
 // Pure metadata (safe to import in client components). Values live in the `settings` table;
 // the matching environment variable is used only when nothing is saved there.
 
-export type IntegrationGroup = "sms" | "steadfast" | "pathao" | "whatsapp" | "sslcommerz" | "uddoktapay" | "meta"
+export type IntegrationGroup = "sms" | "steadfast" | "carrybee" | "pathao" | "whatsapp" | "sslcommerz" | "uddoktapay" | "meta"
 
 export type IntegrationField = {
   key: string
@@ -15,9 +15,10 @@ export type IntegrationField = {
 }
 
 export const INTEGRATION_GROUPS: { id: IntegrationGroup; title: string; description: string }[] = [
-  { id: "meta", title: "Meta Conversions API", description: "Sends purchases to Meta from the server as well as the browser. The Pixel / dataset ID is set under Tracking & SEO." },
+  { id: "meta", title: "Meta Conversions API", description: "Sends purchases to Meta from the server as well as the browser. The Pixel / dataset ID is set under Marketing & SEO." },
   { id: "sms", title: "SMS (BulkSMSBD)", description: "Order status texts to customers (confirmed, shipped, delivered, cancelled)." },
   { id: "steadfast", title: "Steadfast Courier", description: "One-click parcel booking and delivery status sync." },
+  { id: "carrybee", title: "Carrybee Courier", description: "Parcel booking and delivery status sync." },
   { id: "pathao", title: "Pathao Courier", description: "Pathao merchant API credentials." },
   { id: "sslcommerz", title: "SSLCommerz", description: "Card and mobile banking payments. Appears at checkout once store ID and password are saved." },
   { id: "uddoktapay", title: "UddoktaPay", description: "bKash/Nagad/Rocket gateway. Appears at checkout once URL and API key are saved." },
@@ -33,7 +34,15 @@ export const INTEGRATION_FIELDS: IntegrationField[] = [
   { key: "sms_api_url", env: "SMS_API_URL", group: "sms", label: "API URL (optional)", secret: false, placeholder: "http://bulksmsbd.net/api/smsapi" },
 
   { key: "steadfast_api_key", env: "STEADFAST_API_KEY", group: "steadfast", label: "API key", secret: true },
-  { key: "steadfast_secret_key", env: "STEADFAST_SECRET_KEY", group: "steadfast", label: "Secret key", secret: true, hint: "Also verifies Steadfast webhooks." },
+  { key: "steadfast_secret_key", env: "STEADFAST_SECRET_KEY", group: "steadfast", label: "Secret key", secret: true },
+  { key: "steadfast_webhook_token", env: "STEADFAST_WEBHOOK_TOKEN", group: "steadfast", label: "Webhook auth token", secret: true, hint: "Make up a long random value and paste the same one into Steadfast → Webhook → Auth Token. Without it, courier updates are refused." },
+
+  { key: "carrybee_client_id", env: "CARRYBEE_CLIENT_ID", group: "carrybee", label: "Client ID", secret: false, hint: "Carrybee → API Credentials." },
+  { key: "carrybee_client_secret", env: "CARRYBEE_CLIENT_SECRET", group: "carrybee", label: "Client secret", secret: true },
+  { key: "carrybee_client_context", env: "CARRYBEE_CLIENT_CONTEXT", group: "carrybee", label: "Client context", secret: true },
+  { key: "carrybee_store_id", env: "CARRYBEE_STORE_ID", group: "carrybee", label: "Pickup store ID", secret: false, hint: "Save the keys, then press Load stores." },
+  { key: "carrybee_base_url", env: "CARRYBEE_BASE_URL", group: "carrybee", label: "API base URL (optional)", secret: false, placeholder: "https://developers.carrybee.com", hint: "For testing use https://sandbox.carrybee.com with sandbox keys." },
+  { key: "carrybee_webhook_secret", env: "CARRYBEE_WEBHOOK_SECRET", group: "carrybee", label: "Webhook secret", secret: true, hint: "The secret from Carrybee → Webhook Integration. Without it, courier updates are refused." },
 
   { key: "pathao_client_id", env: "PATHAO_CLIENT_ID", group: "pathao", label: "Client ID", secret: false },
   { key: "pathao_client_secret", env: "PATHAO_CLIENT_SECRET", group: "pathao", label: "Client secret", secret: true },

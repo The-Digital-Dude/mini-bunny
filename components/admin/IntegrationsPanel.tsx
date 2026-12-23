@@ -5,13 +5,15 @@ import { toast } from "sonner"
 import { Loader2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { INTEGRATION_FIELDS, INTEGRATION_GROUPS, SECRET_MASK } from "@/lib/integrationFields"
+import { INTEGRATION_FIELDS, INTEGRATION_GROUPS, SECRET_MASK, type IntegrationGroup } from "@/lib/integrationFields"
 
 type Loaded = { key: string; value: string; source: "settings" | "env" | "none" }
 
 const SOURCE_TEXT = { settings: "Saved here", env: "From server environment", none: "Not set" } as const
 
-export default function IntegrationsPanel() {
+export default function IntegrationsPanel({ groups }: { groups: IntegrationGroup[] }) {
+  // each settings tab shows, and saves, only its own services
+  const shown = INTEGRATION_FIELDS.filter((f) => groups.includes(f.group))
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [values, setValues] = useState<Record<string, string>>({})
@@ -46,17 +48,41 @@ export default function IntegrationsPanel() {
       const res = await fetch("/api/admin/integrations", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ values }),
+        body: JSON.stringify({ values: Object.fromEntries(shown.map((f) => [f.key, values[f.key] ?? ""])) }),
       })
       const d = await res.json()
       if (!res.ok) throw new Error(d.error || "Failed to save")
-      toast.success("Integrations saved")
+      toast.success("Saved")
       await load()
     } catch (e: any) {
       toast.error(e.message || "Failed to save")
     } finally {
       setSaving(false)
     }
+  }
+
+  // Steadfast posts here. The www address is used because a redirect would lose the request.
+  const [stores, setStores] = useState<{ id: string; name: string }[]>([])
+  async function loadStores() {
+    const res = await fetch("/api/courier/carrybee?stores=1", { cache: "no-store" })
+    const d = await res.json()
+    if (!res.ok) return toast.error(d.error || "Could not load stores")
+    setStores(d.stores)
+    if (!d.stores.length) toast.error("No pickup stores in this Carrybee account")
+  }
+
+  const webhookUrl = (courier = "steadfast") => {
+    const origin = window.location.origin.includes("localhost") ? "https://www.minibunnybd.com" : window.location.origin
+    return `${origin}/api/webhooks/${courier}`
+  }
+  const copy = (text: string, what: string) =>
+    navigator.clipboard.writeText(text).then(() => toast.success(`${what} copied`), () => toast.error("Could not copy"))
+
+  function newToken() {
+    const bytes = crypto.getRandomValues(new Uint8Array(24))
+    const token = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("")
+    setValues((v) => ({ ...v, steadfast_webhook_token: token }))
+    copy(token, "Token")
   }
 
   async function sendTest() {
@@ -81,12 +107,11 @@ export default function IntegrationsPanel() {
 
   return (
     <div className="space-y-8">
-      <p className="text-sm text-muted-foreground">
-        Keys saved here are used first. If a field is empty, the matching server environment variable is used instead.
-        Saved secrets are never shown again — leave a masked field as it is to keep it, or clear it to remove it.
+      <p className="text-xs text-muted-foreground">
+        Saved secrets are never shown again: leave a masked field as it is to keep it, or clear it to remove it.
       </p>
 
-      {INTEGRATION_GROUPS.map((g) => (
+      {INTEGRATION_GROUPS.filter((g) => groups.includes(g.id)).map((g) => (
         <section key={g.id} className="rounded-xl border bg-white p-5 space-y-4">
           <div>
             <h3 className="font-semibold">{g.title}</h3>
@@ -99,7 +124,10 @@ export default function IntegrationsPanel() {
                 <Input
                   id={f.key}
                   type={f.secret ? "password" : "text"}
-                  autoComplete="off"
+                  name={`integration-${f.key}`}
+                  autoComplete={f.secret ? "new-password" : "off"}
+                  data-lpignore="true"
+                  data-1p-ignore
                   placeholder={f.placeholder}
                   value={values[f.key] ?? ""}
                   onFocus={(e) => { if (f.secret && values[f.key] === SECRET_MASK) e.currentTarget.select() }}
@@ -111,6 +139,39 @@ export default function IntegrationsPanel() {
               </div>
             ))}
           </div>
+          {g.id === "steadfast" && (
+            <div className="space-y-3 border-t pt-4">
+              <p className="text-sm font-medium">Courier status updates (webhook)</p>
+              <div className="flex flex-wrap items-center gap-2">
+                <code className="min-w-0 flex-1 break-all rounded-md bg-slate-100 px-3 py-2 text-xs">{webhookUrl()}</code>
+                <Button type="button" variant="outline" onClick={() => copy(webhookUrl(), "Callback URL")}>Copy URL</Button>
+                <Button type="button" variant="outline" onClick={newToken}>New token</Button>
+              </div>
+              <ol className="list-decimal pl-4 text-[11px] text-muted-foreground space-y-0.5">
+                <li>Press New token. It fills the Webhook auth token box and copies it.</li>
+                <li>In Steadfast → Webhook, paste it as Auth Token, and paste the URL above as Callback URL. Do not use Steadfast&apos;s Generate button.</li>
+                <li>Press Save keys here, then save in Steadfast.</li>
+              </ol>
+            </div>
+          )}
+          {g.id === "carrybee" && (
+            <div className="space-y-3 border-t pt-4">
+              <div className="flex flex-wrap items-center gap-2">
+                <Button type="button" variant="outline" onClick={loadStores}>Load stores</Button>
+                {stores.map((st) => (
+                  <Button key={st.id} type="button" variant="outline" onClick={() => setValues((v) => ({ ...v, carrybee_store_id: st.id }))}>
+                    Use {st.name}
+                  </Button>
+                ))}
+              </div>
+              <p className="text-sm font-medium">Courier status updates (webhook)</p>
+              <div className="flex flex-wrap items-center gap-2">
+                <code className="min-w-0 flex-1 break-all rounded-md bg-slate-100 px-3 py-2 text-xs">{webhookUrl("carrybee")}</code>
+                <Button type="button" variant="outline" onClick={() => copy(webhookUrl("carrybee"), "Webhook URL")}>Copy URL</Button>
+              </div>
+              <p className="text-[11px] text-muted-foreground">Save the secret here first, then add this URL on Carrybee → Webhook Integration.</p>
+            </div>
+          )}
           {g.id === "sms" && (
             <div className="flex flex-wrap items-end gap-2 border-t pt-4">
               <div className="space-y-1">
@@ -126,7 +187,7 @@ export default function IntegrationsPanel() {
         </section>
       ))}
 
-      <Button type="button" onClick={save} disabled={saving}>{saving ? "Saving…" : "Save integrations"}</Button>
+      <Button type="button" onClick={save} disabled={saving}>{saving ? "Saving…" : "Save keys"}</Button>
     </div>
   )
 }

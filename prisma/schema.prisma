@@ -86,6 +86,7 @@ model Address {
   orders Order[]
 
   @@map("addresses")
+  @@index([userId])
 }
 
 // ─────────────────────────────────────────────
@@ -114,6 +115,7 @@ model Category {
   couponRules     CouponRule[]
 
   @@map("categories")
+  @@index([parentId])
 }
 
 // Controls the display labels for "size" and "color" variant attributes per category.
@@ -188,6 +190,8 @@ model Product {
   setBundle           Bundle?  @relation("ProductSetBundle", fields: [bundleId], references: [id])
 
   @@map("products")
+  @@index([categoryId])
+  @@index([brandId])
 }
 
 model ProductImage {
@@ -200,6 +204,7 @@ model ProductImage {
   product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
 
   @@map("product_images")
+  @@index([productId])
 }
 
 model ProductVariant {
@@ -224,6 +229,7 @@ model ProductVariant {
   locationStock      LocationStock[]
 
   @@map("product_variants")
+  @@index([productId])
 }
 
 // ─────────────────────────────────────────────
@@ -253,6 +259,7 @@ model CartItem {
 
   @@unique([cartId, variantId])
   @@map("cart_items")
+  @@index([variantId])
 }
 
 // ─────────────────────────────────────────────
@@ -329,6 +336,9 @@ model Order {
   giftCardTransactions GiftCardTransaction[]
 
   @@map("orders")
+  @@index([userId])
+  @@index([addressId])
+  @@index([couponId])
 }
 
 model OrderItem {
@@ -350,6 +360,9 @@ model OrderItem {
   digitalDownloads  DigitalDownload[]
 
   @@map("order_items")
+  @@index([orderId])
+  @@index([productId])
+  @@index([variantId])
 }
 
 model OrderStatusLog {
@@ -362,6 +375,7 @@ model OrderStatusLog {
   order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
 
   @@map("order_status_logs")
+  @@index([orderId])
 }
 
 
@@ -474,6 +488,7 @@ model PurchaseOrder {
   items    PurchaseOrderItem[]
 
   @@map("purchase_orders")
+  @@index([supplierId])
 }
 
 model PurchaseOrderItem {
@@ -487,6 +502,8 @@ model PurchaseOrderItem {
   variant       ProductVariant @relation(fields: [variantId], references: [id])
 
   @@map("purchase_order_items")
+  @@index([purchaseOrderId])
+  @@index([variantId])
 }
 
 
@@ -522,6 +539,7 @@ model LoyaltyPoint {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("loyalty_points")
+  @@index([userId])
 }
 
 
@@ -547,6 +565,7 @@ model Review {
 
   @@unique([userId, productId])
   @@map("reviews")
+  @@index([productId])
 }
 
 model ReviewHelpfulVote {
@@ -560,6 +579,7 @@ model ReviewHelpfulVote {
 
   @@unique([reviewId, userId])
   @@map("review_helpful_votes")
+  @@index([userId])
 }
 
 // ─────────────────────────────────────────────
@@ -609,6 +629,8 @@ model FlashSale {
   category Category? @relation(fields: [categoryId], references: [id], onDelete: Cascade)
 
   @@map("flash_sales")
+  @@index([productId])
+  @@index([categoryId])
 }
 
 
@@ -628,6 +650,7 @@ model StockAlert {
 
   @@unique([email, variantId])
   @@map("stock_alerts")
+  @@index([variantId])
 }
 
 // ─────────────────────────────────────────────
@@ -727,6 +750,8 @@ model BundleItem {
   product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
 
   @@map("bundle_items")
+  @@index([bundleId])
+  @@index([productId])
 }
 
 
@@ -748,6 +773,7 @@ model DigitalAsset {
   downloads DigitalDownload[]
 
   @@map("digital_assets")
+  @@index([productId])
 }
 
 model DigitalDownload {
@@ -765,6 +791,8 @@ model DigitalDownload {
   orderItem OrderItem    @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
 
   @@map("digital_downloads")
+  @@index([assetId])
+  @@index([orderItemId])
 }
 
 // ─────────────────────────────────────────────
@@ -787,6 +815,7 @@ model OrderShipment {
   items OrderShipmentItem[]
 
   @@map("order_shipments")
+  @@index([orderId])
 }
 
 model OrderShipmentItem {
@@ -799,6 +828,8 @@ model OrderShipmentItem {
   orderItem OrderItem     @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
 
   @@map("order_shipment_items")
+  @@index([shipmentId])
+  @@index([orderItemId])
 }
 
 // ─────────────────────────────────────────────
@@ -823,6 +854,7 @@ model ReturnRequest {
   items ReturnItem[]
 
   @@map("return_requests")
+  @@index([orderId])
 }
 
 model ReturnItem {
@@ -835,6 +867,8 @@ model ReturnItem {
   orderItem     OrderItem     @relation(fields: [orderItemId], references: [id])
 
   @@map("return_items")
+  @@index([returnRequestId])
+  @@index([orderItemId])
 }
 
 
@@ -902,6 +936,7 @@ model AffiliateClick {
   affiliate Affiliate @relation(fields: [affiliateId], references: [id], onDelete: Cascade)
 
   @@map("affiliate_clicks")
+  @@index([affiliateId])
 }
 
 model AffiliateConversion {
@@ -918,6 +953,8 @@ model AffiliateConversion {
   order     Order     @relation(fields: [orderId], references: [id])
 
   @@map("affiliate_conversions")
+  @@index([affiliateId])
+  @@index([orderId])
 }
 
 // ─────────────────────────────────────────────
@@ -969,6 +1006,7 @@ model BlogPost {
   products BlogPostProduct[]
 
   @@map("blog_posts")
+  @@index([categoryId])
 }
 
 model BlogPostProduct {
@@ -981,6 +1019,7 @@ model BlogPostProduct {
 
   @@unique([postId, productId])
   @@map("blog_post_products")
+  @@index([productId])
 }
 
 // ─────────────────────────────────────────────
@@ -1081,6 +1120,7 @@ model ShippingRate {
   zone ShippingZone @relation(fields: [zoneId], references: [id], onDelete: Cascade)
 
   @@map("shipping_rates")
+  @@index([zoneId])
 }
 
 // ─────────────────────────────────────────────
@@ -1182,6 +1222,7 @@ model StoreCreditTransaction {
 
   @@index([userId])
   @@map("store_credit_transactions")
+  @@index([storeCreditId])
 }
 
 // ─────────────────────────────────────────────
@@ -1202,6 +1243,7 @@ model WishlistItem {
   @@unique([userId, productId])
   @@index([sessionId])
   @@map("wishlist_items")
+  @@index([productId])
 }
 
 // ─────────────────────────────────────────────
@@ -1265,6 +1307,7 @@ model ProductAddon {
   product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
 
   @@map("product_addons")
+  @@index([productId])
 }
 
 // ─────────────────────────────────────────────
@@ -1290,6 +1333,7 @@ model PriceRule {
   product Product? @relation(fields: [productId], references: [id], onDelete: Cascade)
 
   @@map("price_rules")
+  @@index([productId])
 }
 
 // ─────────────────────────────────────────────
@@ -1310,6 +1354,7 @@ model OrderBump {
   product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
 
   @@map("order_bumps")
+  @@index([productId])
 }
 
 // ─────────────────────────────────────────────
@@ -1347,6 +1392,7 @@ model ReviewMedia {
   review Review @relation(fields: [reviewId], references: [id], onDelete: Cascade)
 
   @@map("review_media")
+  @@index([reviewId])
 }
 
 model ReviewQA {
@@ -1364,6 +1410,7 @@ model ReviewQA {
   product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
 
   @@map("review_qas")
+  @@index([productId])
 }
 
 // ─────────────────────────────────────────────
@@ -1409,6 +1456,7 @@ model MembershipSubscription {
 
   @@index([userId])
   @@map("membership_subscriptions")
+  @@index([planId])
 }
 
 // ─────────────────────────────────────────────
@@ -1430,6 +1478,7 @@ model SubscriptionPlan {
   subscriptions Subscription[]
 
   @@map("subscription_plans")
+  @@index([productId])
 }
 
 model Subscription {
@@ -1451,6 +1500,7 @@ model Subscription {
   @@index([userId])
   @@index([nextOrderAt])
   @@map("subscriptions")
+  @@index([planId])
 }
 
 // ─────────────────────────────────────────────
@@ -1496,6 +1546,7 @@ model Booking {
   @@index([bookingDate])
   @@index([userId])
   @@map("bookings")
+  @@index([serviceId])
 }
 
 // ─────────────────────────────────────────────
@@ -1536,6 +1587,7 @@ model CouponRule {
   category Category? @relation(fields: [categoryId], references: [id])
 
   @@map("coupon_rules")
+  @@index([categoryId])
 }
 
 // ─────────────────────────────────────────────
@@ -1567,6 +1619,7 @@ model LocationStock {
 
   @@unique([locationId, variantId])
   @@map("location_stock")
+  @@index([variantId])
 }
 
 // ─────────────────────────────────────────────
@@ -1608,6 +1661,7 @@ model ReferralLog {
 
   @@index([referrerId])
   @@map("referral_logs")
+  @@index([refereeId])
 }
 
 // ─────────────────────────────────────────────
@@ -1655,6 +1709,7 @@ model FrequentlyBoughtTogether {
 
   @@unique([primaryId, secondaryId])
   @@map("frequently_bought_together")
+  @@index([secondaryId])
 }
 
 // ─────────────────────────────────────────────
@@ -1706,6 +1761,7 @@ model SmartCollectionProduct {
 
   @@unique([collectionId, productId])
   @@map("smart_collection_products")
+  @@index([productId])
 }
 
 // ─────────────────────────────────────────────

@@ -94,6 +94,10 @@ const groups: NavGroup[] = [
       { href: "/admin/brands", label: "Brands", icon: Award },
       { href: "/admin/collections", label: "Collections", icon: Layers },
       { href: "/admin/reviews", label: "Parent Reviews", icon: Star },
+      { href: "/admin/qa", label: "Product Questions", icon: MessageSquare },
+      { href: "/admin/fbt", label: "Bought Together", icon: Layers },
+      { href: "/admin/stock-alerts", label: "Back-in-stock Requests", icon: Bell },
+      { href: "/admin/products/import", label: "Import Products", icon: Download },
     ],
   },
   {
@@ -108,6 +112,10 @@ const groups: NavGroup[] = [
         badgeColor: "violet",
       },
       { href: "/admin/abandoned-carts", label: "Abandoned Carts", icon: ShoppingCart },
+      { href: "/admin/draft-orders", label: "Draft Orders", icon: Receipt },
+      { href: "/admin/shipping-labels", label: "Shipping Labels", icon: Truck },
+      { href: "/admin/bookings", label: "Bookings", icon: Users },
+      { href: "/admin/subscriptions", label: "Subscriptions", icon: RotateCcw },
     ],
   },
   {
@@ -115,6 +123,10 @@ const groups: NavGroup[] = [
     items: [
       { href: "/admin/coupons", label: "Promo Coupons", icon: Ticket },
       { href: "/admin/flash-sales", label: "Flash Drops", icon: Zap },
+      { href: "/admin/auto-discounts", label: "Auto Discounts", icon: Ticket },
+      { href: "/admin/price-rules", label: "Price Rules", icon: Tag },
+      { href: "/admin/order-bumps", label: "Order Bumps", icon: PlusCircle },
+      { href: "/admin/memberships", label: "Memberships", icon: Award },
       {
         href: "/admin/gift-cards",
         label: "Gift Cards",
@@ -164,6 +176,12 @@ const groups: NavGroup[] = [
     label: "System & Tools",
     items: [
       { href: "/admin/reports", label: "Reports Hub", icon: BarChart2 },
+      { href: "/admin/reports/channels", label: "Sales Channels", icon: BarChart2 },
+      { href: "/admin/analytics/products", label: "Product Analytics", icon: BarChart2 },
+      { href: "/admin/analytics/cohorts", label: "Customer Groups", icon: Users2 },
+      { href: "/admin/customers/import", label: "Import Customers", icon: Users },
+      { href: "/admin/checkout-fields", label: "Checkout Fields", icon: Settings },
+      { href: "/admin/workflows", label: "Automations", icon: Zap },
       { href: "/admin/export", label: "Export Data", icon: Download },
       { href: "/admin/audit-log", label: "Audit Trails", icon: ScrollText },
       { href: "/admin/settings", label: "Store Settings", icon: Settings },
@@ -206,7 +224,11 @@ export function Sidebar({ isMobile = false, onClose }: { isMobile?: boolean; onC
           <div className="relative">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-500 pointer-events-none" />
             <input
-              type="text"
+              type="search"
+              name="menu-filter"
+              autoComplete="off"
+              data-lpignore="true"
+              data-1p-ignore
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Filter menu..."

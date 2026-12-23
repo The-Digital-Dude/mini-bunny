@@ -1,3 +1,4 @@
+import { checkRateLimit } from "@/lib/rateLimit"
 import { NextRequest, NextResponse } from "next/server"
 import { createClient } from "@supabase/supabase-js"
 
@@ -8,6 +9,10 @@ const supabase = createClient(
 
 export async function POST(req: NextRequest) {
   try {
+    const ip = req.headers.get("x-forwarded-for")?.split(",")[0] || "unknown"
+    if (!(await checkRateLimit(ip, "screenshot")).allowed) {
+      return NextResponse.json({ error: "Too many uploads. Please wait a minute." }, { status: 429 })
+    }
     const form = await req.formData()
     const file = form.get("file") as File | null
     if (!file) return NextResponse.json({ error: "No file" }, { status: 400 })
@@ -22,7 +27,7 @@ export async function POST(req: NextRequest) {
 
     const { error } = await supabase.storage
       .from("uploads")
-      .upload(filename, buffer, { contentType: file.type, upsert: false, cacheControl: "31536000" })
+      .upload(filename, buffer, { contentType: `image/${ext === "jpg" ? "jpeg" : ext}`, upsert: false, cacheControl: "31536000" })
 
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
 

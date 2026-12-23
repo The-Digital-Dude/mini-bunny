@@ -180,6 +180,32 @@ export default function OrderDetailsClient({
     }
   }
 
+  const carrybee = async (action: "book" | "sync") => {
+    setAutoDispatching(true)
+    try {
+      const res = action === "book"
+        ? await fetch("/api/courier/carrybee", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ orderId: order.id }),
+          })
+        : await fetch(`/api/courier/carrybee?consignmentId=${encodeURIComponent(deliveryData.consignmentId)}`)
+      const data = await res.json()
+      if (!res.ok) return toast.error(data.error || "Carrybee request failed")
+      if (action === "book") {
+        setDeliveryData({ courier: "CARRYBEE", consignmentId: data.consignmentId, trackingCode: data.consignmentId })
+        toast.success(`Booked with Carrybee: ${data.consignmentId}`)
+      } else {
+        toast.success(`Carrybee status: ${data.status}`)
+      }
+      router.refresh()
+    } catch {
+      toast.error("Could not reach Carrybee")
+    } finally {
+      setAutoDispatching(false)
+    }
+  }
+
   const saveDelivery = async () => {
     setLoading(true)
     try {
@@ -537,6 +563,7 @@ export default function OrderDetailsClient({
                 className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 text-xs font-semibold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition-all"
               >
                 <option value="STEADFAST">⚡ Steadfast Courier (Automated 1-Click Dispatch & Sync)</option>
+                <option value="CARRYBEE">Carrybee Courier</option>
                 <option value="PATHAO">Pathao Courier</option>
                 <option value="REDX">RedX Logistics</option>
                 <option value="PAPERFLY">Paperfly</option>
@@ -619,6 +646,24 @@ export default function OrderDetailsClient({
                     </button>
                   </div>
                 )}
+              </div>
+            )}
+
+            {deliveryData.courier === "CARRYBEE" && (
+              <div className="mb-5 rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-2">
+                <p className="text-[11px] text-slate-600">
+                  {deliveryData.consignmentId
+                    ? `Carrybee consignment ${deliveryData.consignmentId}`
+                    : `Sends ${order.shippingName || "the customer"}, phone, address and COD ৳${codAmountFor(order).toLocaleString()} to Carrybee.`}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => carrybee(deliveryData.consignmentId ? "sync" : "book")}
+                  disabled={autoDispatching || loading}
+                  className="w-full h-10 rounded-xl bg-slate-900 text-white text-xs font-bold disabled:opacity-50"
+                >
+                  {autoDispatching ? "Please wait…" : deliveryData.consignmentId ? "Sync live status" : "Book with Carrybee"}
+                </button>
               </div>
             )}
 

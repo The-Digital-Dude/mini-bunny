@@ -1,5 +1,6 @@
 "use client"
 
+import { bdDateTimeInput } from "@/lib/bdTime"
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
@@ -40,7 +41,7 @@ export function FlashSaleClient({
   const [scope, setScope] = useState("SITEWIDE")
   const [productId, setProductId] = useState("")
   const [categoryId, setCategoryId] = useState("")
-  const [startsAt, setStartsAt] = useState(new Date().toISOString().slice(0, 16))
+  const [startsAt, setStartsAt] = useState(bdDateTimeInput())
   const [endsAt, setEndsAt] = useState("")
   const [saving, setSaving] = useState(false)
 

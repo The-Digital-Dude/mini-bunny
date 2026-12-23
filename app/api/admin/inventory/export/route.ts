@@ -1,3 +1,4 @@
+import { bdDate } from "@/lib/bdTime"
 import { NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
 import { requireAdmin } from "@/lib/adminAuth"
@@ -67,7 +68,7 @@ export async function GET() {
     ]
 
     const csvString = csvRows.join("\r\n")
-    const dateStr = new Date().toISOString().split("T")[0]
+    const dateStr = bdDate()
 
     return new NextResponse(csvString, {
       status: 200,

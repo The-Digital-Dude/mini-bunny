@@ -1,5 +1,6 @@
 "use client"
 
+import { cartReminderSettings } from "@/lib/cartReminder"
 import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
@@ -14,7 +15,7 @@ import { Switch } from "@/components/ui/switch"
 import { cn } from "@/lib/utils"
 import {
   Store, CreditCard, Truck, Percent, Mail, BarChart2, Users, ChevronRight,
-  Monitor, Smartphone, Eye, Send, Sparkles, CheckCircle2, RefreshCw, Layers, Zap, ExternalLink, Plug } from "lucide-react"
+  Monitor, Smartphone, Eye, Send, Sparkles, CheckCircle2, RefreshCw, Layers, Zap, ExternalLink } from "lucide-react"
 import IntegrationsPanel from "@/components/admin/IntegrationsPanel"
 
 type Staff = { id: string; name: string; email: string; role: string }
@@ -22,10 +23,9 @@ type Staff = { id: string; name: string; email: string; role: string }
 const TABS = [
   { id: "general", label: "General", icon: Store },
   { id: "payments", label: "Payments", icon: CreditCard },
-  { id: "shipping", label: "Shipping & Tax", icon: Truck },
-  { id: "email", label: "Email / SMTP", icon: Mail },
-  { id: "tracking", label: "Tracking & SEO", icon: BarChart2 },
-  { id: "integrations", label: "Integrations", icon: Plug },
+  { id: "shipping", label: "Delivery & Tax", icon: Truck },
+  { id: "email", label: "Email, SMS & WhatsApp", icon: Mail },
+  { id: "tracking", label: "Marketing & SEO", icon: BarChart2 },
   { id: "staff", label: "Staff", icon: Users },
 ]
 
@@ -86,6 +86,8 @@ export function SettingsClient({
   const [testEmailTo, setTestEmailTo] = useState("")
   const [isSmtpSaving, setIsSmtpSaving] = useState(false)
   const [isSendingTest, setIsSendingTest] = useState(false)
+  const [reminderText, setReminderText] = useState(() =>
+    cartReminderSettings(Object.entries(initialSettings).map(([key, value]) => ({ key, value: String(value) }))))
   const [abandonedCartEmailEnabled, setAbandonedCartEmailEnabled] = useState(initialSettings["abandoned_cart_email_enabled"] === "true")
   const [abandonedCartSmsEnabled, setAbandonedCartSmsEnabled] = useState(initialSettings["abandoned_cart_sms_enabled"] === "true")
   const [abandonedCartCouponCode, setAbandonedCartCouponCode] = useState(initialSettings["abandoned_cart_coupon_code"] || "COMEBACK10")
@@ -258,6 +260,7 @@ export function SettingsClient({
     setIsAbandonedCartSaving(true)
     try {
       const ok = await patch({
+        ...reminderText,
         abandoned_cart_email_enabled: abandonedCartEmailEnabled,
         abandoned_cart_sms_enabled: abandonedCartSmsEnabled,
         abandoned_cart_coupon_code: abandonedCartCouponCode,
@@ -434,6 +437,10 @@ export function SettingsClient({
               </CardContent>
             </Card>
             <Button onClick={handleSavePayments} disabled={isPaymentSaving}>{isPaymentSaving ? "Saving…" : "Save Payment Settings"}</Button>
+            <div className="space-y-3 border-t pt-6">
+              <h3 className="text-base font-semibold">Online payment gateways</h3>
+              <IntegrationsPanel groups={["sslcommerz", "uddoktapay"]} />
+            </div>
           </div>
         )}
 
@@ -479,6 +486,10 @@ export function SettingsClient({
               </CardContent>
             </Card>
             <Button onClick={handleSaveShippingTax} disabled={isShippingTaxSaving}>{isShippingTaxSaving ? "Saving…" : "Save Shipping & Tax"}</Button>
+            <div className="space-y-3 border-t pt-6">
+              <h3 className="text-base font-semibold">Courier services</h3>
+              <IntegrationsPanel groups={["steadfast", "carrybee", "pathao"]} />
+            </div>
           </div>
         )}
 
@@ -745,6 +756,33 @@ export function SettingsClient({
                   </div>
                 )}
 
+                <div className="pt-4 border-t border-slate-100 space-y-3">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Timing and messages</p>
+                  <p className="text-xs text-slate-500">You can write {"{name} {items} {total} {link}"} in any message, and {"{coupon} {discount}"} in the second email. A blank box goes back to the standard wording.</p>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {([
+                      ["abandoned_email1_hours", "First email after (hours)"],
+                      ["abandoned_email2_hours", "Second email after (hours)"],
+                      ["abandoned_email1_subject", "First email subject"],
+                      ["abandoned_email2_subject", "Second email subject"],
+                      ["abandoned_email1_note", "First email note"],
+                      ["abandoned_email2_note", "Second email note"],
+                      ["abandoned_sms_hours", "SMS after (hours)"],
+                      ["abandoned_sms_message", "SMS message"],
+                      ["abandoned_whatsapp_message", "WhatsApp message (sent by hand from Abandoned Carts)"],
+                    ] as const).map(([key, label]) => (
+                      <Field key={key} label={label}>
+                        <Input
+                          type={key.endsWith("_hours") ? "number" : "text"}
+                          min={key.endsWith("_hours") ? 1 : undefined}
+                          value={reminderText[key]}
+                          onChange={(e) => setReminderText((t) => ({ ...t, [key]: e.target.value }))}
+                        />
+                      </Field>
+                    ))}
+                  </div>
+                </div>
+
                 <Button onClick={handleSaveAbandonedCart} disabled={isAbandonedCartSaving}>
                   {isAbandonedCartSaving ? "Saving…" : "Save Automation & Coupon Settings"}
                 </Button>
@@ -771,7 +809,7 @@ export function SettingsClient({
                 />
                 <div className="grid grid-cols-2 gap-4">
                   <Field label="SMTP Username"><Input value={smtpUser} onChange={(e) => setSmtpUser(e.target.value)} placeholder="noreply@store.com" /></Field>
-                  <Field label="SMTP Password"><Input type="password" value={smtpPass} onChange={(e) => setSmtpPass(e.target.value)} placeholder="App password" /></Field>
+                  <Field label="SMTP Password"><Input type="password" autoComplete="new-password" value={smtpPass} onChange={(e) => setSmtpPass(e.target.value)} placeholder="App password" /></Field>
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <Field label="From Name"><Input value={smtpFromName} onChange={(e) => setSmtpFromName(e.target.value)} placeholder="Mini Bunny" /></Field>
@@ -783,6 +821,10 @@ export function SettingsClient({
                 <Button onClick={handleSaveSmtp} disabled={isSmtpSaving}>{isSmtpSaving ? "Saving…" : "Save Custom SMTP Settings"}</Button>
               </CardContent>
             </Card>
+            <div className="space-y-3 border-t pt-6">
+              <h3 className="text-base font-semibold">SMS and WhatsApp</h3>
+              <IntegrationsPanel groups={["sms", "whatsapp"]} />
+            </div>
           </div>
         )}
 
@@ -790,7 +832,7 @@ export function SettingsClient({
         {activeTab === "tracking" && (
           <div className="space-y-6">
             <div>
-              <h2 className="text-lg font-semibold">Tracking & SEO</h2>
+              <h2 className="text-lg font-semibold">Marketing & SEO</h2>
               <p className="text-sm text-muted-foreground">Analytics IDs and default meta tags.</p>
             </div>
             <Card>
@@ -842,18 +884,11 @@ export function SettingsClient({
                 </Field>
               </CardContent>
             </Card>
-            <Button onClick={handleSaveTracking} disabled={isTrackingSaving}>{isTrackingSaving ? "Saving…" : "Save Tracking & SEO"}</Button>
-          </div>
-        )}
-
-        {/* Integrations (SMS, couriers, WhatsApp) */}
-        {activeTab === "integrations" && (
-          <div className="space-y-4">
-            <div>
-              <h2 className="text-lg font-semibold">Integrations</h2>
-              <p className="text-sm text-muted-foreground">API keys for SMS, couriers and WhatsApp.</p>
+            <Button onClick={handleSaveTracking} disabled={isTrackingSaving}>{isTrackingSaving ? "Saving…" : "Save Marketing & SEO"}</Button>
+            <div className="space-y-3 border-t pt-6">
+              <h3 className="text-base font-semibold">Meta server-side tracking</h3>
+              <IntegrationsPanel groups={["meta"]} />
             </div>
-            <IntegrationsPanel />
           </div>
         )}
 

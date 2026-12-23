@@ -5,6 +5,7 @@ import { logAudit } from "@/lib/auditLog"
 import { sendShippingDispatched } from "@/lib/email"
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  if (!(await requireAdmin())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   const { id } = await params
   const shipments = await prisma.orderShipment.findMany({
     where: { orderId: id },

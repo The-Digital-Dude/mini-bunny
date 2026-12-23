@@ -80,17 +80,19 @@ export async function bulkCreate(orders: SteadfastOrder[]): Promise<SteadfastCon
 }
 
 /**
- * Verify HMAC-SHA256 signature for incoming Steadfast Webhooks
+ * A webhook call is genuine only if it carries our webhook token, either as
+ * "Authorization: Bearer <token>" or as an HMAC-SHA256 X-Signature of the body.
+ * With no token configured every call is refused.
  */
-export async function verifySteadfastWebhook(rawBody: string, signature: string | null): Promise<boolean> {
-  const secretKey = await getIntegration("steadfast_secret_key")
-  if (!secretKey) return true // Allow if secret is not configured
-  if (!signature) return false
+export async function verifySteadfastWebhook(rawBody: string, headers: Headers): Promise<boolean> {
+  const token = await getIntegration("steadfast_webhook_token")
+  if (!token) return false
 
-  try {
-    const expected = crypto.createHmac("sha256", secretKey).update(rawBody).digest("hex")
-    return crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expected))
-  } catch {
-    return false
+  const same = (a: string, b: string) => {
+    const x = Buffer.from(a)
+    const y = Buffer.from(b)
+    return x.length === y.length && crypto.timingSafeEqual(x, y)
   }
+  if (same(headers.get("authorization") || "", `Bearer ${token}`)) return true
+  return same(headers.get("x-signature") || "", crypto.createHmac("sha256", token).update(rawBody).digest("hex"))
 }

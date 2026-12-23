@@ -1,3 +1,4 @@
+import { bdDate } from "@/lib/bdTime"
 import { NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
 import { subDays, startOfMonth } from "date-fns"
@@ -91,7 +92,7 @@ export async function GET(req: Request) {
       statusCounts[o.status] = (statusCounts[o.status] || 0) + 1
 
       // Daily trend
-      const dateStr = o.createdAt.toISOString().split("T")[0]
+      const dateStr = bdDate(o.createdAt)
       if (!dailyRevenueMap[dateStr]) dailyRevenueMap[dateStr] = { revenue: 0, orders: 0 }
       dailyRevenueMap[dateStr].revenue += orderTotal
       dailyRevenueMap[dateStr].orders += 1
@@ -157,7 +158,7 @@ export async function GET(req: Request) {
     // Raw export rows
     const exportData = orders.map(o => ({
       OrderNumber: o.orderNumber,
-      Date: o.createdAt.toISOString().split("T")[0],
+      Date: bdDate(o.createdAt),
       Status: o.status,
       Customer: o.shippingName,
       Phone: o.shippingPhone,

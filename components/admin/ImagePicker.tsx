@@ -50,7 +50,7 @@ export default function ImagePicker({ value, onChange, bucket }: Props) {
   return (
     <div className="space-y-2">
       {value ? (
-        <div className="relative inline-block">
+        <div className="relative w-fit">
           <div className="relative w-32 h-32 rounded-lg overflow-hidden border border-border">
             <Image src={value} alt="Preview" fill sizes="128px" className="object-cover" />
           </div>

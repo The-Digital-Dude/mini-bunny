@@ -21,8 +21,8 @@ export async function GET() {
       lowStockProducts,
     ] = await Promise.all([
       prisma.order.count({ where: { status: { in: ["PENDING", "CONFIRMED"] } } }).catch(() => 0),
-      prisma.productVariant.count({ where: { stock: { lte: 5, gt: 0 } } }).catch(() => 0),
-      prisma.productVariant.count({ where: { stock: 0 } }).catch(() => 0),
+      prisma.productVariant.count({ where: { stock: { lte: 5, gt: 0 }, product: { isActive: true } } }).catch(() => 0),
+      prisma.productVariant.count({ where: { stock: 0, product: { isActive: true } } }).catch(() => 0),
       prisma.returnRequest.count({ where: { status: "PENDING" } }).catch(() => 0),
       prisma.giftCard.count({ where: { paymentStatus: "PENDING_VERIFICATION" } }).catch(() => 0),
       prisma.order.findMany({
@@ -32,7 +32,7 @@ export async function GET() {
         select: { id: true, orderNumber: true, total: true, shippingName: true, createdAt: true },
       }).catch(() => []),
       prisma.productVariant.findMany({
-        where: { stock: { lte: 5 } },
+        where: { stock: { lte: 5 }, product: { isActive: true } },
         take: 3,
         orderBy: { stock: "asc" },
         include: { product: { select: { name: true } } },

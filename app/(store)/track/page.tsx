@@ -17,6 +17,7 @@ const STATUS_META: Record<string, { label: string; icon: any; color: string }> =
 
 export default function TrackOrderPage() {
   const [orderNumber, setOrderNumber] = useState("")
+  const [phone, setPhone] = useState("")
   const [loading, setLoading] = useState(false)
   const [order, setOrder] = useState<any>(null)
   const [searched, setSearched] = useState(false)
@@ -31,7 +32,7 @@ export default function TrackOrderPage() {
       const res = await fetch("/api/store/track-order", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ orderNumber: orderNumber.trim() }),
+        body: JSON.stringify({ orderNumber: orderNumber.trim(), phone }),
       })
       const data = await res.json()
       if (!res.ok) {
@@ -66,6 +67,17 @@ export default function TrackOrderPage() {
             value={orderNumber}
             onChange={(e) => setOrderNumber(e.target.value)}
             placeholder="e.g. ORD-2026-0001"
+            className="w-full bg-bunny-muted border border-transparent focus:border-bunny-blue focus:bg-white rounded-xl px-4 py-3.5 text-sm outline-none transition-all font-mono"
+          />
+        </div>
+        <div className="space-y-1.5 mb-4">
+          <label className="text-xs font-bold uppercase tracking-widest text-bunny-text-muted">Phone used on the order</label>
+          <input
+            required
+            type="tel"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            placeholder="01XXXXXXXXX"
             className="w-full bg-bunny-muted border border-transparent focus:border-bunny-blue focus:bg-white rounded-xl px-4 py-3.5 text-sm outline-none transition-all font-mono"
           />
         </div>

@@ -1,3 +1,4 @@
+import { nextOrderNumber } from "@/lib/orderNumber"
 import { NextResponse } from "next/server"
 import { takeStock } from "@/lib/stock"
 import { Prisma } from "@prisma/client"
@@ -88,8 +89,7 @@ export async function POST(req: Request) {
             const ok = await takeStock(tx, item.variantId, item.quantity, "SALE", clientOrderId || undefined)
             if (!ok) throw new SaleError(`Insufficient stock for ${item.name} (${item.size})`)
           }
-          const count = await tx.order.count()
-          const orderNumber = `ORD-${year}-${String(count + 1 + attempt).padStart(4, "0")}`
+          const orderNumber = await nextOrderNumber(tx)
           const order = await tx.order.create({
             data: {
               orderNumber,

@@ -28,7 +28,7 @@ export function useAbandonedCart(email?: string, phone?: string, name?: string) 
   }, [items, email, phone, name])
 }
 
-function getOrCreateSessionId(): string {
+export function getOrCreateSessionId(): string {
   const key = "minibunny_cart_session"
   let id = typeof window !== "undefined" ? (localStorage.getItem(key) || localStorage.getItem("minibunny_cart_session")) : null
   if (!id) {

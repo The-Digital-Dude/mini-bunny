@@ -1,5 +1,6 @@
 "use client"
 
+import { bdDate } from "@/lib/bdTime"
 import { useState } from "react"
 import { usePagination, Pager } from "@/components/admin/Pager"
 import { useRouter } from "next/navigation"
@@ -43,7 +44,7 @@ export function ExpenseClient({ data }: { data: Expense[] }) {
   const [editing, setEditing] = useState<Expense | null>(null)
   const [selectedCategory, setSelectedCategory] = useState("Marketing & Ads")
   const [amount, setAmount] = useState("")
-  const [date, setDate] = useState(new Date().toISOString().slice(0, 10))
+  const [date, setDate] = useState(bdDate())
   const [note, setNote] = useState("")
   const [submitting, setSubmitting] = useState(false)
 
@@ -84,7 +85,7 @@ export function ExpenseClient({ data }: { data: Expense[] }) {
     setEditing(null)
     setSelectedCategory("Marketing & Ads")
     setAmount("")
-    setDate(new Date().toISOString().slice(0, 10))
+    setDate(bdDate())
     setNote("")
     setIsDialogOpen(true)
   }

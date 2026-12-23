@@ -22,8 +22,6 @@ export default async function CheckoutPage({
     const cart = await prisma.abandonedCart.findUnique({ where: { sessionId: recover } }).catch(() => null)
     if (cart && !cart.isRecovered) {
       try { recoveredItems = JSON.parse(cart.items) } catch {}
-      // Mark recovered
-      prisma.abandonedCart.update({ where: { id: cart.id }, data: { isRecovered: true, recoveredAt: new Date() } }).catch(() => {})
     }
   }
 
@@ -53,7 +51,7 @@ export default async function CheckoutPage({
   if (!hasNagadGateway && !nagadMerchantNumber) enabledMethods = enabledMethods.filter(m => m !== "NAGAD")
   if (enabledMethods.length === 0) enabledMethods = ["COD"]
 
-  // gateways appear once their credentials are saved in Settings → Integrations
+  // gateways appear once their credentials are saved in Settings
   if ((await getIntegration("ssl_store_id")) && (await getIntegration("ssl_store_password"))) enabledMethods.push("SSLCOMMERZ")
   if ((await getIntegration("uddoktapay_base_url")) && (await getIntegration("uddoktapay_api_key"))) enabledMethods.push("UDDOKTAPAY")
 

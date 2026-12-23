@@ -1,5 +1,6 @@
 "use client"
 
+import { bdDate } from "@/lib/bdTime"
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -60,7 +61,7 @@ export default function BookingForm({ serviceId }: { serviceId: string }) {
       <div className="grid grid-cols-2 gap-3">
         <div>
           <label className="text-sm font-medium">Date *</label>
-          <Input type="date" value={form.bookingDate} min={new Date().toISOString().split("T")[0]} onChange={e => setForm({ ...form, bookingDate: e.target.value })} />
+          <Input type="date" value={form.bookingDate} min={bdDate()} onChange={e => setForm({ ...form, bookingDate: e.target.value })} />
         </div>
         <div>
           <label className="text-sm font-medium">Time</label>

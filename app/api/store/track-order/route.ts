@@ -1,11 +1,18 @@
+import { checkRateLimit } from "@/lib/rateLimit"
 import { NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
 
 export async function POST(req: Request) {
   try {
-    const { orderNumber } = await req.json()
-    if (!orderNumber) {
-      return NextResponse.json({ error: "Order number is required" }, { status: 400 })
+    const ip = req.headers.get("x-forwarded-for")?.split(",")[0] || "unknown"
+    if (!(await checkRateLimit(ip, "track")).allowed) {
+      return NextResponse.json({ error: "Too many tries. Please wait a minute." }, { status: 429 })
+    }
+
+    const { orderNumber, phone } = await req.json()
+    const digits = (v: unknown) => String(v ?? "").replace(/\D/g, "").slice(-10)
+    if (!orderNumber || digits(phone).length < 10) {
+      return NextResponse.json({ error: "Order number and the phone number used on the order are required" }, { status: 400 })
     }
 
     const order = await prisma.order.findFirst({
@@ -17,8 +24,9 @@ export async function POST(req: Request) {
       },
     })
 
-    if (!order) {
-      return NextResponse.json({ error: "No order found with that order number" }, { status: 404 })
+    // one answer for both cases, so order numbers cannot be probed
+    if (!order || digits(order.shippingPhone) !== digits(phone)) {
+      return NextResponse.json({ error: "No order found with that order number and phone" }, { status: 404 })
     }
 
     return NextResponse.json({
@@ -42,6 +50,7 @@ export async function POST(req: Request) {
       statusLogs: order.statusLogs.map((l) => ({ status: l.status, createdAt: l.createdAt })),
     })
   } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 })
+    console.error("track-order", error)
+    return NextResponse.json({ error: "Could not look up the order" }, { status: 500 })
   }
 }

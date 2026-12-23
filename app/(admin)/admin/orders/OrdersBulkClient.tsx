@@ -82,6 +82,35 @@ export default function OrdersBulkClient({
     }
   }
 
+  const [courier, setCourier] = useState("")
+
+  // one booking at a time, so one bad address does not stop the rest
+  async function bookSelected() {
+    const name = courier === "carrybee" ? "Carrybee" : "Steadfast"
+    const ids = Array.from(selected)
+    if (!courier || !ids.length || !confirm(`Book ${ids.length} real parcel(s) with ${name}?`)) return
+    setLoading(true)
+    const failed: string[] = []
+    for (const id of ids) {
+      const number = orders.find((o) => o.id === id)?.orderNumber || id
+      try {
+        const res = await fetch(`/api/courier/${courier}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ orderId: id }),
+        })
+        if (!res.ok) failed.push(`${number}: ${(await res.json()).error || res.status}`)
+      } catch {
+        failed.push(`${number}: no connection`)
+      }
+    }
+    if (ids.length > failed.length) toast.success(`${ids.length - failed.length} booked with ${name}`)
+    if (failed.length) toast.error(`${failed.length} not booked. ${failed.slice(0, 3).join(" | ")}`, { duration: 15000 })
+    setSelected(new Set())
+    setLoading(false)
+    router.refresh()
+  }
+
   function printSelected() {
     const ids = Array.from(selected).join(",")
     window.open(
@@ -117,6 +146,23 @@ export default function OrdersBulkClient({
             className="h-8 px-3.5 rounded-xl bg-sky-600 text-xs font-bold text-white hover:bg-sky-700 disabled:opacity-50 transition-colors shadow-2xs"
           >
             {loading ? "Updating…" : "Apply"}
+          </button>
+          <select
+            value={courier}
+            onChange={(e) => setCourier(e.target.value)}
+            aria-label="Courier"
+            className="h-8 rounded-xl border border-sky-200 bg-white px-2.5 text-xs font-semibold text-slate-800"
+          >
+            <option value="">Choose courier…</option>
+            <option value="steadfast">Steadfast</option>
+            <option value="carrybee">Carrybee</option>
+          </select>
+          <button
+            onClick={bookSelected}
+            disabled={!courier || loading}
+            className="h-8 px-3.5 rounded-xl bg-slate-900 text-xs font-bold text-white disabled:opacity-50"
+          >
+            {loading ? "Working…" : "Book parcels"}
           </button>
           <button
             onClick={printSelected}

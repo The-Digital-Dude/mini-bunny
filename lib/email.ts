@@ -762,9 +762,25 @@ export type AbandonedCartPayload = {
   recoveryUrl: string
   discountCode?: string
   note?: string
+  subject?: string
 }
 
-export function renderAbandonedCartHtml(data: AbandonedCartPayload, store: any) {
+export function renderAbandonedCartHtml(input: AbandonedCartPayload, store: any) {
+  // cart contents come from the visitor's browser, so nothing in them is trusted as HTML
+  const esc = (v: unknown) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;")
+  const data = {
+    ...input,
+    customerName: esc(input.customerName),
+    note: input.note && esc(input.note),
+    cartItems: input.cartItems.map((i) => ({
+      ...i,
+      name: esc(i.name),
+      size: i.size && esc(i.size),
+      image: i.image && /^https?:\/\//.test(i.image) ? esc(i.image) : undefined,
+      quantity: Number(i.quantity) || 1,
+      price: Number(i.price) || 0,
+    })),
+  }
   const itemRows = data.cartItems.map((i) => `
     <tr class="item-row">
       <td style="width: 50px;">
@@ -810,6 +826,7 @@ export function renderAbandonedCartHtml(data: AbandonedCartPayload, store: any) 
         <div style="font-family: monospace; font-size: 18px; font-weight: 800; color: #047857; letter-spacing: 2px;">${data.discountCode}</div>
       </div>
     ` : ""}
+    ${data.note ? `<div style="background: #EFF6FF; border-radius: 10px; padding: 12px 14px; font-size: 13px; color: #1E40AF; margin-top: 16px;">${data.note}</div>` : ""}
   `
 
   return boutiqueEmailTemplate({
@@ -830,7 +847,7 @@ export function renderAbandonedCartHtml(data: AbandonedCartPayload, store: any) 
 export async function sendAbandonedCartEmail(data: AbandonedCartPayload) {
   const store = await getStoreMeta()
   const html = renderAbandonedCartHtml(data, store)
-  await sendMail(data.to, `Your baby bag is waiting — ${store.name}`, html)
+  await sendMail(data.to, `${data.subject || "Your baby bag is waiting"} — ${store.name}`, html)
 }
 
 // ---------------------------------------------------------------------------

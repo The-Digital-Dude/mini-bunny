@@ -1,5 +1,6 @@
 "use client"
 
+import { bdDate } from "@/lib/bdTime"
 import { useState } from "react"
 import Link from "next/link"
 import {
@@ -90,8 +91,8 @@ export default function ExportClient() {
     const end = new Date()
     const start = new Date()
     start.setDate(start.getDate() - (days - 1))
-    setFrom(start.toISOString().split("T")[0])
-    setTo(end.toISOString().split("T")[0])
+    setFrom(bdDate(start))
+    setTo(bdDate(end))
   }
 
   function clearDates() {
@@ -116,7 +117,7 @@ export default function ExportClient() {
       const url = URL.createObjectURL(blob)
       const a = document.createElement("a")
       a.href = url
-      const dateSuffix = new Date().toISOString().split("T")[0]
+      const dateSuffix = bdDate()
       a.download = `mini-bunny-${selectedPreset}-${dateSuffix}.csv`
       document.body.appendChild(a)
       a.click()

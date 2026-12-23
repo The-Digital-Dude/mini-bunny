@@ -2,9 +2,10 @@ import { NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
 import { sendAbandonedCartEmail } from "@/lib/email"
 import { sendSms, smsConfigured } from "@/lib/sms"
+import { cartReminderSettings, fillReminder, itemSummary } from "@/lib/cartReminder"
 
 // Called by Supabase Cron every hour (supabase/cron.sql): GET /api/cron/abandoned-cart
-// Sends email 1 at 1h, email 2 at 24h (with optional coupon incentive)
+// Sends two emails and one SMS; timing and wording come from Admin → Settings
 export async function GET(req: Request) {
   const authHeader = req.headers.get("authorization")
   if (!process.env.CRON_SECRET || authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
@@ -15,13 +16,18 @@ export async function GET(req: Request) {
   // the email switch only gates emails; SMS has its own switch below
   const emailOn = setting?.value === "true"
 
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.minibunny.com"
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://minibunnybd.com"
   const now = Date.now()
   // never email carts older than a week, so turning this on does not blast an old backlog
   const oldest = new Date(now - 7 * 24 * 60 * 60 * 1000)
 
-  // ── Email 1: after 1 hour ────────────────────────────────────────────────
-  const email1Cutoff = new Date(now - 60 * 60 * 1000)
+  const text = cartReminderSettings(await prisma.setting.findMany({ where: { key: { startsWith: "abandoned_" } } }))
+  const hours = (v: string, fallback: number) => (Number(v) > 0 ? Number(v) : fallback) * 60 * 60 * 1000
+  const wait1 = hours(text.abandoned_email1_hours, 1)
+  const wait2 = hours(text.abandoned_email2_hours, 24)
+
+  // ── Email 1 ────────────────────────────────────────────────
+  const email1Cutoff = new Date(now - wait1)
   const email1Carts = !emailOn ? [] : await prisma.abandonedCart.findMany({
     where: {
       createdAt: { gte: oldest },
@@ -39,7 +45,10 @@ export async function GET(req: Request) {
       const items = JSON.parse(cart.items || "[]") as any[]
       if (!items.length || !cart.email) continue
       const cartTotal = items.reduce((s: number, i: any) => s + i.price * i.quantity, 0)
+      const values = { name: cart.name || "there", items: itemSummary(items), total: cartTotal.toLocaleString() }
       await sendAbandonedCartEmail({
+        subject: fillReminder(text.abandoned_email1_subject, values),
+        note: fillReminder(text.abandoned_email1_note, values),
         to: cart.email,
         customerName: cart.name || "there",
         cartItems: items,
@@ -54,16 +63,16 @@ export async function GET(req: Request) {
     } catch {}
   }
 
-  // ── Email 2: after 24 hours (with discount coupon if available) ──────────
-  const email2Cutoff = new Date(now - 24 * 60 * 60 * 1000)
+  // ── Email 2: later follow-up, with the discount coupon if there is one ──────────
+  // counted from the first email, so the gap between the two stays as configured
+  const email2Cutoff = new Date(now - Math.max(wait2 - wait1, 60 * 60 * 1000))
   const email2Carts = !emailOn ? [] : await prisma.abandonedCart.findMany({
     where: {
       createdAt: { gte: oldest },
-      email1SentAt: { not: null },
+      email1SentAt: { lte: email2Cutoff },
       email2SentAt: null,
       isRecovered: false,
       email: { not: null },
-      updatedAt: { lte: email2Cutoff },
     },
     take: 100,
   })
@@ -93,16 +102,23 @@ export async function GET(req: Request) {
       let recoveryUrl = `${siteUrl}/checkout?recover=${cart.sessionId}`
       if (recoveryCoupon) recoveryUrl += `&coupon=${recoveryCoupon.code}`
 
-      // Reuse the same email template; add note about discount
+      const values = {
+        name: cart.name || "there",
+        items: itemSummary(items),
+        total: cartTotal.toLocaleString(),
+        coupon: recoveryCoupon?.code || "",
+        discount: recoveryCoupon ? (recoveryCoupon.type === "PERCENTAGE" ? `${recoveryCoupon.value}% off` : `৳${recoveryCoupon.value} off`) : "",
+      }
+      // a note that promises a code is replaced when there is no active coupon
+      const note = !recoveryCoupon && /\{(coupon|discount)\}/.test(text.abandoned_email2_note) ? text.abandoned_email1_note : text.abandoned_email2_note
       await sendAbandonedCartEmail({
         to: cart.email,
         customerName: cart.name || "there",
         cartItems: items,
         cartTotal,
         recoveryUrl,
-        note: recoveryCoupon
-          ? `Use code ${recoveryCoupon.code} for ${recoveryCoupon.type === "PERCENTAGE" ? `${recoveryCoupon.value}% off` : `৳${recoveryCoupon.value} off`} — today only!`
-          : "Your items won't stay reserved for long.",
+        subject: fillReminder(text.abandoned_email2_subject, values),
+        note: fillReminder(note, values),
       })
       await prisma.abandonedCart.update({
         where: { id: cart.id },
@@ -112,7 +128,7 @@ export async function GET(req: Request) {
     } catch {}
   }
 
-  // ── SMS reminder: after 2 hours, for carts that left a phone number ────────
+  // ── SMS reminder, for carts that left a phone number ────────
   // email3SentAt doubles as the "SMS reminder sent" marker (no email 3 exists), so no schema change is needed.
   let sentSms = 0
   let smsProcessed = 0
@@ -122,7 +138,7 @@ export async function GET(req: Request) {
         email3SentAt: null,
         isRecovered: false,
         phone: { not: null },
-        updatedAt: { lte: new Date(now - 2 * 60 * 60 * 1000), gte: new Date(now - 3 * 24 * 60 * 60 * 1000) },
+        updatedAt: { lte: new Date(now - hours(text.abandoned_sms_hours, 2)), gte: new Date(now - 3 * 24 * 60 * 60 * 1000) },
       },
       take: 50,
     })
@@ -131,9 +147,12 @@ export async function GET(req: Request) {
       try {
         const items = JSON.parse(cart.items || "[]") as any[]
         if (!items.length || !cart.phone) continue
-        const first = items[0]?.name ? String(items[0].name).slice(0, 40) : "your items"
-        const more = items.length > 1 ? ` + ${items.length - 1} more` : ""
-        const msg = `Mini Bunny: you left ${first}${more} in your cart. Complete your order: ${siteUrl}/checkout?recover=${cart.sessionId}`
+        const msg = fillReminder(text.abandoned_sms_message, {
+          name: cart.name || "there",
+          items: itemSummary(items),
+          total: items.reduce((t: number, i: any) => t + i.price * i.quantity, 0).toLocaleString(),
+          link: `${siteUrl}/checkout?recover=${cart.sessionId}`,
+        })
         const ok = await sendSms(cart.phone, msg)
         // mark even on failure after one try so a bad number is not retried every hour
         await prisma.abandonedCart.update({ where: { id: cart.id }, data: { email3SentAt: new Date() } })

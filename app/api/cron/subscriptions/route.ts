@@ -1,3 +1,4 @@
+import { nextOrderNumber } from "@/lib/orderNumber"
 import { NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
 import { takeStock } from "@/lib/stock"
@@ -32,10 +33,9 @@ export async function GET(req: Request) {
 
       await prisma.$transaction(async (tx) => {
         if (!(await takeStock(tx, variant.id, sub.quantity, "SALE"))) throw new Error("Out of stock")
-        const count = await tx.order.count()
         const order = await tx.order.create({
           data: {
-            orderNumber: `ORD-${new Date().getFullYear()}-${String(count + 1).padStart(4, "0")}`,
+            orderNumber: await nextOrderNumber(tx),
             userId: sub.userId, status: "PENDING", paymentStatus: "UNPAID", paymentMethod: "COD",
             subtotal, shippingCharge: shipping, total: subtotal + shipping, note: "Subscription order",
             shippingName: address.fullName, shippingPhone: address.phone, shippingAddress: address.address,

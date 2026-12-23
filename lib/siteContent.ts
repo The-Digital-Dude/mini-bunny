@@ -46,7 +46,7 @@ export const SECTIONS: Record<string, Section> = {
     help: "The /gifts page and the build-a-hamper tool.",
     fields: [
       t("heading", "Page heading"), area("subheading", "Text under heading"),
-      list("cards", "Gift category cards", [t("emoji", "Emoji"), t("title", "Title"), area("text", "Text"), t("tag", "Tag"), t("link", "Link")]),
+      list("cards", "Gift category cards", [img("image", "Picture"), t("emoji", "Emoji"), t("title", "Title"), area("text", "Text"), t("tag", "Tag"), t("link", "Link")]),
       t("bannerTitle", "Banner title (blank hides banner)"), area("bannerText", "Banner text"), t("bannerButton", "Banner button"), t("bannerLink", "Banner link"),
       t("hamperTitle", "Hamper builder title"), t("hamperDiscount", "Hamper discount %"),
       list("hamperItems", "Hamper choices (add products for each step)", [{ key: "step", label: "Step", type: "select", options: HAMPER_STEPS }, { key: "productId", label: "Product", type: "product" }]),

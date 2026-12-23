@@ -75,7 +75,7 @@ export async function sendPurchaseEvent(input: PurchaseEventInput): Promise<void
       ],
       // When set, routes events to Events Manager's Test Events tool only —
       // excluded from normal reporting and ad optimization. MUST be unset in
-      // production. Set it in Settings → Integrations only while testing this
+      // production. Set it in Settings only while testing this
       // integration so test calls never pollute real conversion data again.
       ...(testCode && { test_event_code: testCode }),
     }

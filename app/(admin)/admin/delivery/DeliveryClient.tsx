@@ -124,6 +124,7 @@ export function DeliveryClient({
           <SelectContent>
             <SelectItem value="all">All Couriers</SelectItem>
             <SelectItem value="PATHAO">Pathao</SelectItem>
+            <SelectItem value="CARRYBEE">Carrybee</SelectItem>
             <SelectItem value="STEADFAST">Steadfast</SelectItem>
           </SelectContent>
         </Select>

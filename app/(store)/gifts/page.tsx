@@ -88,13 +88,20 @@ export default async function GiftsPage() {
         
         {/* Gift Categories Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {content.cards.map((c: any, i: number) => (
+          {content.cards.map((c: any, i: number) => {
+            // chosen in admin, otherwise one of our own illustrations, matched to where the card leads
+            const art = c.link?.includes("gift-card") ? "gift-cards" : c.link?.includes("bundle") ? "bundles" : "box"
+            const picture = c.image || `/gifts/${art}.svg`
+            return (
             <FadeIn key={c.title} delay={i * 0.1}>
               <Link
                 href={c.link || "/shop"}
-                className="group p-8 bg-white rounded-3xl border border-[#D4ECFD] hover:border-[#F3849B] shadow-sm hover:shadow-bunny-pink transition-all duration-300 flex flex-col justify-between h-full hover:-translate-y-1"
+                className="group p-5 bg-white rounded-3xl border border-[#D4ECFD] hover:border-[#F3849B] shadow-sm hover:shadow-bunny-pink transition-all duration-300 flex flex-col justify-between h-full hover:-translate-y-1"
               >
                 <div className="space-y-3">
+                    <div className="relative aspect-[4/3] rounded-2xl overflow-hidden bg-[#F3FAFF]">
+                      <Image src={picture} alt={c.title} fill sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw" className="object-cover group-hover:scale-105 transition-transform duration-500" />
+                    </div>
                   <div className="flex items-center justify-between">
                     <span className="text-3xl">{c.emoji}</span>
                     <span className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#FFF0F3] text-[#C4336A]">
@@ -115,7 +122,7 @@ export default async function GiftsPage() {
                 </div>
               </Link>
             </FadeIn>
-          ))}
+          )})}
         </div>
 
         {/* Gift Wrapping Feature Highlight Banner */}

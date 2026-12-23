@@ -1,5 +1,6 @@
 "use client"
 
+import { bdHour } from "@/lib/bdTime"
 import { useState, useMemo, useEffect } from "react"
 import { toast } from "sonner"
 import { useRouter } from "next/navigation"
@@ -98,7 +99,7 @@ export default function VariantSelector({
   // Delivery estimate: order before 3pm -> ships today
   const now = new Date()
   const cutoffHour = 15
-  const shipsToday = now.getHours() < cutoffHour
+  const shipsToday = bdHour(now) < cutoffHour
   const dispatchDay = shipsToday ? "today" : "tomorrow"
   const arrivalDays = "2–4 business days across Bangladesh"
 

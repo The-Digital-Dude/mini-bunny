@@ -1,3 +1,4 @@
+import { nextOrderNumber } from "@/lib/orderNumber"
 import { NextResponse } from "next/server"
 import { takeStock } from "@/lib/stock"
 import { auth } from "@/lib/auth"
@@ -229,8 +230,7 @@ export async function POST(req: Request) {
         }
       }
 
-      const orderCount = await tx.order.count()
-      const orderNumber = `ORD-${new Date().getFullYear()}-${String(orderCount + 1).padStart(4, "0")}`
+      const orderNumber = await nextOrderNumber(tx)
 
       return tx.order.create({
         data: {
@@ -477,6 +477,19 @@ export async function POST(req: Request) {
     } catch {}
     prisma.funnelEvent.create({
       data: { event: "purchase", orderId: order.id, metadata: JSON.stringify({ total: serverTotal, items: items.length, source: attr.s || "DIRECT", campaign: attr.c || "" }) },
+    }).catch(() => {})
+
+    // This shopper has ordered, so stop any cart reminders for them
+    prisma.abandonedCart.updateMany({
+      where: {
+        isRecovered: false,
+        OR: [
+          ...(toEmail ? [{ email: toEmail }] : []),
+          ...(address.phone ? [{ phone: address.phone }] : []),
+          ...(body.cartSessionId ? [{ sessionId: String(body.cartSessionId) }] : []),
+        ],
+      },
+      data: { isRecovered: true, recoveredAt: new Date(), orderId: order.id },
     }).catch(() => {})
 
     // Meta Conversions API — server-side Purchase event (fire-and-forget).

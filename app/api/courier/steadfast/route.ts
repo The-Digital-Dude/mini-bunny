@@ -24,6 +24,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Order not found" }, { status: 404 })
     }
 
+    if (order.delivery?.consignmentId) return NextResponse.json({ error: "This order is already booked with a courier" }, { status: 409 })
+    if (["CANCELLED", "DELIVERED", "RETURNED"].includes(order.status)) {
+      return NextResponse.json({ error: `This order is ${order.status.toLowerCase()}` }, { status: 409 })
+    }
+
     const addressParts = [
       order.shippingAddress,
       order.shippingArea,

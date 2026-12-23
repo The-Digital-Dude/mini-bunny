@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Plus, Tag, Pencil, Trash2, Ruler, X, CornerDownRight, FolderPlus, Layers } from "lucide-react"
+import { Plus, Tag, Pencil, Trash2, Ruler, X, CornerDownRight, FolderPlus, Layers, ChevronUp, ChevronDown } from "lucide-react"
 import Image from "next/image"
 import ImagePicker from "@/components/admin/ImagePicker"
 
@@ -40,6 +40,7 @@ const emptyForm = (parentId: string | null = null) => ({
   showOnNavbar: true,
   showOnHomepage: true,
   sortOrder: 0,
+  after: "", // id of the category this one follows; empty means first
 })
 
 function slugify(s: string) {
@@ -204,9 +205,32 @@ export function CategoryClient({ data }: { data: Category[] }) {
   // Top-level parent categories available as parent choices
   const parentOptions = data.filter((c) => !c.parentId && c.id !== editingId)
 
+  // categories sharing a parent, in the order the store shows them
+  const siblingsOf = (parentId: string | null) =>
+    data.filter((c) => (c.parentId || null) === parentId).sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name))
+
+  async function saveOrder(ids: string[]) {
+    const res = await fetch("/api/admin/categories/reorder", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ids }),
+    })
+    if (!res.ok) toast.error("Failed to save the order")
+    router.refresh()
+  }
+
+  function move(c: Category, step: -1 | 1) {
+    const ids = siblingsOf(c.parentId || null).map((x) => x.id)
+    const i = ids.indexOf(c.id)
+    const j = i + step
+    if (j < 0 || j >= ids.length) return
+    ;[ids[i], ids[j]] = [ids[j], ids[i]]
+    saveOrder(ids)
+  }
+
   function openAdd(parentId: string | null = null) {
     setEditingId(null)
-    setForm(emptyForm(parentId))
+    setForm({ ...emptyForm(parentId), after: siblingsOf(parentId).at(-1)?.id || "" })
     setError("")
     setOpen(true)
   }
@@ -223,6 +247,10 @@ export function CategoryClient({ data }: { data: Category[] }) {
       showOnNavbar: c.showOnNavbar,
       showOnHomepage: c.showOnHomepage,
       sortOrder: c.sortOrder,
+      after: (() => {
+        const siblings = siblingsOf(c.parentId || null)
+        return siblings[siblings.findIndex((x) => x.id === c.id) - 1]?.id || ""
+      })(),
     })
     setError("")
     setOpen(true)
@@ -245,9 +273,13 @@ export function CategoryClient({ data }: { data: Category[] }) {
       const res = await fetch(url, {
         method: editingId ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify({ ...form, after: undefined }),
       })
       if (res.ok) {
+        const saved = await res.json()
+        const ids = siblingsOf(form.parentId || null).map((x) => x.id).filter((id) => id !== saved.id)
+        ids.splice(ids.indexOf(form.after) + 1, 0, saved.id)
+        await saveOrder(ids)
         toast.success(editingId ? "Category updated" : "Category created")
         setOpen(false)
         router.refresh()
@@ -288,13 +320,13 @@ export function CategoryClient({ data }: { data: Category[] }) {
   }
 
   // Organize categories into hierarchical tree list
-  const topLevelCategories = data.filter((c) => !c.parentId)
+  const topLevelCategories = siblingsOf(null)
   const childCategories = data.filter((c) => !!c.parentId)
 
   const treeRows: { category: Category; isChild: boolean }[] = []
   topLevelCategories.forEach((parent) => {
     treeRows.push({ category: parent, isChild: false })
-    const children = childCategories.filter((child) => child.parentId === parent.id)
+    const children = siblingsOf(parent.id)
     children.forEach((child) => {
       treeRows.push({ category: child, isChild: true })
     })
@@ -338,7 +370,7 @@ export function CategoryClient({ data }: { data: Category[] }) {
 
       {/* Create / Edit Dialog */}
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-lg">
+        <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Tag className="h-4 w-4 text-[#17639B]" /> {editingId ? "Edit Category" : form.parentId ? "New Subcategory" : "New Category"}
@@ -350,7 +382,11 @@ export function CategoryClient({ data }: { data: Category[] }) {
               <label className="text-xs font-bold uppercase tracking-wider text-gray-700">Parent Category (Optional)</label>
               <select
                 value={form.parentId || ""}
-                onChange={(e) => setForm((f) => ({ ...f, parentId: e.target.value || null }))}
+                onChange={(e) => {
+                  const parentId = e.target.value || null
+                  const last = siblingsOf(parentId).filter((x) => x.id !== editingId).at(-1)?.id || ""
+                  setForm((f) => ({ ...f, parentId, after: last }))
+                }}
                 className="w-full mt-1.5 h-10 px-3 border border-gray-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#1F74B2]"
               >
                 <option value="">None (Top-Level Parent Category)</option>
@@ -406,13 +442,20 @@ export function CategoryClient({ data }: { data: Category[] }) {
             </div>
 
             <div>
-              <label className="text-xs font-bold uppercase tracking-wider text-gray-700">Sort Order</label>
-              <Input
-                type="number"
-                value={form.sortOrder}
-                onChange={(e) => setForm((f) => ({ ...f, sortOrder: parseInt(e.target.value) || 0 }))}
-                className="mt-1.5 rounded-xl"
-              />
+              <label className="text-xs font-bold uppercase tracking-wider text-gray-700">Position</label>
+              <select
+                value={form.after}
+                onChange={(e) => setForm((f) => ({ ...f, after: e.target.value }))}
+                className="w-full mt-1.5 h-10 px-3 border border-gray-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#1F74B2]"
+              >
+                <option value="">First</option>
+                {siblingsOf(form.parentId || null).filter((x) => x.id !== editingId).map((x, i, all) => (
+                  <option key={x.id} value={x.id}>
+                    After {x.name}{i === all.length - 1 ? " (last)" : ""}
+                  </option>
+                ))}
+              </select>
+              <p className="text-[11px] text-gray-500 mt-1">You can also use the arrows in the list.</p>
             </div>
 
             <div className="grid grid-cols-3 gap-3 p-3 bg-gray-50 rounded-xl border border-gray-100">
@@ -463,6 +506,25 @@ export function CategoryClient({ data }: { data: Category[] }) {
               <TableRow key={c.id} className={isChild ? "bg-sky-50/20 hover:bg-sky-50/40" : "hover:bg-gray-50/50"}>
                 <TableCell className="py-3.5 px-4">
                   <div className={`flex items-center gap-2 ${isChild ? "pl-6" : ""}`}>
+                    <div className={`flex flex-col shrink-0`}>
+                      {([-1, 1] as const).map((step) => {
+                        const siblings = siblingsOf(c.parentId || null)
+                        const i = siblings.findIndex((x) => x.id === c.id)
+                        const Arrow = step === -1 ? ChevronUp : ChevronDown
+                        return (
+                          <button
+                            key={step}
+                            type="button"
+                            aria-label={`Move ${c.name} ${step === -1 ? "up" : "down"}`}
+                            disabled={step === -1 ? i === 0 : i === siblings.length - 1}
+                            onClick={() => move(c, step)}
+                            className="h-4 w-5 flex items-center justify-center text-gray-500 hover:text-[#17639B] disabled:opacity-25"
+                          >
+                            <Arrow className="h-3.5 w-3.5" />
+                          </button>
+                        )
+                      })}
+                    </div>
                     {isChild ? (
                       <CornerDownRight className="w-4 h-4 text-[#17639B] shrink-0" />
                     ) : (

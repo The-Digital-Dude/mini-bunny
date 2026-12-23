@@ -1,3 +1,4 @@
+import { bdDate } from "@/lib/bdTime"
 import { NextRequest, NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
 import { requireAdmin } from "@/lib/auth"
@@ -62,7 +63,7 @@ export async function GET(req: NextRequest) {
   return new NextResponse(rows.join("\n"), {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": `attachment; filename="orders-${new Date().toISOString().split("T")[0]}.csv"`,
+      "Content-Disposition": `attachment; filename="orders-${bdDate()}.csv"`,
     },
   })
 }

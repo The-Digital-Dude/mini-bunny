@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge"
 import AdminPagination from "@/components/admin/AdminPagination"
 import { buildWaLink } from "@/lib/whatsapp"
 import { APP_URL } from "@/lib/appUrl"
+import { cartReminderSettings, fillReminder, itemSummary } from "@/lib/cartReminder"
 
 export const dynamic = "force-dynamic"
 
@@ -22,6 +23,7 @@ export default async function AbandonedCartsPage({ searchParams }: { searchParam
     prisma.abandonedCart.aggregate({ _sum: { subtotal: true } }),
     prisma.abandonedCart.aggregate({ where: { recoveredAt: { not: null } }, _count: true, _sum: { subtotal: true } }),
   ])
+  const text = cartReminderSettings(await prisma.setting.findMany({ where: { key: { startsWith: "abandoned_" } } }))
   const totalPages = Math.ceil(cartCount / PAGE_SIZE)
   const total = Number(allAgg._sum.subtotal ?? 0)
   const recovered = { length: recoveredAgg._count }
@@ -72,7 +74,9 @@ export default async function AbandonedCartsPage({ searchParams }: { searchParam
               return (
                 <tr key={cart.id} className="hover:bg-muted/10">
                   <td className="px-4 py-3">
-                    <div>{cart.email || cart.phone || <span className="text-muted-foreground">Anonymous</span>}</div>
+                    {cart.name && <div className="font-medium">{cart.name}</div>}
+                    <div>{cart.phone || cart.email || <span className="text-muted-foreground">Anonymous</span>}</div>
+                    {cart.phone && cart.email && <div className="text-xs text-muted-foreground">{cart.email}</div>}
                   </td>
                   <td className="px-4 py-3 text-muted-foreground">{items.length} item(s)</td>
                   <td className="px-4 py-3 font-mono font-medium">৳{Number(cart.subtotal).toLocaleString()}</td>
@@ -86,7 +90,12 @@ export default async function AbandonedCartsPage({ searchParams }: { searchParam
                   <td className="px-4 py-3">
                     {cart.phone && !cart.recoveredAt ? (
                       <a
-                        href={buildWaLink(cart.phone, `Hi ${cart.name || "there"}, you left ${items[0]?.name || "some items"}${items.length > 1 ? ` and ${items.length - 1} more` : ""} in your Mini Bunny cart. Complete your order here: ${APP_URL}/checkout?recover=${cart.sessionId}`)}
+                        href={buildWaLink(cart.phone, fillReminder(text.abandoned_whatsapp_message, {
+                          name: cart.name || "there",
+                          items: itemSummary(items),
+                          total: Number(cart.subtotal).toLocaleString(),
+                          link: `${APP_URL}/checkout?recover=${cart.sessionId}`,
+                        }))}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="text-xs font-semibold text-[#0D4478] underline"

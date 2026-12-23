@@ -1,3 +1,4 @@
+import { bdDate } from "@/lib/bdTime"
 import { NextRequest, NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
 import { requireAdmin } from "@/lib/adminAuth"
@@ -52,7 +53,7 @@ export async function GET(req: NextRequest) {
       const grossMargin = Number(o.total || 0) - cogs
       return {
         orderNumber: o.orderNumber,
-        date: o.createdAt.toISOString().split("T")[0],
+        date: bdDate(o.createdAt),
         channel: o.channel,
         status: o.status,
         customerName: o.user?.name || o.shippingName,
@@ -127,7 +128,7 @@ export async function GET(req: NextRequest) {
       const validOrders = c.orders.filter(o => o.status !== "CANCELLED")
       const ltv = validOrders.reduce((sum, o) => sum + Number(o.total || 0), 0)
       const lastOrder = validOrders.length
-        ? validOrders.sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt))[0].createdAt.toISOString().split("T")[0]
+        ? bdDate(validOrders.sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt))[0].createdAt)
         : "None"
       const vipTier = ltv >= 15000 ? "VIP Platinum" : ltv >= 7500 ? "VIP Gold" : ltv >= 3000 ? "Silver" : "Standard"
 
@@ -136,7 +137,7 @@ export async function GET(req: NextRequest) {
         name: c.name || "Customer",
         email: c.email,
         phone: c.phone || "—",
-        registeredDate: c.createdAt.toISOString().split("T")[0],
+        registeredDate: bdDate(c.createdAt),
         totalOrdersCount: c._count.orders,
         completedOrders: validOrders.length,
         lifetimeSpend: ltv,
@@ -174,7 +175,7 @@ export async function GET(req: NextRequest) {
         skus: variantSkus,
         isActive: p.isActive ? "YES" : "NO",
         totalSoldOrders: p._count.orderItems,
-        createdAt: p.createdAt.toISOString().split("T")[0],
+        createdAt: bdDate(p.createdAt),
       }
     })
     csv = toCSV(rows)
@@ -218,7 +219,7 @@ export async function GET(req: NextRequest) {
     }> = {}
 
     for (const o of orders) {
-      const ds = o.createdAt.toISOString().split("T")[0]
+      const ds = bdDate(o.createdAt)
       if (!dailyMap[ds]) {
         dailyMap[ds] = { date: ds, grossSales: 0, discounts: 0, shipping: 0, netRevenue: 0, cogs: 0, expenses: 0 }
       }
@@ -233,7 +234,7 @@ export async function GET(req: NextRequest) {
     }
 
     for (const exp of expenses) {
-      const ds = exp.date.toISOString().split("T")[0]
+      const ds = bdDate(exp.date)
       if (!dailyMap[ds]) {
         dailyMap[ds] = { date: ds, grossSales: 0, discounts: 0, shipping: 0, netRevenue: 0, cogs: 0, expenses: 0 }
       }

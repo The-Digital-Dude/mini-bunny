@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from "next/server"
-import { getIntegration } from "@/lib/integrations"
 import prisma from "@/lib/prisma"
 import { verifySteadfastWebhook } from "@/lib/steadfast"
 import { sendShippingDispatched, sendOrderDelivered, sendOrderStatusUpdate } from "@/lib/email"
@@ -7,14 +6,8 @@ import { sendShippingDispatched, sendOrderDelivered, sendOrderStatusUpdate } fro
 export async function POST(req: NextRequest) {
   try {
     const rawBody = await req.text()
-    const signature = req.headers.get("X-Signature") || req.headers.get("x-signature")
-
-    // Verify webhook signature if secret key is present
-    if ((await getIntegration("steadfast_secret_key")) && signature) {
-      const isValid = await verifySteadfastWebhook(rawBody, signature)
-      if (!isValid) {
-        return NextResponse.json({ error: "Invalid signature" }, { status: 401 })
-      }
+    if (!(await verifySteadfastWebhook(rawBody, req.headers))) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
     }
 
     const payload = JSON.parse(rawBody)

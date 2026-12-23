@@ -3,7 +3,7 @@ import { getIntegration } from "@/lib/integrations"
 
 /**
  * SMS sender for Bangladesh gateways with a BulkSMSBD-style HTTP API.
- * Configure in Admin → Settings → Integrations (SMS_API_KEY / SMS_SENDER_ID env vars still work as a fallback).
+ * Configure in Admin → Settings (SMS_API_KEY / SMS_SENDER_ID env vars still work as a fallback).
  * Without them this is a no-op that returns false, so callers can fall back.
  */
 const DEFAULT_SMS_API_URL = "http://bulksmsbd.net/api/smsapi"

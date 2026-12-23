@@ -30,15 +30,13 @@ export async function POST(
       return NextResponse.json({ error: "Order not found" }, { status: 404 })
     }
 
-    // Security check:
-    // If user is logged in, they must own the order or be an admin.
-    // If order was placed by guest (or user not logged in), verify matching phone number or allow if accessed from valid context.
+    // Only an admin, the signed-in owner, or someone who knows the order's phone number
     if (!isAdmin) {
-      if (order.userId && userId && order.userId !== userId) {
+      const digits = (v: unknown) => String(v ?? "").replace(/\D/g, "").slice(-10)
+      const isOwner = Boolean(userId && order.userId === userId)
+      const phoneMatches = digits(phone).length === 10 && digits(phone) === digits(order.shippingPhone)
+      if (!isOwner && !phoneMatches) {
         return NextResponse.json({ error: "Unauthorized to cancel this order" }, { status: 403 })
-      }
-      if (phone && order.shippingPhone && phone.trim() !== order.shippingPhone.trim()) {
-        return NextResponse.json({ error: "Phone number does not match order record" }, { status: 403 })
       }
     }
 
