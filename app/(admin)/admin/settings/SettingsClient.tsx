@@ -912,7 +912,7 @@ export function SettingsClient({
                       <Select value={inviteRole} onValueChange={(val) => setInviteRole(val || "STAFF")}>
                         <SelectTrigger><SelectValue /></SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="STAFF">Staff (no admin access yet)</SelectItem>
+                          <SelectItem value="STAFF">Staff (orders only, at /staff)</SelectItem>
                           <SelectItem value="ADMIN">Administrator (Full Access)</SelectItem>
                         </SelectContent>
                       </Select>

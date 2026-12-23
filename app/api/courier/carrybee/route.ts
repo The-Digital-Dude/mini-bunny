@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
-import { requireAdmin } from "@/lib/adminAuth"
+import { requireAdmin, requireOrderStaff } from "@/lib/adminAuth"
 import { carrybeeRequest, carrybeeStores } from "@/lib/carrybee"
 import { applyCarrybeeStatus } from "@/lib/courierStatus"
 import { codAmountFor } from "@/lib/codAmount"
@@ -8,7 +8,7 @@ import { getIntegration } from "@/lib/integrations"
 
 // Book a parcel for an order
 export async function POST(req: NextRequest) {
-  const { error } = await requireAdmin()
+  const { error } = await requireOrderStaff()
   if (error) return error
   try {
     const { orderId } = await req.json()
@@ -33,6 +33,7 @@ export async function POST(req: NextRequest) {
       recipient_address: address.slice(0, 200),
       ...(location?.city_id ? { city_id: location.city_id, zone_id: location.zone_id } : {}),
       item_weight: 500,
+      ...(order.orderType === "EXCHANGE" ? { is_exchange: true } : {}),
       item_quantity: Math.min(200, order.items.reduce((n, i) => n + i.quantity, 0) || 1),
       collectable_amount: codAmountFor(order),
       product_description: order.items.map((i) => i.productName).join(", ").slice(0, 250),

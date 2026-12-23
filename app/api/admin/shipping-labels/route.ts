@@ -1,6 +1,4 @@
 import { NextRequest, NextResponse } from "next/server"
-import { getIntegration } from "@/lib/integrations"
-import { codAmountFor } from "@/lib/codAmount"
 import prisma from "@/lib/prisma"
 import { requireAdmin } from "@/lib/auth"
 
@@ -23,42 +21,12 @@ export async function POST(req: NextRequest) {
 
   const order = await prisma.order.findUnique({
     where: { id: body.orderId },
-    include: { items: { include: { product: true } } },
-  })
+    })
   if (!order) return NextResponse.json({ error: "Order not found" }, { status: 404 })
 
-  // Auto-submit to Pathao or Steadfast if credentials configured
-  let consignmentId: string | null = null
-  let apiResponse: any = null
-
-  if (body.courier === "STEADFAST") {
-    const apiKey = await getIntegration("steadfast_api_key")
-    const secretKey = await getIntegration("steadfast_secret_key")
-    if (apiKey && secretKey) {
-      try {
-        const res = await fetch("https://portal.steadfast.com.bd/api/v1/create_order", {
-          method: "POST",
-          headers: {
-            "Api-Key": apiKey,
-            "Secret-Key": secretKey,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            invoice: order.orderNumber,
-            recipient_name: order.shippingName,
-            recipient_phone: order.shippingPhone,
-            recipient_address: `${order.shippingAddress}, ${order.shippingArea}, ${order.shippingDistrict}`,
-            cod_amount: codAmountFor(order),
-            note: order.note || "",
-          }),
-        })
-        apiResponse = await res.json()
-        consignmentId = apiResponse?.consignment?.consignment_id?.toString() || null
-      } catch {
-        // proceed without auto-submit
-      }
-    }
-  }
+  // Steadfast and Carrybee parcels are booked first, through /api/courier/*
+  const delivery = await prisma.delivery.findUnique({ where: { orderId: order.id } })
+  const consignmentId = delivery && delivery.courier.toUpperCase() === body.courier ? delivery.consignmentId : null
 
   const label = await prisma.shippingLabel.upsert({
     where: { orderId: body.orderId },
@@ -67,13 +35,11 @@ export async function POST(req: NextRequest) {
       courier: body.courier,
       consignmentId,
       status: consignmentId ? "SUBMITTED" : "PENDING",
-      apiResponse: apiResponse || undefined,
     },
     update: {
       courier: body.courier,
       consignmentId,
       status: consignmentId ? "SUBMITTED" : "PENDING",
-      apiResponse: apiResponse || undefined,
     },
   })
 

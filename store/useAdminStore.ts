@@ -21,6 +21,7 @@ interface AdminStore {
   notifications: any[]
   setNotifications: (notifs: any[]) => void
   fetchBadges: () => Promise<void>
+  sound?: boolean
 }
 
 export const useAdminStore = create<AdminStore>((set) => ({
@@ -66,6 +67,7 @@ export const useAdminStore = create<AdminStore>((set) => ({
         set({
           ...(data.badges ? { badges: data.badges } : {}),
           ...(data.notifications ? { notifications: data.notifications } : {}),
+          ...(typeof data.sound === "boolean" ? { sound: data.sound } : {}),
         })
       }
     } catch (e) {

@@ -4,6 +4,7 @@ import { runWorkflows } from "@/lib/workflowEngine"
 import { requireAdmin } from "@/lib/auth"
 import { logAudit } from "@/lib/auditLog"
 import { sendOrderStatusUpdate } from "@/lib/email"
+import { sendStatusSms } from "@/lib/statusSms"
 import { moveStockForStatus, OrderError } from "@/lib/orderAdmin"
 
 export async function POST(req: Request) {
@@ -42,6 +43,14 @@ export async function POST(req: Request) {
       entityId: ids.join(","),
       after: { status, count: ids.length },
     })
+
+    if (status !== "CANCELLED") {
+      // only orders whose status really changed, a few at a time
+      const changed = orders.filter((o) => o.status !== status)
+      for (let i = 0; i < changed.length; i += 5) {
+        await Promise.all(changed.slice(i, i + 5).map((o) => sendStatusSms(o.id, status)))
+      }
+    }
 
     // Fire-and-forget email notifications
     for (const order of orders) {

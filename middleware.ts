@@ -6,11 +6,12 @@ export async function middleware(request: NextRequest) {
 
   const { pathname } = request.nextUrl
   const isAdminRoute = pathname.startsWith("/admin")
+  const isStaffRoute = pathname.startsWith("/staff")
   const isAccountRoute = pathname.startsWith("/account")
 
   // Only refresh session and check auth for protected routes (/admin and /account)
   // This avoids running a remote Supabase network check and injecting cookie headers on public cached pages
-  if (isAdminRoute || isAccountRoute) {
+  if (isAdminRoute || isStaffRoute || isAccountRoute) {
     const supabase = createServerClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,

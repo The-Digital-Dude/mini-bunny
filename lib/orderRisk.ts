@@ -47,6 +47,15 @@ export async function getOrderWarnings(order: OrderLike): Promise<OrderWarning[]
     if (phones.size >= 1) warnings.push({ level: "medium", text: `The same address was used with ${phones.size} other phone number${phones.size > 1 ? "s" : ""} this week.` })
   }
 
+  const repeat = await prisma.orderItem.findFirst({
+    where: {
+      order: { shippingPhone: order.shippingPhone, id: { not: order.id }, status: { not: "CANCELLED" }, orderType: "REGULAR", createdAt: { gte: new Date(created.getTime() - 7 * 86_400_000), lte: new Date(created.getTime() + 7 * 86_400_000) } },
+      variantId: { in: (await prisma.orderItem.findMany({ where: { orderId: order.id }, select: { variantId: true } })).map((i) => i.variantId) },
+    },
+    select: { productName: true, order: { select: { orderNumber: true } } },
+  })
+  if (repeat) warnings.push({ level: "high", text: `Possible duplicate: ${repeat.productName} is also on order ${repeat.order.orderNumber} from this phone number.` })
+
   const risk = await getCustomerRisk(order.shippingPhone).catch(() => null)
   if (risk) {
     if (risk.riskLevel === "HIGH") warnings.push({ level: "high", text: `Past orders from this number mostly failed: ${risk.delivered} delivered, ${risk.returnedOrCancelled} returned or cancelled.` })
@@ -57,4 +66,25 @@ export async function getOrderWarnings(order: OrderLike): Promise<OrderWarning[]
     }
   }
   return warnings
+}
+
+/** For the orders list: id -> the other order number that repeats one of its items. */
+export async function findDuplicates(orderIds: string[]): Promise<Record<string, string>> {
+  const mine = await prisma.order.findMany({
+    where: { id: { in: orderIds }, status: { not: "CANCELLED" }, orderType: "REGULAR" },
+    select: { id: true, shippingPhone: true, createdAt: true, items: { select: { variantId: true } } },
+  })
+  const others = await prisma.order.findMany({
+    where: { shippingPhone: { in: mine.map((o) => o.shippingPhone).filter((p) => p.length >= 11) }, status: { not: "CANCELLED" }, orderType: "REGULAR" },
+    select: { id: true, orderNumber: true, shippingPhone: true, createdAt: true, items: { select: { variantId: true } } },
+  })
+  const found: Record<string, string> = {}
+  for (const o of mine) {
+    const items = new Set(o.items.map((i) => i.variantId))
+    const match = others.find((x) => x.id !== o.id && x.shippingPhone === o.shippingPhone
+      && Math.abs(x.createdAt.getTime() - o.createdAt.getTime()) <= 7 * 86_400_000
+      && x.items.some((i) => items.has(i.variantId)))
+    if (match) found[o.id] = match.orderNumber
+  }
+  return found
 }

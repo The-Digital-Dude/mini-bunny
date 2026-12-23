@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect, useRef } from "react"
+import { toast } from "sonner"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import {
@@ -25,15 +26,49 @@ import { useAdminStore } from "@/store/useAdminStore"
 import { BunnyIcon } from "@/components/store/BunnyLogo"
 import { cn } from "@/lib/utils"
 
+function beep() {
+  try {
+    const ctx = new AudioContext()
+    const osc = ctx.createOscillator()
+    const gain = ctx.createGain()
+    gain.gain.value = 0.08
+    osc.frequency.value = 880
+    osc.connect(gain).connect(ctx.destination)
+    osc.onended = () => ctx.close()
+    osc.start()
+    osc.stop(ctx.currentTime + 0.18)
+  } catch {
+    // browsers block sound until the page has been clicked
+  }
+}
+
 export default function AdminTopbar({ email }: { email: string }) {
   const pathname = usePathname()
-  const { setCommandPaletteOpen, badges, fetchBadges, notifications } = useAdminStore()
+  const { setCommandPaletteOpen, badges, fetchBadges, notifications, sound } = useAdminStore()
   const [notificationsOpen, setNotificationsOpen] = useState(false)
   const [userMenuOpen, setUserMenuOpen] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
 
   const notifRef = useRef<HTMLDivElement>(null)
   const userRef = useRef<HTMLDivElement>(null)
+
+  // the sidebar refreshes every 30 seconds; announce what arrived
+  const seen = useRef<Set<string> | null>(null)
+  useEffect(() => {
+    const ids = notifications.map((n: any) => n.id as string)
+    if (!seen.current) {
+      // the first load is not news
+      if (ids.length) seen.current = new Set(ids)
+      return
+    }
+    const fresh: any[] = notifications.filter((n: any) => !seen.current!.has(n.id))
+    ids.forEach((id) => seen.current!.add(id))
+    if (!fresh.length) return
+    const title = fresh.length === 1 ? fresh[0].title : `${fresh.length} new alerts`
+    toast(title, { description: fresh[0].message })
+    if (sound !== false) beep()
+    if ("Notification" in window && Notification.permission === "granted") new Notification(title, { body: fresh[0].message })
+  }, [notifications, sound])
 
   // Close dropdowns on click outside
   useEffect(() => {
@@ -173,6 +208,15 @@ export default function AdminTopbar({ email }: { email: string }) {
                   )}
                 </div>
                 <button
+                  onClick={async () => {
+                    await fetch("/api/admin/notifications", { method: "PATCH", body: JSON.stringify({ all: true }) })
+                    fetchBadges()
+                  }}
+                  className="text-[11px] font-medium text-slate-500 hover:text-slate-800 ml-auto mr-3"
+                >
+                  Mark all read
+                </button>
+                <button
                   onClick={() => fetchBadges()}
                   className="text-[11px] font-medium text-sky-600 hover:text-sky-800"
                 >
@@ -191,7 +235,10 @@ export default function AdminTopbar({ email }: { email: string }) {
                     <Link
                       key={n.id}
                       href={n.href}
-                      onClick={() => setNotificationsOpen(false)}
+                      onClick={() => {
+                        setNotificationsOpen(false)
+                        fetch("/api/admin/notifications", { method: "PATCH", body: JSON.stringify({ id: n.id }) }).then(() => fetchBadges())
+                      }}
                       className="flex items-start gap-3 px-4 py-3 hover:bg-slate-50 transition-colors group"
                     >
                       <div
@@ -204,7 +251,8 @@ export default function AdminTopbar({ email }: { email: string }) {
                             : "bg-sky-50 text-sky-600 ring-sky-200"
                         )}
                       >
-                        {n.type === "order" && <ShoppingCart className="w-4 h-4" />}
+                        {["order", "cart", "courier", "stuck"].includes(n.type) && <ShoppingCart className="w-4 h-4" />}
+                        {n.type === "message" && <Bell className="w-4 h-4" />}
                         {n.type === "inventory" && <Package className="w-4 h-4" />}
                         {n.type === "return" && <RotateCcw className="w-4 h-4" />}
                         {n.type === "gift_card" && <CreditCard className="w-4 h-4" />}
@@ -224,11 +272,11 @@ export default function AdminTopbar({ email }: { email: string }) {
 
               <div className="border-t border-slate-100 bg-slate-50 px-4 py-2 text-center">
                 <Link
-                  href="/admin/orders"
+                  href="/admin/notifications"
                   onClick={() => setNotificationsOpen(false)}
                   className="text-xs font-semibold text-slate-600 hover:text-slate-900 transition-colors"
                 >
-                  View All Orders →
+                  All alerts and settings →
                 </Link>
               </div>
             </div>

@@ -11,6 +11,7 @@ const configs: Record<string, RateLimitConfig> = {
   newsletter: { windowMs: 60_000, max: 3 },
   contact: { windowMs: 60_000, max: 3 },
   track: { windowMs: 60_000, max: 10 },
+  pixel: { windowMs: 60_000, max: 120 },
   screenshot: { windowMs: 60_000, max: 5 },
 }
 

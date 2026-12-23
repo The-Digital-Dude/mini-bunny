@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
 import { verifySteadfastWebhook } from "@/lib/steadfast"
+import { sendStatusSms } from "@/lib/statusSms"
+import { markPartial } from "@/lib/courierStatus"
+import { cancelOrder } from "@/lib/orderAdmin"
 import { sendShippingDispatched, sendOrderDelivered, sendOrderStatusUpdate } from "@/lib/email"
 
 export async function POST(req: NextRequest) {
@@ -61,7 +64,11 @@ export async function POST(req: NextRequest) {
     let mappedOrderStatus: "PENDING" | "CONFIRMED" | "PROCESSING" | "SHIPPED" | "DELIVERED" | "CANCELLED" | "RETURNED" | null = null
     let mappedPaymentStatus: "PENDING" | "PAID" | "FAILED" | "REFUNDED" | null = null
 
-    if (normStatus === "delivered" || normStatus === "partial_delivered") {
+    if (normStatus === "partial_delivered") {
+      await markPartial(order.id, "Steadfast")
+    } else if (prevStatus === "PARTIALLY_DELIVERED" && normStatus !== "returned") {
+      // already being settled: only the parcel record is updated
+    } else if (normStatus === "delivered") {
       mappedOrderStatus = "DELIVERED"
       mappedPaymentStatus = "PAID"
     } else if (normStatus === "cancelled") {
@@ -73,7 +80,10 @@ export async function POST(req: NextRequest) {
     }
 
     // Update order status if mapped
-    if (mappedOrderStatus) {
+    if (mappedOrderStatus === "CANCELLED" && prevStatus !== "CANCELLED") {
+      // put the items back in stock, as an admin cancellation does
+      await cancelOrder(order.id, "cancelled by Steadfast")
+    } else if (mappedOrderStatus && mappedOrderStatus !== "CANCELLED") {
       await prisma.order.update({
         where: { id: order.id },
         data: {
@@ -105,6 +115,8 @@ export async function POST(req: NextRequest) {
         },
       })
     }
+
+    if (mappedOrderStatus && mappedOrderStatus !== prevStatus) await sendStatusSms(order.id, mappedOrderStatus)
 
     // Trigger Automated Milestone Emails to Customer
     if (customerEmail && mappedOrderStatus && mappedOrderStatus !== prevStatus) {

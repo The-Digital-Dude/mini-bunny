@@ -1,7 +1,8 @@
 import crypto from "crypto"
 import { getIntegration } from "@/lib/integrations"
+import prisma from "@/lib/prisma"
 
-const API_VERSION = "v21.0"
+const API_VERSION = "v26.0"
 
 function sha256(value: string): string {
   return crypto.createHash("sha256").update(value.trim().toLowerCase()).digest("hex")
@@ -16,87 +17,91 @@ function normalizePhone(phone: string): string {
   return digits
 }
 
-type PurchaseEventInput = {
+type EventInput = {
+  eventName: string
   eventId: string
-  value: number
-  currency?: string
+  customData?: Record<string, unknown>
+  actionSource?: "website" | "system_generated"
+  eventSourceUrl?: string
   email?: string | null
   phone?: string | null
-  eventSourceUrl?: string
+  name?: string | null
+  city?: string | null
+  externalId?: string | null
   clientIp?: string | null
   userAgent?: string | null
   fbp?: string | null
   fbc?: string | null
-  /** Same dataset/Pixel ID the browser Pixel is initialized with — pass the resolved value (settings DB, falling back to env) so CAPI never drifts from the client Pixel. */
-  datasetId?: string | null
-  /** Product IDs purchased — must match the `g:id` values in the catalog feed for catalog/dynamic-ads attribution. */
-  contentIds?: string[]
-  /** A stable per-customer identifier (userId for logged-in customers, or an email/phone-derived fallback for guests) — hashed before sending. Meta uses this as an extra cross-device matching signal alongside em/ph. */
-  externalId?: string | null
 }
 
 /**
- * Sends a server-side Purchase event to Meta's Conversions API.
- * Uses the same eventId as the client-side Pixel Purchase event so Meta
- * deduplicates the two into a single conversion.
- * Never throws — a failed/misconfigured CAPI call must not break checkout.
+ * Sends one server event to Meta's Conversions API. The same eventId as the
+ * browser Pixel call lets Meta count the two once.
+ * Never throws — tracking must not break checkout or order updates.
  */
-export async function sendPurchaseEvent(input: PurchaseEventInput): Promise<void> {
-  const accessToken = await getIntegration("meta_capi_access_token")
-  const testCode = await getIntegration("meta_test_event_code")
-  const datasetId = input.datasetId || process.env.NEXT_PUBLIC_META_PIXEL_ID
-  if (!accessToken || !datasetId) return
-
+export async function sendMetaEvent(input: EventInput): Promise<void> {
   try {
-    const userData: Record<string, unknown> = {}
+    const accessToken = await getIntegration("meta_capi_access_token")
+    const testCode = await getIntegration("meta_test_event_code")
+    const pixel = await prisma.setting.findUnique({ where: { key: "meta_pixel_id" } })
+    const datasetId = pixel?.value || process.env.NEXT_PUBLIC_META_PIXEL_ID
+    if (!accessToken || !datasetId) return
+
+    // Meta wants names and places lower-case without spaces, hashed
+    const plain = (v: string) => v.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu, "")
+    const userData: Record<string, unknown> = { country: [sha256("bd")] }
     if (input.email) userData.em = [sha256(input.email)]
     if (input.phone) userData.ph = [sha256(normalizePhone(input.phone))]
+    if (input.name) userData.fn = [sha256(plain(input.name.trim().split(/\s+/)[0]))]
+    if (input.city) userData.ct = [sha256(plain(input.city))]
+    if (input.externalId) userData.external_id = [sha256(input.externalId)]
     if (input.clientIp) userData.client_ip_address = input.clientIp
     if (input.userAgent) userData.client_user_agent = input.userAgent
     if (input.fbp) userData.fbp = input.fbp
     if (input.fbc) userData.fbc = input.fbc
-    if (input.externalId) userData.external_id = [sha256(input.externalId)]
 
-    const body = {
-      data: [
-        {
-          event_name: "Purchase",
+    const res = await fetch(`https://graph.facebook.com/${API_VERSION}/${datasetId}/events`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        data: [{
+          event_name: input.eventName,
           event_time: Math.floor(Date.now() / 1000),
           event_id: input.eventId,
-          action_source: "website",
+          action_source: input.actionSource || "website",
           event_source_url: input.eventSourceUrl,
           user_data: userData,
-          custom_data: {
-            currency: input.currency || "BDT",
-            value: input.value,
-            ...(input.contentIds?.length && { content_ids: input.contentIds, content_type: "product_group" }),
-          },
-        },
-      ],
-      // When set, routes events to Events Manager's Test Events tool only —
-      // excluded from normal reporting and ad optimization. MUST be unset in
-      // production. Set it in Settings only while testing this
-      // integration so test calls never pollute real conversion data again.
-      ...(testCode && { test_event_code: testCode }),
-    }
-
-    const res = await fetch(
-      `https://graph.facebook.com/${API_VERSION}/${datasetId}/events`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...body, access_token: accessToken }),
-      }
-    )
-
-    if (!res.ok) {
-      const errText = await res.text().catch(() => "")
-      console.error("Meta Conversions API error", res.status, errText)
-    } else {
-      const result = await res.json().catch(() => null)
-      console.log("Meta Conversions API: Purchase event sent", result)
-    }
+          custom_data: input.customData,
+        }],
+        // while set, events only show under Test Events and are not counted
+        ...(testCode && { test_event_code: testCode }),
+        access_token: accessToken,
+      }),
+      signal: AbortSignal.timeout(5000),
+    })
+    if (!res.ok) console.error("Meta Conversions API error", input.eventName, res.status, await res.text().catch(() => ""))
   } catch (err) {
     console.error("Meta Conversions API request failed", err)
+  }
+}
+
+/** A cash-on-delivery order that actually reached the customer: a better signal than the order placed. */
+export async function sendDeliveredEvent(orderId: string) {
+  try {
+    const order = await prisma.order.findUnique({ where: { id: orderId }, include: { items: { include: { variant: { select: { productId: true } } } } } })
+    if (!order || order.channel !== "WEBSITE") return
+    await sendMetaEvent({
+      eventName: "OrderDelivered",
+      eventId: `delivered_${order.id}`,
+      actionSource: "system_generated",
+      phone: order.shippingPhone,
+      email: order.guestEmail,
+      name: order.shippingName,
+      city: order.shippingDistrict,
+      externalId: order.userId || order.guestEmail || order.shippingPhone,
+      customData: { currency: "BDT", value: Number(order.total), content_type: "product_group", content_ids: order.items.map((i) => i.variant.productId), order_id: order.orderNumber },
+    })
+  } catch (err) {
+    console.error("Delivered event failed", err)
   }
 }

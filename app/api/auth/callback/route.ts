@@ -43,6 +43,6 @@ export async function GET(req: Request) {
     await admin.auth.admin.updateUserById(id, { app_metadata: { role: "CUSTOMER" } })
   }
 
-  const redirectTo = profile.role === "ADMIN" ? "/admin" : "/account"
+  const redirectTo = profile.role === "ADMIN" ? "/admin" : profile.role === "STAFF" ? "/staff" : "/account"
   return NextResponse.redirect(`${origin}${redirectTo}`)
 }

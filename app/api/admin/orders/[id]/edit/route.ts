@@ -42,6 +42,9 @@ export async function PUT(req: Request, { params }: Ctx) {
     const updated = await prisma.$transaction(async (tx) => {
       const order = await tx.order.findUnique({ where: { id }, include: { items: true, user: true } })
       if (!order) throw new OrderError("Order not found")
+      if (order.orderType === "EXCHANGE" || order.partialItemsConfirmed) {
+        throw new OrderError("Exchange and partly delivered orders cannot be edited. Cancel it and create it again.")
+      }
 
       const kept = new Set(lines.map((l) => l.id).filter(Boolean))
       const added = lines.filter((l) => !l.id)

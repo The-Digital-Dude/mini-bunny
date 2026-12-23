@@ -297,7 +297,10 @@ export default async function OrderConfirmationPage({
       )}
 
       {payment !== "failed" && <PostPurchaseUpsell orderId={order.id} />}
-      <PurchaseTracker order={serialize(order) as any} />
+      {/* only the visit right after ordering counts: re-opening the link later is not a new sale */}
+      {payment !== "failed" && order.channel === "WEBSITE" && order.status !== "CANCELLED" && Date.now() - order.createdAt.getTime() < 3600_000 && (
+        <PurchaseTracker order={serialize(order) as any} />
+      )}
 
       <div className="mt-16 text-center border-t border-bunny-border pt-12 flex flex-wrap items-center justify-center gap-6 sm:gap-8">
         {(order.status === "PENDING" || order.status === "CONFIRMED") && (

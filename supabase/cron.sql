@@ -44,6 +44,15 @@ select cron.schedule('subscriptions', '0 1 * * *', $$
   );
 $$);
 
+-- Every 10 minutes: collect admin alerts and email the important ones
+select cron.schedule('admin-alerts', '*/10 * * * *', $$
+  select net.http_get(
+    url := 'https://minibunnybd.com/api/cron/admin-alerts',
+    headers := jsonb_build_object('Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'cron_secret')),
+    timeout_milliseconds := 60000
+  );
+$$);
+
 -- Check:  select jobname, schedule, active from cron.job;
 --         select status_code, content, created from net._http_response order by created desc limit 10;
 -- Remove: select cron.unschedule('abandoned-cart');

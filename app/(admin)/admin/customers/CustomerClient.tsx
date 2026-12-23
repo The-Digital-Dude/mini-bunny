@@ -309,6 +309,9 @@ export function CustomerClient({ data }: { data: Customer[] }) {
                   <p className="text-xs text-slate-500">
                     {selectedCustomer.email || "No email"} · {selectedCustomer.phone || "No phone"}
                   </p>
+                  {selectedCustomer.phone && (
+                    <Link className="text-xs font-semibold underline" href={`/admin/customers/${selectedCustomer.phone}`}>Open full profile</Link>
+                  )}
                 </div>
               </div>
 

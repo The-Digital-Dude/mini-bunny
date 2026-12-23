@@ -38,6 +38,8 @@ import {
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import OrderManage from "@/components/admin/OrderManage"
+import WhatsAppTemplates from "@/components/admin/WhatsAppTemplates"
+import AfterDelivery from "@/components/admin/AfterDelivery"
 import type { CustomerRisk } from "@/lib/customerRisk"
 
 const ORDER_STEPS = [
@@ -328,6 +330,10 @@ export default function OrderDetailsClient({
           </div>
         </div>
       )}
+
+      <WhatsAppTemplates order={order} />
+
+      <AfterDelivery order={order} />
 
       {/* Visual Order Stepper Timeline */}
       <AdminCard noPadding className="p-5 sm:p-6 bg-white">

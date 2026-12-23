@@ -15,7 +15,7 @@ import { cookies } from "next/headers"
 import { randomUUID } from "crypto"
 import { sendOrderConfirmation, sendAdminNewOrder, sendWelcomeEmail } from "@/lib/email"
 import { brevoOrderPlaced, brevoAddTags } from "@/lib/brevo"
-import { sendPurchaseEvent } from "@/lib/metaConversionsApi"
+import { sendMetaEvent } from "@/lib/metaConversionsApi"
 import { sendWhatsAppMessage, buildWhatsAppOrderConfirmation } from "@/lib/whatsapp"
 
 export async function POST(req: Request) {
@@ -498,13 +498,14 @@ export async function POST(req: Request) {
     ;(async () => {
       const cookieHeader = req.headers.get("cookie") || ""
       const getCookie = (name: string) => cookieHeader.match(new RegExp(`${name}=([^;]+)`))?.[1] || null
-      const pixelSetting = await prisma.setting.findUnique({ where: { key: "meta_pixel_id" } }).catch(() => null)
-      await sendPurchaseEvent({
+      await sendMetaEvent({
+        eventName: "Purchase",
         eventId: order.id,
-        value: serverTotal,
         email: toEmail,
         phone: address.phone,
-        eventSourceUrl: `${process.env.NEXT_PUBLIC_SITE_URL || "https://minibunnybd.com"}/order/${order.orderNumber}`,
+        name: order.shippingName,
+        city: order.shippingDistrict,
+        eventSourceUrl: `${process.env.NEXT_PUBLIC_SITE_URL || "https://minibunnybd.com"}/order/${order.id}`,
         clientIp: req.headers.get("x-forwarded-for")?.split(",")[0]?.trim()
           || req.headers.get("x-real-ip")
           || req.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim()
@@ -512,9 +513,8 @@ export async function POST(req: Request) {
         userAgent: req.headers.get("user-agent"),
         fbp: getCookie("_fbp"),
         fbc: getCookie("_fbc"),
-        datasetId: pixelSetting?.value || null,
-        contentIds: items.map((item: any) => item.productId),
         externalId: userId || toEmail || address.phone || null,
+        customData: { currency: "BDT", value: serverTotal, content_type: "product_group", content_ids: items.map((item: any) => item.productId) },
       })
     })().catch(() => {})
 

@@ -36,7 +36,7 @@ export default async function ShippingLabelsPage({ searchParams }: { searchParam
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Shipping Labels</h1>
-        <p className="text-sm text-muted-foreground mt-1">Create and track courier labels for Steadfast and Pathao.</p>
+        <p className="text-sm text-muted-foreground mt-1">Create and track courier labels for Steadfast, Carrybee and other couriers.</p>
       </div>
       <ShippingLabelsClient labels={JSON.parse(JSON.stringify(labels))} pendingOrders={JSON.parse(JSON.stringify(pendingOrders))} />
       <LoadOlder shown={rawLabels.length} limit={limit} step={200} />

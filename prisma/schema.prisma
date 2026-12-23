@@ -314,6 +314,17 @@ model Order {
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
 
+  // Exchange: a replacement parcel linked to an already delivered order
+  orderType            String    @default("REGULAR") // REGULAR | EXCHANGE
+  parentOrderId        String?
+  exchangeReturnStatus String?   // PENDING_PICKUP | RECEIVED
+  exchangeRefundAmount Decimal?
+  exchangeRefundPaidAt DateTime?
+  exchangeRefundMethod String?
+  // Partial delivery: the customer kept only some items
+  partialItemsConfirmed  Boolean  @default(false)
+  partialCollectedAmount Decimal?
+
   // Shipping snapshot (in case address changes later)
   shippingName    String
   shippingPhone   String
@@ -336,6 +347,7 @@ model Order {
   giftCardTransactions GiftCardTransaction[]
 
   @@map("orders")
+  @@index([parentOrderId])
   @@index([userId])
   @@index([addressId])
   @@index([couponId])
@@ -351,6 +363,9 @@ model OrderItem {
   productName String // snapshot
   size      String
   color     String
+  exchangeReplacesItemId String?
+  exchangeReturnStatus   String?
+  deliveredQuantity      Int?
 
   order   Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
   product Product        @relation(fields: [productId], references: [id])
@@ -1816,4 +1831,20 @@ model DraftOrder {
 
   @@index([userId])
   @@map("draft_orders")
+}
+
+/// Alerts that stay in the admin bell until read
+model AdminNotification {
+  id        String    @id @default(cuid())
+  key       String    @unique
+  groupId   String
+  type      String
+  title     String
+  message   String
+  href      String
+  severity  String    @default("info")
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@map("admin_notifications")
 }

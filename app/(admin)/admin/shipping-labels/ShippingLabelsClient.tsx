@@ -24,6 +24,19 @@ export default function ShippingLabelsClient({ labels: initialLabels, pendingOrd
     const c = courier[orderId] || "STEADFAST"
     setCreating(orderId)
     try {
+      if (c === "STEADFAST" || c === "CARRYBEE") {
+        if (!confirm(`Book a real parcel with ${c === "CARRYBEE" ? "Carrybee" : "Steadfast"}?`)) return
+        const booking = await fetch(`/api/courier/${c.toLowerCase()}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ orderId }),
+        })
+        // 409: already booked, so only the label is still needed
+        if (!booking.ok && booking.status !== 409) {
+          toast.error((await booking.json().catch(() => ({}))).error || "Booking failed")
+          return
+        }
+      }
       const res = await fetch("/api/admin/shipping-labels", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -104,6 +117,7 @@ export default function ShippingLabelsClient({ labels: initialLabels, pendingOrd
                         className="text-sm border rounded-lg px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-amber-400"
                       >
                         <option value="STEADFAST">Steadfast</option>
+                        <option value="CARRYBEE">Carrybee</option>
                         <option value="PATHAO">Pathao</option>
                         <option value="REDX">RedX</option>
                         <option value="SUNDARBAN">Sundarban</option>

@@ -1,8 +1,9 @@
+import { sendStatusSms } from "@/lib/statusSms"
 import prisma from "@/lib/prisma"
 import { sendOrderDelivered, sendOrderStatusUpdate, sendShippingDispatched } from "@/lib/email"
 
 // Carrybee status → our order status. Anything not listed only updates the delivery record.
-const ORDER_STATUS: Record<string, "SHIPPED" | "DELIVERED" | "RETURNED"> = {
+const ORDER_STATUS: Record<string, "SHIPPED" | "DELIVERED" | "RETURNED" | "PARTIALLY_DELIVERED"> = {
   picked: "SHIPPED",
   "at-the-sorting-hub": "SHIPPED",
   "on-the-way-to-central-warehouse": "SHIPPED",
@@ -11,6 +12,7 @@ const ORDER_STATUS: Record<string, "SHIPPED" | "DELIVERED" | "RETURNED"> = {
   "received-at-last-mile-hub": "SHIPPED",
   "assigned-for-delivery": "SHIPPED",
   delivered: "DELIVERED",
+  "partial-delivery": "PARTIALLY_DELIVERED",
   "returned-to-merchant": "RETURNED",
 }
 
@@ -27,14 +29,21 @@ export async function applyCarrybeeStatus(orderId: string, raw: string) {
 
   const next = ORDER_STATUS[key]
   // a late or repeated event never reopens a finished order
-  const finished = ["CANCELLED", "RETURNED"].includes(order.status) || (order.status === "DELIVERED" && next !== "RETURNED")
+  const finished = ["CANCELLED", "RETURNED"].includes(order.status) || (order.status === "PARTIALLY_DELIVERED" && next !== "RETURNED") || (order.status === "DELIVERED" && next !== "RETURNED")
   if (!next || finished || next === order.status) return { deliveryStatus, orderStatus: order.status }
+
+  if (next === "PARTIALLY_DELIVERED") {
+    await markPartial(orderId, "Carrybee")
+    return { deliveryStatus, orderStatus: next }
+  }
 
   await prisma.order.update({
     where: { id: orderId },
     data: { status: next, ...(next === "DELIVERED" ? { paymentStatus: "PAID" } : {}) },
   })
   await prisma.orderStatusLog.create({ data: { orderId, status: next, note: `Carrybee: ${key}` } })
+
+  await sendStatusSms(orderId, next)
 
   const to = order.guestEmail || order.user?.email
   if (to) {
@@ -46,4 +55,17 @@ export async function applyCarrybeeStatus(orderId: string, raw: string) {
     await send.catch((e) => console.error("[carrybee] email failed", e))
   }
   return { deliveryStatus, orderStatus: next }
+}
+
+/** The courier left only part of the parcel; the admin then records which items were kept. */
+export async function markPartial(orderId: string, courier: string) {
+  const changed = await prisma.order.updateMany({
+    where: { id: orderId, partialItemsConfirmed: false, status: { notIn: ["PARTIALLY_DELIVERED", "CANCELLED", "RETURNED"] } },
+    data: { status: "PARTIALLY_DELIVERED", paymentStatus: "PARTIAL" },
+  })
+  if (changed.count) {
+    await prisma.orderStatusLog.create({
+      data: { orderId, status: "PARTIALLY_DELIVERED", note: `${courier}: partial delivery. Record which items were kept.` },
+    })
+  }
 }

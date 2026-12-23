@@ -4,7 +4,7 @@ import { requireAdmin } from "@/lib/adminAuth"
 import { revalidatePath } from "next/cache"
 import { logAudit } from "@/lib/auditLog"
 import { addStock } from "@/lib/stock"
-import { RELEASED } from "@/lib/orderAdmin"
+import { heldQty, RELEASED } from "@/lib/orderAdmin"
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { error } = await requireAdmin()
@@ -40,7 +40,7 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
 
     await prisma.$transaction(async (tx) => {
       if (!RELEASED.includes(order.status)) {
-        for (const i of order.items) await addStock(tx, i.variantId, i.quantity, "SALE_CANCELLED", order.orderNumber)
+        for (const i of order.items) await addStock(tx, i.variantId, heldQty(i), "SALE_CANCELLED", order.orderNumber)
       }
       await tx.returnItem.deleteMany({ where: { orderItem: { orderId: id } } })
       await tx.returnRequest.deleteMany({ where: { orderId: id } })

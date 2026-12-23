@@ -1,5 +1,6 @@
 import prisma from "@/lib/prisma"
 import OrdersFilters from "./OrdersFilters"
+import { findDuplicates } from "@/lib/orderRisk"
 import OrdersBulkClient from "./OrdersBulkClient"
 import AdminPagination from "@/components/admin/AdminPagination"
 import { AdminPageHeader } from "@/components/admin/ui/AdminPageHeader"
@@ -68,6 +69,8 @@ export default async function OrdersPage({
   ).catch(() => new Map())
   const riskByPhone = Object.fromEntries(riskMap)
 
+  const duplicates = await findDuplicates(orders.map((o: any) => o.id)).catch(() => ({}))
+
   return (
     <div className="space-y-6">
       <AdminPageHeader
@@ -114,6 +117,7 @@ export default async function OrdersPage({
         <OrdersBulkClient
           orders={serializedOrders as any}
           riskByPhone={riskByPhone}
+          duplicates={duplicates}
         />
         <div className="p-4 border-t border-slate-100 bg-slate-50/50">
           <AdminPagination

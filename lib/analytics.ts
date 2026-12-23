@@ -17,8 +17,14 @@ function fbq(event: string, params?: Record<string, unknown>, eventID?: string) 
   if (typeof window === "undefined") return
   const w = window as any
   if (typeof w.fbq !== "function") return
-  if (eventID) w.fbq("track", event, params, { eventID })
+  // shopping events also go through our server, under the same ID, so ad blockers lose less
+  const mirrored = ["ViewContent", "AddToCart", "InitiateCheckout", "AddPaymentInfo"].includes(event)
+  const id = eventID || (mirrored ? `${Date.now()}-${Math.random().toString(36).slice(2, 10)}` : undefined)
+  if (id) w.fbq("track", event, params, { eventID: id })
   else w.fbq("track", event, params)
+  if (mirrored) {
+    fetch("/api/track/meta", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ eventName: event, eventId: id, url: location.href, params }) }).catch(() => {})
+  }
 }
 
 // ─── Tracking events ──────────────────────────────────────────────────────────

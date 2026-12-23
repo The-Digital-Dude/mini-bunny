@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
 import { runWorkflows } from "@/lib/workflowEngine"
-import { requireAdmin } from "@/lib/adminAuth"
+import { requireOrderStaff } from "@/lib/adminAuth"
 import { sendOrderStatusUpdate, sendShippingDispatched, sendReviewRequestEmail } from "@/lib/email"
 import {
   buildWhatsAppDeliveryUpdate,
@@ -10,16 +10,25 @@ import {
   buildWaLink,
   sendWhatsAppMessage,
 } from "@/lib/whatsapp"
-import { sendSms, buildOrderStatusSms } from "@/lib/sms"
+import { sendStatusSms } from "@/lib/statusSms"
 import { moveStockForStatus, OrderError } from "@/lib/orderAdmin"
 
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const { error } = await requireAdmin()
+  const { error, session } = await requireOrderStaff()
   if (error) return error
   try {
     const { id } = await params
     const body = await req.json()
     const { status, paymentStatus } = body
+
+    // staff move an open order forward; money, cancelling and returns stay with the admin
+    if (session!.user.role !== "ADMIN") {
+      const current = await prisma.order.findUnique({ where: { id }, select: { status: true } })
+      const forward = ["PENDING", "CONFIRMED", "PROCESSING", "SHIPPED", "DELIVERED"]
+      if (paymentStatus || !current || !forward.slice(0, 4).includes(current.status) || forward.indexOf(status) <= forward.indexOf(current.status)) {
+        return NextResponse.json({ error: "Only an admin can make this change" }, { status: 403 })
+      }
+    }
 
     const updateData: any = {}
     if (status) updateData.status = status
@@ -76,14 +85,13 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       const sent = await sendWhatsAppMessage(order.shippingPhone, waMsg).catch(() => false)
       if (!sent) waLink = buildWaLink(order.shippingPhone, waMsg)
 
-      // SMS (only when an SMS gateway is configured) — fire-and-forget
-      const smsText = buildOrderStatusSms(order.orderNumber, status, body.trackingNumber || order.delivery?.trackingCode)
-      if (smsText) sendSms(order.shippingPhone, smsText).catch(() => {})
     }
 
     if (status || paymentStatus === "PAID") {
       runWorkflows(status ? "ORDER_STATUS_CHANGED" : "PAYMENT_RECEIVED", { orderId: id, orderNumber: order.orderNumber, status, total: Number(order.total), userId: order.userId, customerName: order.user?.name || order.shippingName, customerEmail: order.user?.email || order.guestEmail }).catch(() => {})
     }
+
+    if (status && !quiet) await sendStatusSms(id, status)
 
     if (status) {
       await prisma.orderStatusLog.create({

@@ -14,7 +14,7 @@ import { PackingSlipContent } from "@/components/print/PackingSlipContent"
 // it for free from app/(admin)/admin/layout.tsx.
 export default async function PackingSlipPage({ params }: { params: Promise<{ id: string }> }) {
   const session = await auth()
-  if (!session?.user || (session.user as any).role !== "ADMIN") {
+  if (!session?.user || !["ADMIN", "STAFF"].includes((session.user as any).role)) {
     redirect("/login")
   }
 

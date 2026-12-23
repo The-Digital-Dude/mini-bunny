@@ -11,18 +11,21 @@ export const RELEASED = ["CANCELLED", "RETURNED"]
 
 export class OrderError extends Error {}
 
+/** Units an order still holds: after a partial delivery the rest is already back in stock. */
+export const heldQty = (i: { quantity: number; deliveredQuantity?: number | null }) => i.deliveredQuantity ?? i.quantity
+
 /** Returns the items to stock on cancelling, and takes them again if a cancelled order is revived. */
 export async function moveStockForStatus(
   tx: Prisma.TransactionClient,
-  order: { id: string; status: string; items: { variantId: string; quantity: number; productName: string }[] },
+  order: { id: string; status: string; items: { variantId: string; quantity: number; productName: string; deliveredQuantity?: number | null }[] },
   next: string,
 ) {
   const held = !RELEASED.includes(order.status)
   if (next === "CANCELLED" && held) {
-    for (const i of order.items) await addStock(tx, i.variantId, i.quantity, "SALE_CANCELLED", order.id)
+    for (const i of order.items) await addStock(tx, i.variantId, heldQty(i), "SALE_CANCELLED", order.id)
   } else if (order.status === "CANCELLED" && !RELEASED.includes(next)) {
     for (const i of order.items) {
-      if (!(await takeStock(tx, i.variantId, i.quantity, "SALE", order.id))) {
+      if (!(await takeStock(tx, i.variantId, heldQty(i), "SALE", order.id))) {
         throw new OrderError(`Not enough stock of "${i.productName}" to bring this order back`)
       }
     }
@@ -35,7 +38,7 @@ export async function cancelOrder(id: string, reason?: string) {
     if (!current) throw new OrderError("Order not found")
     if (current.status === "CANCELLED") throw new OrderError("Order is already cancelled")
     await moveStockForStatus(tx, current, "CANCELLED")
-    await tx.order.update({ where: { id }, data: { status: "CANCELLED" } })
+    await tx.order.update({ where: { id }, data: { status: "CANCELLED", exchangeReturnStatus: null } })
     await tx.orderStatusLog.create({
       data: { orderId: id, status: "CANCELLED", note: reason ? `Cancelled by admin: ${reason}` : "Cancelled by admin" },
     })

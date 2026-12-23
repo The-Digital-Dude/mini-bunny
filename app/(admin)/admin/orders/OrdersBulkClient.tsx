@@ -5,8 +5,9 @@ import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { StatusBadge } from "@/components/admin/ui/StatusBadge"
 import { EmptyState } from "@/components/admin/ui/EmptyState"
-import { Eye, Printer, AlertTriangle, CheckSquare, Square, ShoppingCart, Sparkles } from "lucide-react"
+import { Eye, Printer, AlertTriangle, CheckSquare, Square, ShoppingCart, Sparkles, PanelRightOpen } from "lucide-react"
 import Link from "next/link"
+import OrderPeek from "@/components/admin/OrderPeek"
 import { cn } from "@/lib/utils"
 import { CHANNEL_COLOR, CHANNEL_LABEL } from "@/lib/channels"
 
@@ -30,10 +31,13 @@ type RiskInfo = { riskLevel: string; successRate: number }
 export default function OrdersBulkClient({
   orders,
   riskByPhone,
+  duplicates,
 }: {
   orders: Order[]
   riskByPhone: Record<string, RiskInfo>
+  duplicates: Record<string, string>
 }) {
+  const [peek, setPeek] = useState<string | null>(null)
   const router = useRouter()
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [bulkStatus, setBulkStatus] = useState("")
@@ -111,6 +115,10 @@ export default function OrdersBulkClient({
     router.refresh()
   }
 
+  function printInvoices() {
+    window.open(`/print/orders/bulk-invoice?ids=${encodeURIComponent(Array.from(selected).join(","))}`, "_blank")
+  }
+
   function printSelected() {
     const ids = Array.from(selected).join(",")
     window.open(
@@ -170,6 +178,13 @@ export default function OrdersBulkClient({
           >
             <Printer className="h-3.5 w-3.5 text-slate-500" />
             <span>Packing Slips</span>
+          </button>
+          <button
+            onClick={printInvoices}
+            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-xl border border-sky-200 bg-white text-xs font-semibold text-slate-700 hover:bg-sky-100 transition-colors"
+          >
+            <Printer className="h-3.5 w-3.5 text-slate-500" />
+            <span>Invoices</span>
           </button>
           <button
             onClick={() => setSelected(new Set())}
@@ -245,6 +260,9 @@ export default function OrdersBulkClient({
                       >
                         {order.orderNumber}
                       </Link>
+                      {duplicates[order.id] && (
+                        <span className="ml-2 rounded-full bg-amber-50 text-amber-800 border border-amber-200 px-2 py-0.5 text-[11px] font-semibold" title={`Same item and phone as ${duplicates[order.id]}`}>Duplicate?</span>
+                      )}
                       {order.channel && order.channel !== "WEBSITE" && (
                         <span className={cn("ml-2 rounded-full px-2 py-0.5 text-[11px] font-semibold", CHANNEL_COLOR[order.channel] || CHANNEL_COLOR.OTHER)}>{CHANNEL_LABEL[order.channel] || order.channel}</span>
                       )}
@@ -311,6 +329,15 @@ export default function OrdersBulkClient({
                       )}
                     </td>
                     <td className="py-3.5 pr-4 pl-3 text-right">
+                      <button
+                        type="button"
+                        onClick={() => setPeek(order.id)}
+                        className="mr-1.5 inline-flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 hover:border-sky-300 hover:text-sky-600"
+                        title="Quick look"
+                        aria-label={`Quick look at ${order.orderNumber}`}
+                      >
+                        <PanelRightOpen className="h-4 w-4" />
+                      </button>
                       <Link
                         href={`/admin/orders/${order.id}`}
                         className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 hover:border-sky-300 hover:text-sky-600 hover:bg-sky-50 transition-all shadow-2xs"
@@ -326,6 +353,7 @@ export default function OrdersBulkClient({
           </tbody>
         </table>
       </div>
+      {peek && <OrderPeek orderId={peek} onClose={() => setPeek(null)} />}
     </div>
   )
 }

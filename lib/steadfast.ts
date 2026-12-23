@@ -18,6 +18,8 @@ export interface SteadfastOrder {
   recipient_address: string
   cod_amount: number
   note?: string
+  /** the rider delivers this parcel and brings the old item back */
+  exchange?: boolean
 }
 
 export interface SteadfastConsignment {
@@ -96,3 +98,65 @@ export async function verifySteadfastWebhook(rawBody: string, headers: Headers):
   if (same(headers.get("authorization") || "", `Bearer ${token}`)) return true
   return same(headers.get("x-signature") || "", crypto.createHmac("sha256", token).update(rawBody).digest("hex"))
 }
+
+/** Delivery history of a phone number across Steadfast merchants. Null if not available. */
+export async function checkSteadfastFraud(phone: string) {
+  const h = await headers()
+  if (!h["Api-Key"] || !h["Secret-Key"]) return null
+  try {
+    const res = await fetch(`${BASE_URL}/fraud_check/score/${phone}`, { headers: h, cache: "no-store", signal: AbortSignal.timeout(12_000) })
+    if (!res.ok) return null
+    const d = await res.json()
+    const num = (v: unknown) => (typeof v === "number" ? v : null)
+    return {
+      deliveryRatio: num(d.delivery_ratio),
+      cancellationRatio: num(d.cancellation_ratio),
+      returnRatio: num(d.return_ratio),
+      totalReports: Number(d.total_reports || 0),
+      doubtful: !!d.doubtful_reports,
+      categories: Array.isArray(d.fraud_categories) ? d.fraud_categories.map(String) : [],
+      volume: d.volume_band ? String(d.volume_band) : null,
+      level: d.level ? String(d.level) : null,
+    }
+  } catch {
+    return null
+  }
+}
+
+async function call(path: string, body?: unknown) {
+  const h = await headers()
+  if (!h["Api-Key"] || !h["Secret-Key"]) throw new Error("Add the Steadfast keys in Settings first")
+  const res = await fetch(`${BASE_URL}${path}`, {
+    method: body ? "POST" : "GET",
+    headers: h,
+    body: body ? JSON.stringify(body) : undefined,
+    cache: "no-store",
+    signal: AbortSignal.timeout(20_000),
+  })
+  const data = await res.json().catch(() => null)
+  if (!res.ok || !data || (data.status && Number(data.status) !== 200)) {
+    throw new Error(data?.message || data?.error || `Steadfast answered ${res.status}`)
+  }
+  return data
+}
+
+export async function getPayouts(): Promise<any[]> {
+  const data = await call("/payments")
+  const list = data.payments || data.data || []
+  return Array.isArray(list) ? list : []
+}
+
+export async function getPayoutParcels(paymentId: string | number): Promise<any[]> {
+  const data = await call(`/payments/${encodeURIComponent(String(paymentId))}`)
+  return data.payment?.consignments || data.consignments || []
+}
+
+export async function getReturnRequests(): Promise<any[]> {
+  return (await call("/get_return_requests")).data || []
+}
+
+export const createPickupRequest = (pickup_address: string, note: string, phone: string) =>
+  call("/create_pickup_request", { pickup_address, note, ...(phone ? { phone } : {}) })
+
+export const createReturnRequest = (consignment_id: string, reason: string) =>
+  call("/create_return_request", { consignment_id, reason })

@@ -1,5 +1,5 @@
 import Link from "next/link"
-import prisma from "@/lib/prisma"
+import { reorderRows } from "@/lib/reorder"
 import { requireAdmin } from "@/lib/adminAuth"
 import { redirect } from "next/navigation"
 import AdminPagination from "@/components/admin/AdminPagination"
@@ -21,36 +21,7 @@ export default async function ReorderPage({
   const lookback = LOOKBACKS.includes(Number(sp.lookback)) ? Number(sp.lookback) : 30
   const cover = COVERS.includes(Number(sp.cover)) ? Number(sp.cover) : 30
   const page = Math.max(1, parseInt(sp.page || "1") || 1)
-  const since = new Date(Date.now() - lookback * 86400000)
-
-  const [sold, variants] = await Promise.all([
-    prisma.orderItem.groupBy({
-      by: ["variantId"],
-      where: { order: { createdAt: { gte: since }, status: { notIn: ["CANCELLED", "RETURNED"] } } },
-      _sum: { quantity: true },
-    }),
-    prisma.productVariant.findMany({
-      where: { product: { isActive: true } },
-      select: {
-        id: true, sku: true, size: true, color: true, stock: true, costPrice: true, productId: true,
-        product: { select: { name: true } },
-      },
-    }),
-  ])
-  const soldBy = new Map(sold.map((s) => [s.variantId as string, s._sum?.quantity || 0]))
-
-  const rows = variants
-    .map((v) => {
-      const units = soldBy.get(v.id) || 0
-      const perDay = units / lookback
-      const daysLeft = perDay > 0 ? v.stock / perDay : null
-      const suggested = perDay > 0 ? Math.max(0, Math.ceil(perDay * cover) - v.stock) : 0
-      const cost = Number(v.costPrice || 0)
-      return { v, units, perDay, daysLeft, suggested, cost, estCost: suggested * cost }
-    })
-    // only items that sold and need more stock, or that are sold out
-    .filter((r) => r.suggested > 0)
-    .sort((a, b) => (a.daysLeft ?? Infinity) - (b.daysLeft ?? Infinity))
+  const rows = await reorderRows(lookback, cover)
 
   const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE))
   const pageRows = rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
@@ -70,6 +41,7 @@ export default async function ReorderPage({
             Based on units sold in the last {lookback} days, how many to order to cover the next {cover} days.
           </p>
         </div>
+        <a href={`/print/restock?lookback=${lookback}&cover=${cover}`} target="_blank" rel="noreferrer" className="rounded-lg border text-sm font-semibold px-4 py-2 ml-auto">Print supplier list</a>
         <Link href="/admin/purchase-orders/new" className="rounded-lg bg-[#0D4478] text-white text-sm font-semibold px-4 py-2">New purchase order</Link>
       </div>
 

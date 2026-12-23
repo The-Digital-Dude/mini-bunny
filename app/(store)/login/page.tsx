@@ -41,7 +41,7 @@ export default function LoginPage() {
       // only same-site paths, so a crafted link cannot send people elsewhere
       const back = new URLSearchParams(window.location.search).get("callbackUrl") ?? ""
       const safe = /^\/(?![\/\\])/.test(back) ? back : ""
-      router.push(safe || (role === "ADMIN" ? "/admin" : "/account"))
+      router.push(safe || (role === "ADMIN" ? "/admin" : role === "STAFF" ? "/staff" : "/account"))
     }
   }
 

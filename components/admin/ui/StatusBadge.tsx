@@ -9,6 +9,7 @@ export type StatusType =
   | "DELIVERED"
   | "CANCELLED"
   | "RETURNED"
+  | "PARTIALLY_DELIVERED"
   | "PAID"
   | "UNPAID"
   | "REFUNDED"
@@ -74,6 +75,13 @@ const statusConfig: Record<
     text: "text-rose-700 dark:text-rose-400",
     border: "border-rose-500/20",
     dot: "bg-rose-500",
+  },
+  PARTIALLY_DELIVERED: {
+    label: "Partly delivered",
+    bg: "bg-orange-500/10",
+    text: "text-orange-700 dark:text-orange-400",
+    border: "border-orange-500/20",
+    dot: "bg-orange-500",
   },
   RETURNED: {
     label: "Returned",

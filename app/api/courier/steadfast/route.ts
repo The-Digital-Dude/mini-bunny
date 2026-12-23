@@ -1,13 +1,14 @@
 import { NextRequest, NextResponse } from "next/server"
 import { codAmountFor } from "@/lib/codAmount"
 import prisma from "@/lib/prisma"
-import { requireAdmin } from "@/lib/adminAuth"
+import { requireAdmin, requireOrderStaff } from "@/lib/adminAuth"
 import { createConsignment, getConsignmentStatus } from "@/lib/steadfast"
+import { markPartial } from "@/lib/courierStatus"
 import { sendShippingDispatched, sendOrderDelivered, sendOrderStatusUpdate } from "@/lib/email"
 
 // POST: Auto-create a Steadfast consignment for an order via official API
 export async function POST(req: NextRequest) {
-  const { error } = await requireAdmin()
+  const { error } = await requireOrderStaff()
   if (error) return error
 
   try {
@@ -45,6 +46,7 @@ export async function POST(req: NextRequest) {
       recipient_phone: order.shippingPhone || "",
       recipient_address: fullAddress,
       cod_amount: codAmount,
+      ...(order.orderType === "EXCHANGE" ? { exchange: true } : {}),
       note: order.note || `Order #${order.orderNumber} - Mini Bunny Baby Store`,
     })
 
@@ -168,7 +170,9 @@ export async function GET(req: NextRequest) {
       const customerName = delivery.order.shippingName || delivery.order.user?.name || "Valued Parent"
 
       // Update Order Status if delivered or returned
-      if (internalStatus === "DELIVERED" && prevStatus !== "DELIVERED") {
+      if (result.status?.toLowerCase() === "partial_delivered") {
+        await markPartial(delivery.order.id, "Steadfast")
+      } else if (internalStatus === "DELIVERED" && prevStatus !== "DELIVERED" && prevStatus !== "PARTIALLY_DELIVERED") {
         await prisma.order.update({
           where: { id: delivery.order.id },
           data: { status: "DELIVERED", paymentStatus: "PAID" },
