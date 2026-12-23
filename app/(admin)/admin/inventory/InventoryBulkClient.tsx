@@ -92,15 +92,20 @@ export default function InventoryBulkClient({
   const searchParams = useSearchParams()
   const [isPending, startTransition] = useTransition()
 
-  // Local editable rows state
-  const [rows, setRows] = useState(
-    variants.map((v) => ({
+  // Local editable rows state, rebuilt whenever the server sends another page or filter result
+  const toRows = (list: InventoryVariant[]) =>
+    list.map((v) => ({
       ...v,
       effectivePrice: v.price !== null ? v.price : v.product.price,
       isPriceOverridden: v.price !== null,
       dirty: false,
     }))
-  )
+  const [rows, setRows] = useState(() => toRows(variants))
+  const [source, setSource] = useState(variants)
+  if (source !== variants) {
+    setSource(variants)
+    setRows(toRows(variants))
+  }
 
   const [saving, setSaving] = useState(false)
   const [importModalOpen, setImportModalOpen] = useState(false)

@@ -2,7 +2,7 @@
 // Pure metadata (safe to import in client components). Values live in the `settings` table;
 // the matching environment variable is used only when nothing is saved there.
 
-export type IntegrationGroup = "sms" | "steadfast" | "pathao" | "whatsapp" | "sslcommerz" | "uddoktapay"
+export type IntegrationGroup = "sms" | "steadfast" | "pathao" | "whatsapp" | "sslcommerz" | "uddoktapay" | "meta"
 
 export type IntegrationField = {
   key: string
@@ -15,6 +15,7 @@ export type IntegrationField = {
 }
 
 export const INTEGRATION_GROUPS: { id: IntegrationGroup; title: string; description: string }[] = [
+  { id: "meta", title: "Meta Conversions API", description: "Sends purchases to Meta from the server as well as the browser. The Pixel / dataset ID is set under Tracking & SEO." },
   { id: "sms", title: "SMS (BulkSMSBD)", description: "Order status texts to customers (confirmed, shipped, delivered, cancelled)." },
   { id: "steadfast", title: "Steadfast Courier", description: "One-click parcel booking and delivery status sync." },
   { id: "pathao", title: "Pathao Courier", description: "Pathao merchant API credentials." },
@@ -24,6 +25,9 @@ export const INTEGRATION_GROUPS: { id: IntegrationGroup; title: string; descript
 ]
 
 export const INTEGRATION_FIELDS: IntegrationField[] = [
+  { key: "meta_capi_access_token", env: "META_CAPI_ACCESS_TOKEN", group: "meta", label: "Access token", secret: true, hint: "Events Manager → your dataset → Settings → Conversions API." },
+  { key: "meta_test_event_code", env: "META_TEST_EVENT_CODE", group: "meta", label: "Test event code (leave blank when live)", secret: false, placeholder: "TEST12345", hint: "While set, events only appear under Test Events and are not counted." },
+
   { key: "sms_api_key", env: "SMS_API_KEY", group: "sms", label: "API key", secret: true },
   { key: "sms_sender_id", env: "SMS_SENDER_ID", group: "sms", label: "Sender ID", secret: false, placeholder: "e.g. MiniBunny" },
   { key: "sms_api_url", env: "SMS_API_URL", group: "sms", label: "API URL (optional)", secret: false, placeholder: "http://bulksmsbd.net/api/smsapi" },

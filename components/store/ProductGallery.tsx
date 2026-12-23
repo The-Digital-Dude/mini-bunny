@@ -103,6 +103,15 @@ export default function ProductGallery({ images, videoUrl }: { images: any[]; vi
   // -1 = video slot
   const [activeIndex, setActiveIndex] = useState(0)
   const [lightboxOpen, setLightboxOpen] = useState(false)
+  // Show the photo of the picked colour/age
+  useEffect(() => {
+    const on = (e: Event) => {
+      const i = images.findIndex((x) => x.alt === (e as CustomEvent).detail.label)
+      if (i >= 0) setActiveIndex(i)
+    }
+    window.addEventListener("variant-select", on)
+    return () => window.removeEventListener("variant-select", on)
+  }, [images])
   const showVideo = activeIndex === -1 && !!videoUrl
   const activeImage = images[activeIndex]?.url || "/placeholder.jpg"
 

@@ -5,6 +5,11 @@
 function gtag(event: string, params?: Record<string, unknown>) {
   if (typeof window === "undefined") return
   const w = window as any
+  // for Tag Manager triggers
+  w.dataLayer = w.dataLayer || []
+  w.dataLayer.push({ ecommerce: null })
+  w.dataLayer.push({ event, ecommerce: params ?? {} })
+  // for a GA4 ID set directly in Settings
   if (typeof w.gtag === "function") w.gtag("event", event, params)
 }
 
@@ -29,7 +34,7 @@ export function trackViewContent(product: {
     value: product.price,
     items: [{ item_id: product.id, item_name: product.name, item_category: product.category, price: product.price }],
   })
-  fbq("ViewContent", { content_ids: [product.id], content_type: "product", content_name: product.name, value: product.price, currency: "BDT" })
+  fbq("ViewContent", { content_ids: [product.id], content_type: "product_group", content_name: product.name, value: product.price, currency: "BDT" })
 }
 
 export function trackAddToCart(product: {
@@ -44,7 +49,7 @@ export function trackAddToCart(product: {
     value: product.price * qty,
     items: [{ item_id: product.id, item_name: product.name, price: product.price, quantity: qty }],
   })
-  fbq("AddToCart", { content_ids: [product.id], content_type: "product", content_name: product.name, value: product.price * qty, currency: "BDT" })
+  fbq("AddToCart", { content_ids: [product.id], content_type: "product_group", content_name: product.name, value: product.price * qty, currency: "BDT" })
 }
 
 export function trackInitiateCheckout(
@@ -55,7 +60,7 @@ export function trackInitiateCheckout(
   gtag("begin_checkout", { currency: "BDT", value, num_items: itemCount })
   fbq("InitiateCheckout", {
     content_ids: items.map((i) => i.productId),
-    content_type: "product",
+    content_type: "product_group",
     value,
     currency: "BDT",
     num_items: itemCount,
@@ -80,7 +85,7 @@ export function trackPurchase(order: {
     "Purchase",
     {
       content_ids: order.items?.map((i) => i.productId) || [],
-      content_type: "product",
+      content_type: "product_group",
       value: order.total,
       currency: "BDT",
     },
@@ -95,7 +100,7 @@ export function trackSearch(query: string) {
 
 export function trackAddToWishlist(product: { id: string; name: string; price: number }) {
   gtag("add_to_wishlist", { currency: "BDT", value: product.price, items: [{ item_id: product.id, item_name: product.name }] })
-  fbq("AddToWishlist", { content_ids: [product.id], content_type: "product", value: product.price, currency: "BDT" })
+  fbq("AddToWishlist", { content_ids: [product.id], content_type: "product_group", value: product.price, currency: "BDT" })
 }
 
 export function trackAddPaymentInfo(value: number, paymentMethod: string) {

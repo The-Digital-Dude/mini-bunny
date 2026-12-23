@@ -39,8 +39,21 @@ export default function VariantSelector({
   const sizes = Array.from(new Set(variants.map((v: any) => v.size))) as string[]
   const colors = Array.from(new Set(variants.map((v: any) => v.color))) as string[]
 
-  const [selectedSize, setSelectedSize] = useState<string | null>(sizes[0] || null)
-  const [selectedColor, setSelectedColor] = useState<string | null>(colors[0] || null)
+  const first = variants.find((v: any) => v.stock > 0) || variants[0]
+  const [selectedSize, setSelectedSize] = useState<string | null>(first?.size || null)
+  const [selectedColor, setSelectedColor] = useState<string | null>(first?.color || null)
+  // "One Size" / "Default" are placeholders, not real choices
+  const showColors = colors.some((c) => c !== "Default")
+  const showSizes = sizes.some((s) => s !== "One Size")
+  const optionLabel = [selectedSize === "One Size" ? null : selectedSize, selectedColor === "Default" ? null : selectedColor].filter(Boolean).join(" / ")
+  const optionColors = colors.filter((c) => variants.some((v: any) => v.size === selectedSize && v.color === c))
+
+  // Not every colour exists in every size: move to one that does
+  const pickSize = (size: string) => {
+    setSelectedSize(size)
+    if (!variants.some((v: any) => v.size === size && v.color === selectedColor))
+      setSelectedColor(variants.find((v: any) => v.size === size)?.color ?? null)
+  }
   const [showAssistant, setShowAssistant] = useState(false)
   const [assistantAge, setAssistantAge] = useState(6)
   const [assistantWeight, setAssistantWeight] = useState(7.5)
@@ -48,10 +61,21 @@ export default function VariantSelector({
   const [justAdded, setJustAdded] = useState(false)
   const [isRedirecting, setIsRedirecting] = useState(false)
 
+  // Catalogue links open the exact option: ?v=<variant id>
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("v")
+    const linked = variants.find((x: any) => x.id === id)
+    if (linked) {
+      setSelectedSize(linked.size)
+      setSelectedColor(linked.color)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   // Auto-apply saved baby profile recommendation if available
   useEffect(() => {
     if (profile && profile.recommendedSize && sizes.includes(profile.recommendedSize)) {
-      setSelectedSize(profile.recommendedSize)
+      pickSize(profile.recommendedSize)
     }
   }, [profile, sizes])
 
@@ -78,6 +102,11 @@ export default function VariantSelector({
   const dispatchDay = shipsToday ? "today" : "tomorrow"
   const arrivalDays = "2–4 business days across Bangladesh"
 
+  // Tells the price and photo gallery which option is showing
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent("variant-select", { detail: { label: optionLabel, price: variantEffectivePrice } }))
+  }, [optionLabel, variantEffectivePrice])
+
   const prepareCartItem = () => {
     if (!activeVariant) {
       toast.error("Please select a size and color.")
@@ -95,7 +124,7 @@ export default function VariantSelector({
         : Math.max(0, basePrice - flashSale.discountValue)
     ) : basePrice
 
-    const image = product.images?.[0]?.url || ""
+    const image = (product.images?.find((i: any) => i.alt === optionLabel) ?? product.images?.[0])?.url || ""
     const addons = useAddonStore.getState().picked[product.id] ?? []
     const addonTotal = addons.reduce((s, a) => s + a.price, 0)
 
@@ -123,7 +152,7 @@ export default function VariantSelector({
     openCart()
     setJustAdded(true)
     toast.success(`Added to bag!`, {
-      description: `${product.name} — ${selectedSize} / ${selectedColor}`,
+      description: optionLabel ? `${product.name} — ${optionLabel}` : product.name,
     })
     setTimeout(() => {
       setIsAdding(false)
@@ -162,7 +191,7 @@ export default function VariantSelector({
           {sizes.includes(profile.recommendedSize) && selectedSize !== profile.recommendedSize && (
             <button
               type="button"
-              onClick={() => setSelectedSize(profile.recommendedSize)}
+              onClick={() => pickSize(profile.recommendedSize)}
               className="px-3 py-1.5 bg-[#1F74B2] hover:bg-[#3B82B8] text-white text-[11px] font-bold rounded-xl transition-colors shrink-0 shadow-xs"
             >
               Select {profile.recommendedSize}
@@ -172,7 +201,7 @@ export default function VariantSelector({
       )}
 
       {/* Colors Selector */}
-      {colors.length > 0 && (
+      {showColors && (
         <div className="space-y-2.5">
           <div className="flex items-baseline justify-between">
             <h3 className="text-xs font-bold uppercase tracking-wider text-[#0D4478] flex items-center gap-1.5">
@@ -181,7 +210,7 @@ export default function VariantSelector({
             </h3>
           </div>
           <div className="flex flex-wrap gap-2.5">
-            {colors.map((color) => {
+            {optionColors.map((color) => {
               const hasStock = variants.some((v: any) => v.color === color && v.stock > 0)
               const variant = variants.find((v: any) => v.color === color)
               const isActive = selectedColor === color
@@ -207,13 +236,12 @@ export default function VariantSelector({
                 <button
                   key={color}
                   onClick={() => setSelectedColor(color)}
-                  disabled={!hasStock}
                   title={color}
                   className={`group relative flex items-center gap-2 px-3 py-1.5 rounded-full border transition-all ${
                     isActive
                       ? 'border-[#1F74B2] bg-[#E3F3FE] text-[#0D4478] font-bold shadow-xs'
                       : 'border-[#D4ECFD] bg-white text-[#55636F] hover:border-[#1F74B2] hover:text-[#0D4478]'
-                  } ${!hasStock ? 'opacity-40 cursor-not-allowed' : ''}`}
+                  } ${!hasStock ? 'opacity-50' : ''}`}
                 >
                   <span
                     className="w-3.5 h-3.5 rounded-full border border-black/10 shrink-0"
@@ -228,7 +256,7 @@ export default function VariantSelector({
       )}
 
       {/* Sizes Selector */}
-      {sizes.length > 0 && (
+      {showSizes && (
         <div className="space-y-3">
           <div className="flex items-center justify-between">
             <h3 className="text-xs font-bold uppercase tracking-wider text-[#0D4478] flex items-center gap-1.5">
@@ -300,7 +328,7 @@ export default function VariantSelector({
                   <button
                     type="button"
                     onClick={() => {
-                      setSelectedSize(calculatedAssistant.sizeCode)
+                      pickSize(calculatedAssistant.sizeCode)
                       setShowAssistant(false)
                       toast.success(`Selected recommended size: ${calculatedAssistant.sizeCode}`)
                     }}
@@ -318,20 +346,19 @@ export default function VariantSelector({
           {/* Size Pill Grid */}
           <div className="grid grid-cols-4 sm:grid-cols-5 gap-2.5">
             {sizes.map((size) => {
-              const specificVariant = variants.find((v: any) => v.size === size && v.color === selectedColor)
+              const specificVariant = variants.find((v: any) => v.size === size && v.color === selectedColor) ?? variants.find((v: any) => v.size === size)
               const hasStock = specificVariant && specificVariant.stock > 0
               const isActive = selectedSize === size
 
               return (
                 <button
                   key={size}
-                  onClick={() => setSelectedSize(size)}
-                  disabled={!hasStock}
+                  onClick={() => pickSize(size)}
                   className={`relative flex flex-col items-center justify-center rounded-2xl border py-2.5 px-2 transition-all ${
                     isActive
                       ? "border-[#1F74B2] bg-[#1F74B2] text-white font-bold shadow-md shadow-[#1F74B2]/20 scale-[1.02]"
                       : "border-[#D4ECFD] bg-white text-[#0D4478] hover:border-[#1F74B2] hover:bg-[#E3F3FE]"
-                  } ${!hasStock ? "opacity-35 cursor-not-allowed bg-[#F8FCFF]" : ""}`}
+                  } ${!hasStock ? "opacity-50" : ""}`}
                 >
                   <span className="text-xs">{size}</span>
                   {hasStock && specificVariant.stock <= 5 && (

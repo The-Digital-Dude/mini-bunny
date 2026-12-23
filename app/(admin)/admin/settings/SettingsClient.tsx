@@ -162,6 +162,9 @@ export function SettingsClient({
 
   // Tracking
   const [ga4Id, setGa4Id] = useState(initialSettings["ga4_id"] || "")
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://minibunnybd.com").replace(/\/$/, "")
+  const [googleVerification, setGoogleVerification] = useState(initialSettings["google_site_verification"] || "")
+  const [gtmId, setGtmId] = useState(initialSettings["gtm_id"] || "")
   const [metaPixelId, setMetaPixelId] = useState(initialSettings["meta_pixel_id"] || "")
   const [clarityId, setClarityId] = useState(initialSettings["clarity_id"] || "")
   const [metaTitle, setMetaTitle] = useState(initialSettings["meta_title"] || "")
@@ -269,7 +272,7 @@ export function SettingsClient({
   const handleSaveTracking = async () => {
     setIsTrackingSaving(true)
     try {
-      const ok = await patch({ ga4_id: ga4Id, meta_pixel_id: metaPixelId, clarity_id: clarityId, meta_title: metaTitle, meta_description: metaDescription })
+      const ok = await patch({ google_site_verification: googleVerification, gtm_id: gtmId, ga4_id: ga4Id, meta_pixel_id: metaPixelId, clarity_id: clarityId, meta_title: metaTitle, meta_description: metaDescription })
       ok ? toast.success("Tracking & SEO saved") : toast.error("Failed to save")
       if (ok) router.refresh()
     } catch { toast.error("Error saving") } finally { setIsTrackingSaving(false) }
@@ -793,6 +796,12 @@ export function SettingsClient({
             <Card>
               <CardHeader><CardTitle className="text-base">Analytics</CardTitle></CardHeader>
               <CardContent className="space-y-4">
+                <Field label="Google site verification code" hint="The content value of the meta tag; separate several with a comma">
+                  <Input value={googleVerification} onChange={(e) => setGoogleVerification(e.target.value)} />
+                </Field>
+                <Field label="Google Tag Manager" hint="GTM-XXXXXXX; separate two with a comma">
+                  <Input value={gtmId} onChange={(e) => setGtmId(e.target.value)} placeholder="GTM-XXXXXXX" />
+                </Field>
                 <Field label="Google Analytics 4 (GA4)" hint="e.g. G-XXXXXXXXXX">
                   <Input value={ga4Id} onChange={(e) => setGa4Id(e.target.value)} placeholder="G-XXXXXXXXXX" />
                 </Field>
@@ -802,6 +811,22 @@ export function SettingsClient({
                 <Field label="Microsoft Clarity ID" hint="e.g. abc123xyz">
                   <Input value={clarityId} onChange={(e) => setClarityId(e.target.value)} placeholder="abc123xyz" />
                 </Field>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader><CardTitle className="text-base">Catalogues & Search Console</CardTitle></CardHeader>
+              <CardContent className="space-y-4">
+                {[
+                  { label: "Product feed", path: "/api/feed", hint: "Paste into Google Merchant Center and Meta Commerce Manager as a scheduled feed. It follows your products, prices and stock." },
+                  { label: "Sitemap", path: "/sitemap.xml", hint: "Submit once in Google Search Console. New and hidden products are picked up automatically." },
+                ].map((link) => (
+                  <Field key={link.path} label={link.label} hint={link.hint}>
+                    <div className="flex gap-2">
+                      <Input readOnly value={siteUrl + link.path} onFocus={(e) => e.target.select()} />
+                      <Button type="button" variant="outline" onClick={() => navigator.clipboard.writeText(siteUrl + link.path).then(() => toast.success("Link copied"))}>Copy</Button>
+                    </div>
+                  </Field>
+                ))}
               </CardContent>
             </Card>
             <Card>

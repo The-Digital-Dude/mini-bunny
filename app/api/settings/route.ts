@@ -3,7 +3,7 @@ import prisma from "@/lib/prisma"
 
 // Public endpoint — only exposes safe tracking/SEO keys
 const PUBLIC_KEYS = [
-  "ga4_id", "meta_pixel_id", "clarity_id", "meta_title", "meta_description",
+  "gtm_id", "ga4_id", "meta_pixel_id", "clarity_id", "meta_title", "meta_description",
   "store_name", "store_tagline", "store_description", "free_shipping_above",
   "support_email", "support_phone", "social_facebook", "social_instagram", "social_tiktok",
   "cod_deposit_enabled", "cod_deposit_amount", "shipping_charge",

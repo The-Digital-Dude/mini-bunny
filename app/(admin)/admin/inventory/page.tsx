@@ -82,7 +82,7 @@ export default async function InventoryPage({
           },
         },
       },
-      orderBy: [{ product: { name: "asc" } }, { size: "asc" }],
+      orderBy: [{ product: { name: "asc" } }, { size: "asc" }, { id: "asc" }],
       skip,
       take: PAGE_SIZE,
     }).catch(() => []),

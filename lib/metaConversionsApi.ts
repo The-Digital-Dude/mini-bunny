@@ -1,4 +1,5 @@
 import crypto from "crypto"
+import { getIntegration } from "@/lib/integrations"
 
 const API_VERSION = "v21.0"
 
@@ -41,7 +42,8 @@ type PurchaseEventInput = {
  * Never throws — a failed/misconfigured CAPI call must not break checkout.
  */
 export async function sendPurchaseEvent(input: PurchaseEventInput): Promise<void> {
-  const accessToken = process.env.META_CAPI_ACCESS_TOKEN
+  const accessToken = await getIntegration("meta_capi_access_token")
+  const testCode = await getIntegration("meta_test_event_code")
   const datasetId = input.datasetId || process.env.NEXT_PUBLIC_META_PIXEL_ID
   if (!accessToken || !datasetId) return
 
@@ -67,23 +69,23 @@ export async function sendPurchaseEvent(input: PurchaseEventInput): Promise<void
           custom_data: {
             currency: input.currency || "BDT",
             value: input.value,
-            ...(input.contentIds?.length && { content_ids: input.contentIds, content_type: "product" }),
+            ...(input.contentIds?.length && { content_ids: input.contentIds, content_type: "product_group" }),
           },
         },
       ],
       // When set, routes events to Events Manager's Test Events tool only —
       // excluded from normal reporting and ad optimization. MUST be unset in
-      // production. Set META_TEST_EVENT_CODE locally when testing this
+      // production. Set it in Settings → Integrations only while testing this
       // integration so test calls never pollute real conversion data again.
-      ...(process.env.META_TEST_EVENT_CODE && { test_event_code: process.env.META_TEST_EVENT_CODE }),
+      ...(testCode && { test_event_code: testCode }),
     }
 
     const res = await fetch(
-      `https://graph.facebook.com/${API_VERSION}/${datasetId}/events?access_token=${accessToken}`,
+      `https://graph.facebook.com/${API_VERSION}/${datasetId}/events`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
+        body: JSON.stringify({ ...body, access_token: accessToken }),
       }
     )
 

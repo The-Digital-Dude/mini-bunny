@@ -1,12 +1,12 @@
 import { MetadataRoute } from "next"
 
 export default function robots(): MetadataRoute.Robots {
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.minibunny.com"
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://minibunnybd.com"
   return {
     rules: [
       {
         userAgent: "*",
-        allow: "/",
+        allow: ["/", "/api/feed"],
         disallow: ["/admin", "/print/", "/api/", "/checkout", "/account", "/order/"],
       },
     ],

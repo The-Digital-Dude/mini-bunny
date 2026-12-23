@@ -1,5 +1,6 @@
 "use client"
 
+import { trackCompleteRegistration } from "@/lib/analytics"
 import Link from "next/link"
 import { ArrowRight, Baby, Sparkles, ChevronDown, ChevronUp } from "lucide-react"
 import { useState } from "react"
@@ -106,6 +107,7 @@ export default function RegisterPage() {
       }
 
       const { pointsAwarded } = await res.json()
+      trackCompleteRegistration()
 
       if (data.session) {
         toast.success(`Welcome to Mini Bunny! 🎉${pointsAwarded ? " 100 points added to your account." : ""}`)

@@ -47,7 +47,7 @@ export default async function ProductsPage({
       .findMany({
         where,
         include: { category: true, brand: true, variants: true },
-        orderBy: { createdAt: "desc" },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
         skip,
         take: PAGE_SIZE,
       })

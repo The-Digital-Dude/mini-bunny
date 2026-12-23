@@ -1,5 +1,6 @@
 "use client"
 
+import { trackAddPaymentInfo } from "@/lib/analytics"
 import OrderBumps from "@/components/store/OrderBumps"
 
 import { useState, useEffect } from "react"
@@ -297,6 +298,7 @@ export default function CheckoutForm({
 
   const handleSubmitStep2 = (e: React.FormEvent) => {
     e.preventDefault()
+    trackAddPaymentInfo(items.reduce((s, i) => s + i.price * i.quantity, 0), paymentMethod)
     setStep(3)
   }
 

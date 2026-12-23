@@ -1,8 +1,11 @@
 import { MetadataRoute } from "next"
 import prisma from "@/lib/prisma"
 
+// rebuilt on each request, so new and hidden products show up without a deploy
+export const dynamic = "force-dynamic"
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.minibunny.com"
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://minibunnybd.com"
 
   const [products, categories, blogs, bundles, collections] = await Promise.all([
     prisma.product.findMany({ where: { isActive: true }, select: { slug: true, updatedAt: true } }).catch(() => []),
@@ -36,7 +39,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }))
 
   const productPages: MetadataRoute.Sitemap = products.map((p) => ({
-    url: `${siteUrl}/shop/${p.slug}`,
+    url: `${siteUrl}/shop/${encodeURIComponent(p.slug)}`,
     lastModified: p.updatedAt,
     changeFrequency: "weekly",
     priority: 0.7,

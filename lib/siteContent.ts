@@ -2,7 +2,7 @@
 // under `content_<key>` and edited in Admin → Site Content. Safe to import on the client.
 
 export type Field =
-  | { key: string; label: string; type: "text" | "textarea" | "image" | "product" }
+  | { key: string; label: string; type: "text" | "textarea" | "image" | "product" | "category" }
   | { key: string; label: string; type: "select"; options: string[] }
   | { key: string; label: string; type: "list"; item: Field[] }
 
@@ -18,8 +18,9 @@ export const HAMPER_STEPS = ["Box", "Outfit", "Extra"]
 export const SECTIONS: Record<string, Section> = {
   home: {
     label: "Homepage",
-    help: "Empty lists are hidden on the site.",
+    help: "Empty lists are hidden on the site. With no category rows chosen, the first 5 categories that have products are shown. A category with no active products is not shown.",
     fields: [
+      list("categories", "Category rows (first 5 are shown, in this order)", [{ key: "slug", label: "Category", type: "category" }]),
       img("giftImage", "Gift tile picture"), t("giftTitle", "Gift tile title"), t("giftText", "Gift tile button text"), t("giftLink", "Gift tile link"),
       list("occasions", "Gifts for every occasion (round pictures)", [t("label", "Name"), img("image", "Picture"), t("link", "Link")]),
       list("trust", "Promise cards", [t("title", "Title"), area("text", "Text")]),
@@ -29,6 +30,7 @@ export const SECTIONS: Record<string, Section> = {
       list("gallery", "Community photos (with permission)", [img("image", "Photo"), t("handle", "Instagram name"), area("caption", "Caption"), { key: "productId", label: "Product in photo", type: "product" }]),
     ],
     defaults: {
+      categories: [],
       giftImage: "", giftTitle: "Gift Collections", giftText: "Order now", giftLink: "/gifts",
       occasions: [],
       trust: [

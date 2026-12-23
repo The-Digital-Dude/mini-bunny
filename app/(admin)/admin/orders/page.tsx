@@ -52,7 +52,7 @@ export default async function OrdersPage({
       .findMany({
         where,
         include: { user: true },
-        orderBy: { createdAt: "desc" },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
         skip,
         take: PAGE_SIZE,
       })

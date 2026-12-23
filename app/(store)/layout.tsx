@@ -10,6 +10,7 @@ import { CompareBar } from "@/components/store/CompareBar";
 import WishlistSync from "@/components/store/WishlistSync";
 import AbandonedCartTracker from "@/components/store/AbandonedCartTracker";
 import MetaPixelTracker from "@/components/MetaPixelTracker";
+import TagManager from "@/components/store/TagManager";
 import TrafficTracker from "@/components/store/TrafficTracker";
 import FloatingWhatsApp from "@/components/store/FloatingWhatsApp";
 import { Suspense } from "react";
@@ -27,6 +28,7 @@ const SETTING_KEYS = [
   "social_instagram",
   "social_tiktok",
   "meta_pixel_id",
+  "gtm_id",
 ]
 
 export default async function StoreLayout({
@@ -96,6 +98,7 @@ export default async function StoreLayout({
   return (
     <StoreInfoProvider value={storeInfo}>
     <div className="min-h-screen flex flex-col bg-bunny-bg text-bunny-text">
+      <TagManager ids={settingsMap.gtm_id || ""} />
       {metaPixelId && (
         <>
           {/* Meta Pixel base code */}

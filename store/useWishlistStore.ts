@@ -1,3 +1,4 @@
+import { trackAddToWishlist } from "@/lib/analytics"
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
 
@@ -71,6 +72,7 @@ export const useWishlistStore = create<WishlistStore>()(
           get().removeItem(item.id)
         } else {
           get().addItem(item)
+          trackAddToWishlist({ id: item.id, name: item.name, price: Number(item.price) })
         }
       },
 

@@ -13,7 +13,7 @@ const sans = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-sans" });
 const outfit = Outfit({ subsets: ["latin"], variable: "--font-heading" });
 const spaceGrotesk = Space_Grotesk({ subsets: ["latin"], variable: "--font-mono" });
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://www.minibunny.com"
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://minibunnybd.com"
 
 export const revalidate = 300 // ISR: revalidate root metadata every 5 minutes
 
@@ -27,15 +27,17 @@ export async function generateMetadata(): Promise<Metadata> {
   let siteTitle = "Mini Bunny | Made with Love for Little Ones"
   let siteDescription = "Premium baby and kids clothing in Bangladesh. Shop organic cotton rompers, sleepsuits, baby sets, and essentials. Free delivery above ৳2000."
   let storeName = "Mini Bunny"
+  let googleCodes = ""
 
   try {
     const settings = await prisma.setting.findMany({
-      where: { key: { in: ["meta_title", "meta_description", "store_name"] } },
+      where: { key: { in: ["meta_title", "meta_description", "store_name", "google_site_verification"] } },
     })
     const map = Object.fromEntries(settings.map((s) => [s.key, s.value]))
     if (map["meta_title"]) siteTitle = map["meta_title"]
     if (map["meta_description"]) siteDescription = map["meta_description"]
     if (map["store_name"]) storeName = map["store_name"]
+    googleCodes = map["google_site_verification"] || ""
   } catch { /* DB unavailable — use defaults */ }
 
   return {
@@ -69,7 +71,8 @@ export async function generateMetadata(): Promise<Metadata> {
       googleBot: { index: true, follow: true, "max-image-preview": "large" },
     },
     verification: {
-      google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || "QEPFzdJXen7lrD9nntkbv-ylTtE-a-NPIG6wKfRewVw",
+      // each Google account that verifies the site has its own code, so all are listed
+      google: [process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || "QEPFzdJXen7lrD9nntkbv-ylTtE-a-NPIG6wKfRewVw", ...googleCodes.split(/[\s,]+/).filter(Boolean)],
     },
   };
 }

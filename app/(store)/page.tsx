@@ -8,7 +8,6 @@ import HomeAgeFilter from "@/components/store/HomeAgeFilter"
 import HomeRecentlyViewed from "@/components/store/HomeRecentlyViewed"
 import { BunnyIcon } from "@/components/store/BunnyLogo"
 import {
-  Sparkles,
   Heart,
   ShieldCheck,
   Award,
@@ -88,6 +87,16 @@ export default async function StoreHomepage() {
   const reviews = content.reviews.filter((r: any) => r.name && r.comment)
   const gallery = content.gallery.filter((g: any) => g.image)
 
+  // Category rows: the ones picked in Admin → Site Content, otherwise the first that have products
+  const picked = content.categories.map((c: any) => rootCategories.find((r) => r.slug === c.slug)).filter(Boolean) as typeof rootCategories
+  const categoryRows = (picked.length ? picked : rootCategories)
+    .map((cat) => {
+      const ids = new Set<string>([cat.id, ...cat.children.map((c: any) => c.id)])
+      return { cat, products: serializedProducts.filter((p: any) => ids.has(p.categoryId)).slice(0, 4) }
+    })
+    .filter((r) => r.products.length > 0)
+    .slice(0, 5)
+
   const heroRow = await prisma.setting.findUnique({ where: { key: HERO_SLIDES_KEY } }).catch(() => null)
   const heroSlides = (heroRow ? parseHeroSlides(heroRow.value) : DEFAULT_HERO_SLIDES).filter((x) => x.active)
 
@@ -123,9 +132,6 @@ export default async function StoreHomepage() {
         )}
       </section>
 
-      {/* ── RECENTLY VIEWED (browser-local) ─────────────────────── */}
-      <HomeRecentlyViewed />
-
       {/* ── MOST POPULAR CATEGORIES ─────────────────────────────── */}
       {rootCategories.length > 0 && (
         <section className="container mx-auto pt-10 md:pt-14">
@@ -135,19 +141,19 @@ export default async function StoreHomepage() {
               All <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
-          <div className="flex md:grid md:grid-cols-6 gap-3 md:gap-4 overflow-x-auto snap-x scrollbar-none pb-1">
-            {rootCategories.slice(0, 6).map((cat) => (
+          <div className="flex md:grid md:grid-cols-5 gap-3 md:gap-4 overflow-x-auto snap-x scrollbar-none pb-1">
+            {rootCategories.slice(0, 5).map((cat) => (
               <Link
                 key={cat.id}
                 href={`/shop?category=${cat.slug}`}
-                className="group shrink-0 snap-start w-[34%] sm:w-[22%] md:w-auto min-w-0"
+                className="group shrink-0 snap-start w-[46%] sm:w-[31%] md:w-auto min-w-0"
               >
-                <div className="relative aspect-square rounded-2xl overflow-hidden bg-[#EEF8FF] border border-[#D4ECFD]">
+                <div className="relative aspect-[3/4] rounded-xl overflow-hidden bg-[#EEF8FF] border border-[#D4ECFD]">
                   <Image
                     src={cat.image || fallbackImg}
                     alt={cat.name}
                     fill
-                    sizes="(max-width: 768px) 34vw, 16vw"
+                    sizes="(max-width: 768px) 46vw, 20vw"
                     className="object-cover group-hover:scale-105 transition-transform duration-500"
                   />
                 </div>
@@ -157,6 +163,29 @@ export default async function StoreHomepage() {
           </div>
         </section>
       )}
+
+      {/* ── CATEGORY ROWS: category on the left, its products beside it ── */}
+      {categoryRows.map(({ cat, products }) => (
+        <section key={cat.id} className="container mx-auto pt-10 md:pt-14">
+          <div className="flex items-start gap-3 md:gap-4 overflow-x-auto snap-x scrollbar-none pb-1 lg:grid lg:grid-cols-5 lg:overflow-visible">
+            <Link href={`/shop?category=${cat.slug}`} className="group relative shrink-0 snap-start w-[46%] sm:w-[31%] lg:w-auto overflow-hidden rounded-xl border border-[#D4ECFD] bg-[#EEF8FF] aspect-[3/4]">
+              <Image src={cat.image || fallbackImg} alt="" fill sizes="(max-width: 1024px) 46vw, 20vw" className="object-cover group-hover:scale-105 transition-transform duration-500" />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#0D4478]/80 via-[#0D4478]/20 to-transparent" />
+              <div className="absolute inset-x-0 bottom-0 p-5 text-white">
+                <h2 className="font-heading font-black text-xl">{cat.name}</h2>
+                <p className="text-xs font-bold mt-1 inline-flex items-center gap-1">View all <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" /></p>
+              </div>
+            </Link>
+              {products.map((p: any) => (
+                <div key={p.id} className="shrink-0 snap-start w-[46%] sm:w-[31%] lg:w-auto min-w-0">
+                  <ProductCard product={p} />
+                </div>
+              ))}
+          </div>
+        </section>
+      ))}
+
+      <HomeRecentlyViewed />
 
       {/* ── TODAY'S BIG DEALS ───────────────────────────────────── */}
       {dealProducts.length > 0 && (
@@ -221,102 +250,6 @@ export default async function StoreHomepage() {
           </div>
         </section>
       )}
-
-      {/* ─────────────────────────────────────────────────────────────
-          SECTION 2: 9 MAIN CATEGORY DEPARTMENTS
-      ───────────────────────────────────────────────────────────── */}
-      <section className="py-12 md:py-16 bg-white border-y border-[#D4ECFD]">
-        <div className="container mx-auto">
-          <div className="text-center max-w-2xl mx-auto mb-12 space-y-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-[#17639B] flex items-center justify-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5" /> {rootCategories.length} Departments
-            </span>
-            <h2 className="text-3xl md:text-4xl font-heading font-black text-[#0D4478]">
-              Shop by Department
-            </h2>
-            <p className="text-sm text-[#55636F]">
-              From newborn nursery essentials to feeding, safety gear, toys, travel, and luxury gift hampers.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 md:gap-6">
-            {rootCategories.map((cat) => {
-              const img = cat.image || fallbackImg
-              const catIds = new Set<string>([cat.id, ...(cat.children || []).map((c: any) => c.id)])
-              const catProducts = serializedProducts.filter((p: any) => catIds.has(p.categoryId)).slice(0, 3)
-
-              return (
-                <div
-                  key={cat.id}
-                  className="group relative flex flex-col rounded-3xl overflow-hidden border border-[#D4ECFD] bg-[#F8FCFF] hover:border-[#1F74B2] hover:shadow-xl transition-all duration-300"
-                >
-                <Link href={`/shop?category=${cat.slug}`} className="flex flex-col flex-1">
-                  <div className="relative aspect-[16/9] w-full overflow-hidden bg-white">
-                    <Image
-                      src={img}
-                      alt={cat.name}
-                      fill
-                      sizes="(max-width: 768px) 100vw, 33vw"
-                      className="object-cover group-hover:scale-105 transition-transform duration-500"
-                    />
-                  </div>
-
-                  <div className="p-5 flex flex-col flex-1 justify-between space-y-3">
-                    <div>
-                      <h3 className="font-heading font-black text-base text-[#0D4478] group-hover:text-[#17639B] transition-colors flex items-center justify-between">
-                        <span>{cat.name}</span>
-                        <ArrowRight className="w-4 h-4 text-[#55636F] group-hover:text-[#17639B] group-hover:translate-x-1 transition-transform" />
-                      </h3>
-                      {cat.children && cat.children.length > 0 && (
-                        <div className="flex flex-wrap gap-1 mt-2.5">
-                          {cat.children.slice(0, 4).map((c: any) => (
-                            <span
-                              key={c.id}
-                              className="text-[11px] font-medium bg-white text-[#55636F] px-2 py-0.5 rounded-md border border-[#D4ECFD]"
-                            >
-                              {c.name}
-                            </span>
-                          ))}
-                          {cat.children.length > 4 && (
-                            <span className="text-[11px] font-bold text-[#17639B] px-1 py-0.5">
-                              +{cat.children.length - 4} more
-                            </span>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </Link>
-
-                {catProducts.length > 0 && (
-                  <div className="grid grid-cols-3 gap-2 px-4 pb-4">
-                    {catProducts.map((p: any) => (
-                      <Link
-                        key={p.id}
-                        href={`/shop/${p.slug}`}
-                        className="group/mini block min-w-0 rounded-xl bg-white border border-[#D4ECFD] p-1.5 hover:border-[#1F74B2] transition-colors"
-                      >
-                        <div className="relative aspect-square w-full overflow-hidden rounded-lg bg-[#EEF8FF]">
-                          <Image
-                            src={p.images?.[0]?.url || "/placeholder.jpg"}
-                            alt={p.name}
-                            fill
-                            sizes="(max-width: 640px) 30vw, 10vw"
-                            className="object-cover group-hover/mini:scale-105 transition-transform duration-300"
-                          />
-                        </div>
-                        <p className="mt-1.5 text-[11px] font-medium text-[#0D4478] line-clamp-1">{p.name}</p>
-                        <p className="text-xs font-mono font-extrabold text-[#0D4478]">৳{Number(p.price).toLocaleString()}</p>
-                      </Link>
-                    ))}
-                  </div>
-                )}
-                </div>
-              )
-            })}
-          </div>
-        </div>
-      </section>
 
       {/* ─────────────────────────────────────────────────────────────
           SECTION 3: INTERACTIVE AGE STAGE FILTER

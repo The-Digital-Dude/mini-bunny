@@ -4,6 +4,7 @@ import { serialize } from "@/lib/utils"
 import { notFound } from "next/navigation"
 import ProductGallery from "@/components/store/ProductGallery"
 import VariantSelector from "@/components/store/VariantSelector"
+import PriceTag from "@/components/store/PriceTag"
 import ProductCard from "@/components/store/ProductCard"
 import ReviewSection from "@/components/store/ReviewSection"
 import FrequentlyBoughtTogether from "@/components/store/FrequentlyBoughtTogether"
@@ -293,7 +294,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
                 </div>
               )}
               <div className="flex items-center gap-4">
-                <span className="font-mono text-3xl font-extrabold text-[#0D4478] bg-[#D4ECFD] px-3 py-1.5 rounded-xl">৳{displayPrice.toLocaleString()}</span>
+                <PriceTag price={Number(product.price)} sale={flashSale ? serialize(flashSale) : null} />
                 {(hasCompareDiscount || (flashSale && Number(product.price) !== displayPrice)) && (
                   <span className="font-mono text-lg text-bunny-text-muted line-through">
                     ৳{Number(hasCompareDiscount ? product.comparePrice : product.price).toLocaleString()}

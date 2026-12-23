@@ -491,7 +491,7 @@ export async function POST(req: Request) {
         value: serverTotal,
         email: toEmail,
         phone: address.phone,
-        eventSourceUrl: `${process.env.NEXT_PUBLIC_SITE_URL || "https://www.minibunny.com"}/order/${order.orderNumber}`,
+        eventSourceUrl: `${process.env.NEXT_PUBLIC_SITE_URL || "https://minibunnybd.com"}/order/${order.orderNumber}`,
         clientIp: req.headers.get("x-forwarded-for")?.split(",")[0]?.trim()
           || req.headers.get("x-real-ip")
           || req.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim()

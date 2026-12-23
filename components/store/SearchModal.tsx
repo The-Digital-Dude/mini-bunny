@@ -1,5 +1,6 @@
 "use client"
 
+import { trackSearch } from "@/lib/analytics"
 import { useState, useEffect, useRef, useCallback } from "react"
 import { Search, X, Loader2, TrendingUp } from "lucide-react"
 import Link from "next/link"
@@ -65,6 +66,7 @@ export default function SearchModal({ onClose }: { onClose: () => void }) {
     e.preventDefault()
     if (query.trim()) {
       onClose()
+      trackSearch(query.trim())
       router.push(`/shop?search=${encodeURIComponent(query.trim())}`)
     }
   }
