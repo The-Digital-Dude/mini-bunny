@@ -37,6 +37,7 @@ import {
   Sparkles,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
+import OrderManage from "@/components/admin/OrderManage"
 import type { CustomerRisk } from "@/lib/customerRisk"
 
 const ORDER_STEPS = [
@@ -261,6 +262,8 @@ export default function OrderDetailsClient({
         badge={<StatusBadge status={order.status} size="md" />}
         actions={
           <>
+            <OrderManage order={order} />
+
             {phone && (
               <button
                 onClick={() => {

@@ -4,6 +4,7 @@ import { runWorkflows } from "@/lib/workflowEngine"
 import { requireAdmin } from "@/lib/auth"
 import { logAudit } from "@/lib/auditLog"
 import { sendOrderStatusUpdate } from "@/lib/email"
+import { moveStockForStatus, OrderError } from "@/lib/orderAdmin"
 
 export async function POST(req: Request) {
   const session = await requireAdmin()
@@ -17,10 +18,20 @@ export async function POST(req: Request) {
 
     const orders = await prisma.order.findMany({
       where: { id: { in: ids } },
-      include: { user: { select: { email: true, name: true } } },
+      include: { user: { select: { email: true, name: true } }, items: true },
     })
 
-    await prisma.order.updateMany({ where: { id: { in: ids } }, data: { status } })
+    try {
+      for (const order of orders) {
+        await prisma.$transaction(async (tx) => {
+          await moveStockForStatus(tx, order, status)
+          await tx.order.update({ where: { id: order.id }, data: { status } })
+        }, { timeout: 30000 })
+      }
+    } catch (e) {
+      if (e instanceof OrderError) return NextResponse.json({ error: e.message }, { status: 400 })
+      throw e
+    }
 
     await logAudit({
       actorId: session.user.id,
@@ -36,7 +47,8 @@ export async function POST(req: Request) {
     for (const order of orders) {
       runWorkflows("ORDER_STATUS_CHANGED", { orderId: order.id, orderNumber: order.orderNumber, status, total: Number(order.total), userId: order.userId, customerName: order.user?.name || order.shippingName, customerEmail: order.user?.email || order.guestEmail }).catch(() => {})
       const toEmail = order.user?.email || order.guestEmail
-      if (toEmail) {
+      // bulk cancelling stays silent; use an order's Cancel button to tell the customer
+      if (toEmail && status !== "CANCELLED") {
         sendOrderStatusUpdate({
           to: toEmail,
           customerName: order.user?.name || order.shippingName,

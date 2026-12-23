@@ -11,6 +11,7 @@ import {
   sendWhatsAppMessage,
 } from "@/lib/whatsapp"
 import { sendSms, buildOrderStatusSms } from "@/lib/sms"
+import { moveStockForStatus, OrderError } from "@/lib/orderAdmin"
 
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { error } = await requireAdmin()
@@ -29,19 +30,28 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       }
     }
 
-    const order = await prisma.order.update({
-      where: { id },
-      data: updateData,
-      include: {
-        user: { select: { email: true, name: true } },
-        items: true,
-        delivery: true,
-      },
-    })
+    // cancelling returns the items to stock; reviving a cancelled order takes them again
+    const order = await prisma.$transaction(async (tx) => {
+      if (status) {
+        const current = await tx.order.findUnique({ where: { id }, include: { items: true } })
+        if (current) await moveStockForStatus(tx, current, status)
+      }
+      return tx.order.update({
+        where: { id },
+        data: updateData,
+        include: {
+          user: { select: { email: true, name: true } },
+          items: true,
+          delivery: true,
+        },
+      })
+    }, { timeout: 30000 })
+    // customers hear about a cancellation only when the admin asks for it
+    const quiet = status === "CANCELLED" && !body.notify
 
     // WhatsApp notification — Cloud API if configured, otherwise return wa.me link for manual send
     let waLink: string | null = null
-    if (status && order.shippingPhone) {
+    if (status && order.shippingPhone && !quiet) {
       const customerName = order.user?.name || order.shippingName
       let waMsg = ""
 
@@ -83,7 +93,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       // Email notification (fire-and-forget)
       const toEmail = order.user?.email || order.guestEmail
       const customerName = order.user?.name || order.shippingName
-      if (toEmail) {
+      if (toEmail && !quiet) {
         if (status === "SHIPPED") {
           sendShippingDispatched({
             to: toEmail,
@@ -115,6 +125,6 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 
     return NextResponse.json({ ...order, waLink })
   } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 })
+    return NextResponse.json({ error: error.message }, { status: error instanceof OrderError ? 400 : 500 })
   }
 }
