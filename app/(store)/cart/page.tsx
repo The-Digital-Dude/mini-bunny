@@ -83,7 +83,7 @@ export default function CartPage() {
 
   if (items.length === 0) {
     return (
-      <div className="container mx-auto py-24 md:py-32 flex flex-col items-center justify-center text-center">
+      <div className="container mx-auto px-4 py-24 md:py-32 flex flex-col items-center justify-center text-center">
         <div className="w-24 h-24 rounded-full bg-bunny-muted flex items-center justify-center text-bunny-border mb-8">
           <ShoppingBag className="w-10 h-10" />
         </div>
@@ -101,7 +101,7 @@ export default function CartPage() {
   }
 
   return (
-    <div className="container mx-auto py-12 md:py-16">
+    <div className="container mx-auto px-4 py-8 md:py-16 overflow-x-clip">
       <h1 className="text-4xl md:text-5xl font-heading font-bold text-bunny-navy mb-2">Your Bag</h1>
       <p className="text-sm text-bunny-text-muted mb-8 uppercase tracking-widest font-medium">{items.length} Items</p>
 
@@ -110,34 +110,35 @@ export default function CartPage() {
         {/* Cart Items */}
         <div className="lg:w-2/3 space-y-8">
           {items.map((item) => (
-            <div key={item.id} className="flex gap-6 border-b border-bunny-border pb-8">
-              <Link href={`/shop/${item.productSlug}`} className="relative w-32 md:w-40 aspect-[3/4] shrink-0 bg-bunny-muted rounded-md overflow-hidden block">
+            <div key={item.id} className="flex gap-3 sm:gap-6 border-b border-bunny-border pb-6 sm:pb-8">
+              <Link href={`/shop/${item.productSlug}`} className="relative w-24 sm:w-32 md:w-40 aspect-[3/4] self-start shrink-0 bg-bunny-muted rounded-md overflow-hidden block">
                 <Image src={item.image || "/placeholder.jpg"} alt={item.name} fill sizes="160px" className="object-cover" />
               </Link>
               
-              <div className="flex-1 flex flex-col justify-between py-2">
+              <div className="flex-1 min-w-0 flex flex-col justify-between sm:py-2">
                 <div className="flex flex-col md:flex-row md:justify-between gap-2">
                   <div>
-                    <h3 className="font-heading font-bold text-lg md:text-xl line-clamp-2 hover:text-bunny-blue transition-colors">
+                    <h3 className="font-heading font-bold text-base md:text-xl line-clamp-2 break-words hover:text-bunny-blue transition-colors">
                       <Link href={`/shop/${item.productSlug}`}>{item.name}</Link>
                     </h3>
-                    <p className="text-sm text-bunny-text-muted mt-2">Color: {item.color}</p>
-                    <p className="text-sm text-bunny-text-muted mt-1">Size: {item.size}</p>
+                    {item.color && item.color !== "Default" && <p className="text-sm text-bunny-text-muted mt-2">Color: {item.color}</p>}
+                    {item.size && item.size !== "One Size" && <p className="text-sm text-bunny-text-muted mt-1">Size: {item.size}</p>}
                   </div>
                   <p className="font-mono font-bold text-lg">৳{(item.price * item.quantity).toLocaleString()}</p>
                 </div>
                 
-                <div className="flex items-end justify-between mt-6">
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 mt-3 sm:mt-6">
                   <div className="flex items-center border border-bunny-border rounded-full overflow-hidden">
                     <button 
-                      className="px-4 py-2 text-bunny-text-muted hover:bg-bunny-muted hover:text-bunny-navy transition-colors"
+                      aria-label="Decrease quantity"
+                      className="px-3 sm:px-4 py-2.5 text-bunny-text-muted hover:bg-bunny-muted hover:text-bunny-navy transition-colors"
                       onClick={() => updateQuantity(item.id, Math.max(1, item.quantity - 1))}
                     >
                       <Minus className="w-4 h-4" />
                     </button>
                     <span className="w-8 text-center text-sm font-medium">{item.quantity}</span>
                     <button 
-                      className="px-4 py-2 text-bunny-text-muted hover:bg-bunny-muted hover:text-bunny-navy transition-colors"
+                      className="px-3 sm:px-4 py-2.5 text-bunny-text-muted hover:bg-bunny-muted hover:text-bunny-navy transition-colors"
                       onClick={() => updateQuantity(item.id, item.quantity + 1)}
                     >
                       <Plus className="w-4 h-4" />
@@ -146,7 +147,7 @@ export default function CartPage() {
                   
                   <button 
                     onClick={() => removeItem(item.id)} 
-                    className="text-sm text-bunny-text-muted underline underline-offset-4 hover:text-bunny-error transition-colors flex items-center gap-1"
+                    className="text-sm text-bunny-text-muted underline underline-offset-4 hover:text-bunny-error transition-colors flex items-center gap-1 py-2"
                   >
                     <Trash2 className="w-4 h-4" /> Remove
                   </button>
@@ -158,7 +159,7 @@ export default function CartPage() {
 
         {/* Order Summary */}
         <div className="lg:w-1/3">
-          <div className="bg-bunny-surface border border-bunny-border rounded-2xl p-6 md:p-8 sticky top-24">
+          <div className="bg-bunny-surface border border-bunny-border rounded-2xl p-5 md:p-8 lg:sticky lg:top-24">
             <h2 className="text-2xl font-heading font-bold mb-6">Order Summary</h2>
 
             {freeShippingThreshold !== null && (
@@ -189,7 +190,7 @@ export default function CartPage() {
                   placeholder="Promo Code"
                   value={coupon}
                   onChange={(e) => { setCoupon(e.target.value); if (appliedCode) { setCouponDiscount(0); setAppliedCode("") } }}
-                  className="flex-1 bg-transparent px-3 text-sm focus:outline-none placeholder:text-bunny-text-muted"
+                  className="flex-1 min-w-0 bg-transparent px-3 text-base sm:text-sm focus:outline-none placeholder:text-bunny-text-muted"
                 />
                 <button
                   onClick={handleApplyCoupon}

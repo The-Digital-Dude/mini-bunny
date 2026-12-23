@@ -47,12 +47,10 @@ const getProduct = cache(async (slug: string) => {
   }).catch(() => null)
 })
 
+// Nothing is pre-built at deploy time: each product page is built on its first visit,
+// then cached and refreshed (see `revalidate`). Keeps deploys fast as the catalogue grows.
 export async function generateStaticParams() {
-  const products = await prisma.product.findMany({
-    where: { isActive: true },
-    select: { slug: true },
-  }).catch(() => [])
-  return products.map((p) => ({ slug: p.slug }))
+  return []
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
