@@ -65,3 +65,12 @@ select cron.schedule('reorder-reminder', '0 5 * * *', $$
     timeout_milliseconds := 60000
   );
 $$);
+
+-- Hourly: copy Carrybee parcel statuses onto orders, without messaging customers
+select cron.schedule('carrybee-status', '20 * * * *', $$
+  select net.http_get(
+    url := 'https://www.minibunnybd.com/api/cron/carrybee-status',
+    headers := jsonb_build_object('Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'cron_secret')),
+    timeout_milliseconds := 60000
+  );
+$$);
