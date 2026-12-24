@@ -1,3 +1,4 @@
+import { searchProductIds } from "@/lib/searchProducts"
 import { NextRequest, NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
 
@@ -6,20 +7,12 @@ export async function GET(req: NextRequest) {
   if (!q || q.length < 2) return NextResponse.json({ products: [] })
 
   try {
-    const products = await prisma.product.findMany({
-      where: {
-        isActive: true,
-        OR: [
-          { name: { contains: q, mode: "insensitive" } },
-          { description: { contains: q, mode: "insensitive" } },
-          { tags: { contains: q, mode: "insensitive" } },
-          { category: { name: { contains: q, mode: "insensitive" } } },
-        ],
-      },
+    const ids = (await searchProductIds(q)).slice(0, 8)
+    const found = await prisma.product.findMany({
+      where: { id: { in: ids } },
       include: { images: { take: 1, orderBy: { sortOrder: "asc" } }, category: true },
-      take: 8,
-      orderBy: { createdAt: "desc" },
     })
+    const products = ids.map((id) => found.find((p) => p.id === id)).filter(Boolean)
     return NextResponse.json({ products })
   } catch {
     return NextResponse.json({ products: [] })

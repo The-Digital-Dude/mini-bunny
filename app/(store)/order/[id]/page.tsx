@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic"
 
+import PushButton from "@/components/store/PushButton"
 import prisma from "@/lib/prisma"
 import { serialize } from "@/lib/utils"
 import { redirect } from "next/navigation"
@@ -87,6 +88,7 @@ export default async function OrderConfirmationPage({
             </div>
             <h1 className="text-4xl md:text-5xl font-heading font-bold text-bunny-navy mb-4">Order Confirmed</h1>
             <p className="text-bunny-text-muted max-w-md mx-auto mb-6">Thank you for shopping with Mini Bunny. Your order is being packed with love.</p>
+            <div className="mb-4"><PushButton orderId={order.id} label="Notify me about this order" /></div>
             <div className="inline-flex items-center gap-2 bg-bunny-surface border border-bunny-border px-6 py-3 rounded-lg shadow-sm">
               <span className="text-xs uppercase tracking-widest text-bunny-text-muted font-bold">Order #</span>
               <span className="font-mono font-bold text-lg">{order.orderNumber}</span>

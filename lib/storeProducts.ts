@@ -1,3 +1,4 @@
+import { searchProductIds } from "@/lib/searchProducts"
 import prisma from "@/lib/prisma"
 import { getActiveFlashSaleBatch, applyFlashSaleDiscount } from "@/lib/flashSale"
 import { serialize } from "@/lib/utils"
@@ -20,11 +21,7 @@ export async function getStoreProducts(sp: URLSearchParams) {
 
   const where: any = { isActive: true }
   if (search) {
-    where.OR = [
-      { name:        { contains: search, mode: "insensitive" } },
-      { description: { contains: search, mode: "insensitive" } },
-      { tags:        { contains: search, mode: "insensitive" } },
-    ]
+    where.id = { in: await searchProductIds(search).catch(() => []) }
   }
   if (category) {
     const cat = await prisma.category.findUnique({

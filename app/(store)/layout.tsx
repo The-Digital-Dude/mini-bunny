@@ -1,4 +1,5 @@
 import { getAuthProviders } from "@/lib/authProviders"
+import AppBanner from "@/components/store/AppBanner";
 import { getContent } from "@/lib/siteContentServer"
 import { StoreInfoProvider } from "@/components/store/StoreInfo"
 export const revalidate = 300 // ISR: cache store layout and revalidate every 5 minutes
@@ -143,6 +144,7 @@ export default async function StoreLayout({
       <CompareBar />
       <BottomNav />
       <FloatingWhatsApp />
+      <AppBanner />
     </div>
     </StoreInfoProvider>
   );

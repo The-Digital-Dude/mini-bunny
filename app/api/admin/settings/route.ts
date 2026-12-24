@@ -8,7 +8,7 @@ export async function GET(req: Request) {
   const { error } = await requireAdmin()
   if (error) return error
   try {
-    const settings = await prisma.setting.findMany({ where: { key: { notIn: INTEGRATION_KEYS } } })
+    const settings = await prisma.setting.findMany({ where: { key: { notIn: INTEGRATION_KEYS }, NOT: { key: { startsWith: "push_" } } } })
     const settingsMap = settings.reduce((acc, setting) => {
       acc[setting.key] = setting.value
       return acc
@@ -31,7 +31,7 @@ async function PATCH_handler(req: Request) {
     }
 
     // integration credentials are saved through /api/admin/integrations only
-    const updatePromises = Object.entries(settings).filter(([key]) => !INTEGRATION_KEYS.includes(key)).map(([key, value]) =>
+    const updatePromises = Object.entries(settings).filter(([key]) => !INTEGRATION_KEYS.includes(key) && !key.startsWith("push_")).map(([key, value]) =>
       prisma.setting.upsert({
         where: { key },
         update: { value: String(value) },

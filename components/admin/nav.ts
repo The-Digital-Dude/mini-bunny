@@ -126,6 +126,7 @@ export const GROUPS: NavGroup[] = [
       },
       { href: "/admin/reorder-reminders", label: "Reorder reminders", icon: Repeat, keywords: "refill restock customers" },
       { href: "/admin/campaigns", label: "Email campaigns", icon: Send },
+      { href: "/admin/app-alerts", label: "App notifications", icon: Megaphone, keywords: "push phone offers" },
       { href: "/admin/subscribers", label: "Email subscribers", icon: Mail },
       { href: "/admin/gift-cards", label: "Gift cards", icon: CreditCard, badge: "pendingGiftCards" },
       {
