@@ -1,5 +1,6 @@
 "use client"
 
+import { usePagination, Pager } from "@/components/admin/Pager"
 import { useCallback, useEffect, useState } from "react"
 import { toast } from "sonner"
 import { PageHeader } from "@/components/admin/ui/AdminPageHeader"
@@ -17,6 +18,8 @@ export default function CourierHubPage() {
   const [busy, setBusy] = useState(false)
   const [pickup, setPickup] = useState({ address: "", phone: "", note: "" })
   const [ret, setRet] = useState({ consignmentId: "", reason: "" })
+  const pg = usePagination<any>(data?.payouts ?? [], 20)
+  const rp = usePagination<any>(data?.returns ?? [], 20)
 
   const load = useCallback(() => {
     fetch("/api/admin/courier-hub").then((r) => r.json()).then(setData).catch(() => setData({ problem: "Could not load", payouts: [], returns: [] }))
@@ -67,7 +70,7 @@ export default function CourierHubPage() {
           <div className={box}>
             <p className="font-bold">Payouts</p>
             {!data.payouts?.length && <p className="text-muted-foreground">No payouts found.</p>}
-            {data.payouts?.map((p: any) => {
+            {pg.pageItems.map((p: any) => {
               const id = String(p.payment_id ?? p.id)
               return (
                 <div key={id} className="border-t border-border pt-2">
@@ -90,12 +93,14 @@ export default function CourierHubPage() {
             <input className={controlClass} placeholder="Consignment ID" aria-label="Consignment ID" required value={ret.consignmentId} onChange={(e) => setRet({ ...ret, consignmentId: e.target.value })} />
             <input className={controlClass} placeholder="Reason" aria-label="Reason" value={ret.reason} onChange={(e) => setRet({ ...ret, reason: e.target.value })} />
             <Button type="submit" size="sm" loading={busy}>Request return</Button>
-            {data.returns?.map((r: any) => (
+            {rp.pageItems.map((r: any) => (
               <p key={r.id} className="border-t border-border pt-2">{r.consignment_id || r.invoice} · {r.status} · {r.reason} {day(r.created_at)}</p>
             ))}
           </form>
         </>
       )}
+      <Pager {...pg} onPage={pg.setPage} />
+      <Pager {...rp} onPage={rp.setPage} />
     </div>
   )
 }

@@ -1,5 +1,6 @@
 "use client"
 
+import { usePagination, Pager } from "@/components/admin/Pager"
 import { Field } from "@/components/admin/ui/Field"
 import { confirmDialog } from "@/components/admin/ui/ConfirmDialog"
 import { apiAction } from "@/components/admin/ui/apiAction"
@@ -80,6 +81,8 @@ export function FlashSaleClient({
     const res = await apiAction(`/api/admin/flash-sales/${id}`, { method: "DELETE", success: "Flash sale deleted", error: "Could not delete the sale" })
     if (res.ok) router.refresh()
   }
+
+  const pg = usePagination(data, 20)
 
   return (
     <div className="space-y-4">
@@ -173,7 +176,7 @@ export function FlashSaleClient({
           <TableBody>
             {data.length === 0 ? (
               <TableRow><TableCell colSpan={6} className="h-24 text-center">No flash sales yet.</TableCell></TableRow>
-            ) : data.map((s) => (
+            ) : pg.pageItems.map((s) => (
               <TableRow key={s.id}>
                 <TableCell className="font-medium">{s.name}</TableCell>
                 <TableCell data-label="Discount" className="font-mono">
@@ -203,6 +206,7 @@ export function FlashSaleClient({
           </TableBody>
         </Table>
       </div>
+      <Pager {...pg} onPage={pg.setPage} />
     </div>
   )
 }

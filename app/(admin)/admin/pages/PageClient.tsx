@@ -1,5 +1,6 @@
 "use client"
 
+import { usePagination, Pager } from "@/components/admin/Pager"
 import { Field } from "@/components/admin/ui/Field"
 import { confirmDialog } from "@/components/admin/ui/ConfirmDialog"
 import { apiAction } from "@/components/admin/ui/apiAction"
@@ -76,6 +77,8 @@ export function PageClient({ data }: { data: Page[] }) {
     if (res.ok) router.refresh()
   }
 
+  const pg = usePagination(data, 20)
+
   return (
     <div className="space-y-4">
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
@@ -141,7 +144,7 @@ export function PageClient({ data }: { data: Page[] }) {
                 <TableCell colSpan={5} className="h-24 text-center">No pages yet.</TableCell>
               </TableRow>
             ) : (
-              data.map((p) => (
+              pg.pageItems.map((p) => (
                 <TableRow key={p.id}>
                   <TableCell className="font-medium">{p.title}</TableCell>
                   <TableCell data-label="URL">
@@ -163,6 +166,7 @@ export function PageClient({ data }: { data: Page[] }) {
           </TableBody>
         </Table>
       </div>
+      <Pager {...pg} onPage={pg.setPage} />
     </div>
   )
 }

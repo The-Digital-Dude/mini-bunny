@@ -6,7 +6,7 @@ import ContactInbox from "./ContactInbox"
 export default async function ContactInboxPage() {
   const messages = await prisma.contactMessage.findMany({
     orderBy: { createdAt: "desc" },
-    take: 100,
+    take: 2000,
   })
 
   const unread = messages.filter((m) => !m.isRead).length

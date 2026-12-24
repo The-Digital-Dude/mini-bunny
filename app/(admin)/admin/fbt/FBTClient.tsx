@@ -1,4 +1,5 @@
 "use client"
+import { usePagination, Pager } from "@/components/admin/Pager"
 import { confirmDialog } from "@/components/admin/ui/ConfirmDialog"
 import { useState } from "react"
 import Image from "next/image"
@@ -53,6 +54,8 @@ export default function FBTClient({ products, initialPairs }: { products: Produc
     p.name.toLowerCase().includes(filter.toLowerCase())
   )
 
+  const pg = usePagination(filteredProducts, 20)
+
   return (
     <div className="space-y-4">
       {products.length >= 500 && <p className="text-sm text-muted-foreground">Only the first 500 products are listed.</p>}
@@ -70,7 +73,7 @@ export default function FBTClient({ products, initialPairs }: { products: Produc
 
       {/* One row per primary product */}
       <div className="space-y-3">
-        {filteredProducts.map((primary) => {
+        {pg.pageItems.map((primary) => {
           const myPairs = pairsFor(primary.id)
           const isOpen = expanded[primary.id] ?? false
           const q = search[primary.id] || ""
@@ -209,6 +212,7 @@ export default function FBTClient({ products, initialPairs }: { products: Produc
       {filteredProducts.length === 0 && (
         <p className="text-sm text-muted-foreground text-center py-8">No products found.</p>
       )}
+      <Pager {...pg} onPage={pg.setPage} />
     </div>
   )
 }

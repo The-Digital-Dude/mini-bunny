@@ -1,5 +1,6 @@
 "use client"
 
+import { usePagination, Pager } from "@/components/admin/Pager"
 import { confirmDialog } from "@/components/admin/ui/ConfirmDialog"
 import { useState } from "react"
 import { useRouter } from "next/navigation"
@@ -83,6 +84,8 @@ export function SupplierClient({ data }: { data: Supplier[] }) {
     }
   }
 
+  const pg = usePagination(data, 20)
+
   return (
     <div className="space-y-4">
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
@@ -134,7 +137,7 @@ export function SupplierClient({ data }: { data: Supplier[] }) {
                 <TableCell colSpan={5} className="h-24 text-center">No suppliers yet.</TableCell>
               </TableRow>
             ) : (
-              data.map((s) => (
+              pg.pageItems.map((s) => (
                 <TableRow key={s.id}>
                   <TableCell className="font-medium">{s.name}</TableCell>
                   <TableCell data-label="Phone">{s.phone || "—"}</TableCell>
@@ -150,6 +153,7 @@ export function SupplierClient({ data }: { data: Supplier[] }) {
           </TableBody>
         </Table>
       </div>
+      <Pager {...pg} onPage={pg.setPage} />
     </div>
   )
 }

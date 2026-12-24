@@ -1,5 +1,6 @@
 "use client"
 
+import { usePagination, Pager } from "@/components/admin/Pager"
 import { PageHeader } from "@/components/admin/ui/AdminPageHeader"
 import { useState } from "react"
 import { useRouter } from "next/navigation"
@@ -34,6 +35,8 @@ export default function DuesClient({ customers }: { customers: Group[] }) {
     router.refresh()
   }
 
+  const pg = usePagination(customers, 20)
+
   return (
     <div className="space-y-5">
       <PageHeader
@@ -56,7 +59,7 @@ export default function DuesClient({ customers }: { customers: Group[] }) {
 
       {customers.length === 0 && <div className="rounded-2xl border border-border bg-card shadow-bunny-soft p-8 text-center text-muted-foreground">No dues. Everyone is paid up.</div>}
 
-      {customers.map((c) => (
+      {pg.pageItems.map((c) => (
         <div key={c.phone} className="rounded-2xl border border-border bg-card shadow-bunny-soft">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b p-4">
             <div>
@@ -94,6 +97,7 @@ export default function DuesClient({ customers }: { customers: Group[] }) {
           </div>
         </div>
       ))}
+      <Pager {...pg} onPage={pg.setPage} />
     </div>
   )
 }

@@ -1,5 +1,6 @@
 "use client"
 
+import { usePagination, Pager } from "@/components/admin/Pager"
 import { useCallback, useEffect, useState } from "react"
 import Link from "next/link"
 import { toast } from "sonner"
@@ -12,6 +13,7 @@ const box = "rounded-2xl border border-border bg-card p-4 text-sm"
 export default function CarrybeeHubPage() {
   const [data, setData] = useState<any>(null)
   const [busy, setBusy] = useState(false)
+  const pg = usePagination<any>(data?.parcels ?? [], 20)
   const load = useCallback(() => {
     fetch("/api/admin/carrybee-hub").then((r) => r.json()).then(setData).catch(() => setData({ error: "Could not load" }))
   }, [])
@@ -46,7 +48,7 @@ export default function CarrybeeHubPage() {
       </div>
       <div className={`${box} divide-y divide-border`}>
         {!data.parcels.length && <p className="text-muted-foreground">No Carrybee parcels booked yet.</p>}
-        {data.parcels.map((p: any) => {
+        {pg.pageItems.map((p: any) => {
           const d = p.details
           const status = String(d?.transfer_status || "")
           return (
@@ -77,6 +79,7 @@ export default function CarrybeeHubPage() {
           )
         })}
       </div>
+      <Pager {...pg} onPage={pg.setPage} />
     </div>
   )
 }

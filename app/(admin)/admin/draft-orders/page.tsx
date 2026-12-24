@@ -10,7 +10,7 @@ export default async function DraftOrdersPage() {
 
   const drafts = await prisma.draftOrder.findMany({
     orderBy: { createdAt: "desc" },
-    take: 100,
+    take: 2000,
   })
 
   return <DraftOrdersClient drafts={JSON.parse(JSON.stringify(drafts))} />

@@ -1,5 +1,6 @@
 "use client"
 
+import { usePagination, Pager } from "@/components/admin/Pager"
 import { useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { format } from "date-fns"
@@ -67,6 +68,8 @@ export function DeliveryClient({
       setRefreshing(null)
     }
   }
+
+  const pg = usePagination(data, 20)
 
   return (
     <div className="space-y-6">
@@ -162,7 +165,7 @@ export function DeliveryClient({
                 </TableCell>
               </TableRow>
             ) : (
-              data.map((delivery) => (
+              pg.pageItems.map((delivery) => (
                 <TableRow key={delivery.id}>
                   <TableCell className="font-medium">{delivery.orderNumber}</TableCell>
                   <TableCell data-label="Customer">{delivery.customerName}</TableCell>
@@ -187,6 +190,7 @@ export function DeliveryClient({
           </TableBody>
         </Table>
       </div>
+      <Pager {...pg} onPage={pg.setPage} />
     </div>
   )
 }

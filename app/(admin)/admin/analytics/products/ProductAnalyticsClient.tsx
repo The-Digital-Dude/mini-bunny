@@ -1,5 +1,6 @@
 "use client"
 
+import { usePagination, Pager } from "@/components/admin/Pager"
 import { apiAction } from "@/components/admin/ui/apiAction"
 import { useState, useEffect } from "react"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
@@ -22,6 +23,8 @@ export default function ProductAnalyticsClient() {
     apiAction(`/api/admin/analytics/products?days=${period}`, { method: "GET", error: "Could not load product sales" })
       .then(res => { setRows(res.ok ? res.data.rows || [] : []); setLoading(false) })
   }, [period])
+
+  const pg = usePagination(rows, 20)
 
   return (
     <div className="space-y-4">
@@ -53,7 +56,7 @@ export default function ProductAnalyticsClient() {
           <TableBody>
             {loading && <TableRow><TableCell colSpan={6} className="text-center py-8 text-muted-foreground">Loading...</TableCell></TableRow>}
             {!loading && rows.length === 0 && <TableRow><TableCell colSpan={6} className="text-center py-8 text-muted-foreground">No sales data for this period.</TableCell></TableRow>}
-            {rows.map((r, i) => (
+            {pg.pageItems.map((r, i) => (
               <TableRow key={r.product.id}>
                 <TableCell>
                   <div className="flex items-center gap-2">
@@ -78,6 +81,7 @@ export default function ProductAnalyticsClient() {
           </TableBody>
         </Table>
       </div>
+      <Pager {...pg} onPage={pg.setPage} />
     </div>
   )
 }

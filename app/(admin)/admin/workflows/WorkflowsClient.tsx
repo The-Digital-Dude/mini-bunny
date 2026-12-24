@@ -1,5 +1,6 @@
 "use client"
 
+import { usePagination, Pager } from "@/components/admin/Pager"
 import { Field } from "@/components/admin/ui/Field"
 import { confirmDialog } from "@/components/admin/ui/ConfirmDialog"
 import { apiAction } from "@/components/admin/ui/apiAction"
@@ -48,6 +49,7 @@ export default function WorkflowsClient({ data }: { data: Workflow[] }) {
   const [editing, setEditing] = useState<Workflow | null>(null)
   const [form, setForm] = useState(emptyForm())
   const [saving, setSaving] = useState(false)
+  const pg = usePagination<any>(workflows, 20)
 
   function openCreate() { setEditing(null); setForm(emptyForm()); setOpen(true) }
   function openEdit(w: Workflow) {
@@ -178,7 +180,7 @@ export default function WorkflowsClient({ data }: { data: Workflow[] }) {
           </TableHeader>
           <TableBody>
             {workflows.length === 0 && <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground py-8">No automations yet.</TableCell></TableRow>}
-            {workflows.map(w => (
+            {pg.pageItems.map(w => (
               <TableRow key={w.id}>
                 <TableCell className="font-medium">{w.name}</TableCell>
                 <TableCell data-label="When"><Badge variant="outline" className="text-xs">{TRIGGERS.find(t => t.value === w.trigger)?.label || w.trigger}</Badge></TableCell>
@@ -196,6 +198,7 @@ export default function WorkflowsClient({ data }: { data: Workflow[] }) {
           </TableBody>
         </Table>
       </div>
+      <Pager {...pg} onPage={pg.setPage} />
     </div>
   )
 }

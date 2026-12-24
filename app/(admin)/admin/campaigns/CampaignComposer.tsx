@@ -1,5 +1,6 @@
 "use client"
 
+import { usePagination, Pager } from "@/components/admin/Pager"
 import { confirmDialog } from "@/components/admin/ui/ConfirmDialog"
 import { apiAction } from "@/components/admin/ui/apiAction"
 import { StatusBadge } from "@/components/admin/ui/StatusBadge"
@@ -63,6 +64,8 @@ export default function CampaignComposer({ campaigns: initial, subscriberCount }
     setCampaigns((prev) => prev.filter((c) => c.id !== id))
   }
 
+  const pg = usePagination(campaigns, 20)
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -102,7 +105,7 @@ export default function CampaignComposer({ campaigns: initial, subscriberCount }
         {campaigns.length === 0 && (
           <p className="text-center text-muted-foreground py-12 text-sm">No campaigns yet</p>
         )}
-        {campaigns.map((c) => (
+        {pg.pageItems.map((c) => (
           <div key={c.id} className="rounded-2xl border border-border bg-card p-4 flex flex-wrap items-center justify-between gap-4">
             <div className="space-y-1 flex-1">
               <div className="flex items-center gap-2">
@@ -129,6 +132,7 @@ export default function CampaignComposer({ campaigns: initial, subscriberCount }
           </div>
         ))}
       </div>
+      <Pager {...pg} onPage={pg.setPage} />
     </div>
   )
 }

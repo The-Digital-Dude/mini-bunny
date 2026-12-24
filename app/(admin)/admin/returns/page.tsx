@@ -14,7 +14,7 @@ export default async function ReturnsPage() {
       items: { include: { orderItem: { select: { productName: true, size: true, color: true } } } },
     },
     orderBy: { createdAt: "desc" },
-    take: 100,
+    take: 2000,
   })
 
   return (

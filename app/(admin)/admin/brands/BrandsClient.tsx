@@ -1,5 +1,6 @@
 "use client"
 
+import { usePagination, Pager } from "@/components/admin/Pager"
 import { confirmDialog } from "@/components/admin/ui/ConfirmDialog"
 import { apiAction } from "@/components/admin/ui/apiAction"
 import { useState } from "react"
@@ -66,6 +67,8 @@ export default function BrandsClient({ data }: { data: Brand[] }) {
     if (res.ok) setBrands(bs => bs.map(x => x.id === b.id ? { ...x, isActive: !x.isActive } : x))
   }
 
+  const pg = usePagination(brands, 20)
+
   return (
     <div className="space-y-4">
       <div className="flex justify-end">
@@ -127,7 +130,7 @@ export default function BrandsClient({ data }: { data: Brand[] }) {
           </TableHeader>
           <TableBody>
             {brands.length === 0 && <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground py-8">No brands yet.</TableCell></TableRow>}
-            {brands.map(b => (
+            {pg.pageItems.map(b => (
               <TableRow key={b.id}>
                 <TableCell className="font-medium flex items-center gap-2">
                   {b.logo && <img src={b.logo} alt={b.name} className="w-6 h-6 object-contain rounded" />}
@@ -147,6 +150,7 @@ export default function BrandsClient({ data }: { data: Brand[] }) {
           </TableBody>
         </Table>
       </div>
+      <Pager {...pg} onPage={pg.setPage} />
     </div>
   )
 }

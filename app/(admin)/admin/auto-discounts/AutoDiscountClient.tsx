@@ -1,5 +1,6 @@
 "use client"
 
+import { usePagination, Pager } from "@/components/admin/Pager"
 import { Field } from "@/components/admin/ui/Field"
 import { confirmDialog } from "@/components/admin/ui/ConfirmDialog"
 import { apiAction } from "@/components/admin/ui/apiAction"
@@ -75,6 +76,8 @@ export function AutoDiscountClient({ data }: { data: AutoDiscount[] }) {
     if (res.ok) router.refresh()
   }
 
+  const pg = usePagination(data, 20)
+
   return (
     <div className="space-y-4">
       <Dialog open={open} onOpenChange={setOpen}>
@@ -132,7 +135,7 @@ export function AutoDiscountClient({ data }: { data: AutoDiscount[] }) {
           <TableBody>
             {data.length === 0 ? (
               <TableRow><TableCell colSpan={6} className="h-24 text-center">No auto discount rules yet.</TableCell></TableRow>
-            ) : data.map((d) => (
+            ) : pg.pageItems.map((d) => (
               <TableRow key={d.id}>
                 <TableCell className="font-medium">{d.name}</TableCell>
                 <TableCell data-label="Type" className="text-sm text-muted-foreground">{RULE_LABELS[d.ruleType] || d.ruleType}</TableCell>
@@ -154,6 +157,7 @@ export function AutoDiscountClient({ data }: { data: AutoDiscount[] }) {
           </TableBody>
         </Table>
       </div>
+      <Pager {...pg} onPage={pg.setPage} />
     </div>
   )
 }

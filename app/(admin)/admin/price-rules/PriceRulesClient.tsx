@@ -1,5 +1,6 @@
 "use client"
 
+import { usePagination, Pager } from "@/components/admin/Pager"
 import { Field } from "@/components/admin/ui/Field"
 import { confirmDialog } from "@/components/admin/ui/ConfirmDialog"
 import { apiAction } from "@/components/admin/ui/apiAction"
@@ -69,6 +70,8 @@ export default function PriceRulesClient({ data }: { data: PriceRule[] }) {
   }
 
   const typeLabel = (t: string) => ({ TAG_DISCOUNT: "Customer tag", QTY_TIER: "Buy more, pay less", MEMBER_PRICE: "Member price" }[t] || t)
+
+  const pg = usePagination(rules, 20)
 
   return (
     <div className="space-y-4">
@@ -150,7 +153,7 @@ export default function PriceRulesClient({ data }: { data: PriceRule[] }) {
           </TableHeader>
           <TableBody>
             {rules.length === 0 && <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground py-8">No price rules yet.</TableCell></TableRow>}
-            {rules.map(r => (
+            {pg.pageItems.map(r => (
               <TableRow key={r.id}>
                 <TableCell className="font-medium">{r.name}</TableCell>
                 <TableCell data-label="Type"><Badge variant="outline" className="text-xs">{typeLabel(r.type)}</Badge></TableCell>
@@ -172,6 +175,7 @@ export default function PriceRulesClient({ data }: { data: PriceRule[] }) {
           </TableBody>
         </Table>
       </div>
+      <Pager {...pg} onPage={pg.setPage} />
     </div>
   )
 }

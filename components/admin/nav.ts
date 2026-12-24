@@ -124,6 +124,7 @@ export const GROUPS: NavGroup[] = [
           { href: "/admin/order-bumps", label: "Checkout add-ons", icon: Plus, keywords: "order bumps" },
         ],
       },
+      { href: "/admin/reorder-reminders", label: "Reorder reminders", icon: Repeat, keywords: "refill restock customers" },
       { href: "/admin/campaigns", label: "Email campaigns", icon: Send },
       { href: "/admin/subscribers", label: "Email subscribers", icon: Mail },
       { href: "/admin/gift-cards", label: "Gift cards", icon: CreditCard, badge: "pendingGiftCards" },

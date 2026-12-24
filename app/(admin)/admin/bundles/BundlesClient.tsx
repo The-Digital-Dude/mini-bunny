@@ -1,5 +1,6 @@
 "use client"
 
+import { usePagination, Pager } from "@/components/admin/Pager"
 import { Field } from "@/components/admin/ui/Field"
 import { confirmDialog } from "@/components/admin/ui/ConfirmDialog"
 import { apiAction } from "@/components/admin/ui/apiAction"
@@ -97,6 +98,8 @@ export default function BundlesClient({ data, products }: { data: Bundle[]; prod
     if (!res.ok) return
     setBundles(bs => bs.filter(b => b.id !== id))
   }
+
+  const pg = usePagination(bundles, 20)
 
   return (
     <div className="space-y-4">
@@ -218,7 +221,7 @@ export default function BundlesClient({ data, products }: { data: Bundle[]; prod
             {bundles.length === 0 && (
               <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground py-8">No bundles yet. Create your first one!</TableCell></TableRow>
             )}
-            {bundles.map(b => (
+            {pg.pageItems.map(b => (
               <TableRow key={b.id}>
                 <TableCell>
                   <div className="flex items-center gap-3">
@@ -247,6 +250,7 @@ export default function BundlesClient({ data, products }: { data: Bundle[]; prod
           </TableBody>
         </Table>
       </div>
+      <Pager {...pg} onPage={pg.setPage} />
     </div>
   )
 }

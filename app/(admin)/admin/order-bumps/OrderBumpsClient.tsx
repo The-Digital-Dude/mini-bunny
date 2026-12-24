@@ -1,5 +1,6 @@
 "use client"
 
+import { usePagination, Pager } from "@/components/admin/Pager"
 import { Field } from "@/components/admin/ui/Field"
 import { confirmDialog } from "@/components/admin/ui/ConfirmDialog"
 import { apiAction } from "@/components/admin/ui/apiAction"
@@ -66,6 +67,8 @@ export default function OrderBumpsClient({ data, products }: { data: OrderBump[]
     const res = await apiAction(`/api/admin/order-bumps/${b.id}`, { method: "PATCH", body: { ...b, isActive: !b.isActive }, error: "Could not update" })
     if (res.ok) setBumps(xs => xs.map(x => x.id === b.id ? { ...x, isActive: !x.isActive } : x))
   }
+
+  const pg = usePagination(bumps, 20)
 
   return (
     <div className="space-y-4">
@@ -134,7 +137,7 @@ export default function OrderBumpsClient({ data, products }: { data: OrderBump[]
           </TableHeader>
           <TableBody>
             {bumps.length === 0 && <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground py-8">No checkout add-ons yet.</TableCell></TableRow>}
-            {bumps.map(b => (
+            {pg.pageItems.map(b => (
               <TableRow key={b.id}>
                 <TableCell className="font-medium text-sm">{b.product.name}</TableCell>
                 <TableCell data-label="Headline" className="text-sm max-w-[200px] truncate">{b.headline}</TableCell>
@@ -152,6 +155,7 @@ export default function OrderBumpsClient({ data, products }: { data: OrderBump[]
           </TableBody>
         </Table>
       </div>
+      <Pager {...pg} onPage={pg.setPage} />
     </div>
   )
 }

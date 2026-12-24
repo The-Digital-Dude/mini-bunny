@@ -79,7 +79,7 @@ export const SECTION_TYPES: Record<string, { label: string; help: string; fields
     defaults: { heading: "Gifts for every occasion", items: [] },
   },
   age: {
-    label: "Shop by age", help: "Age groups are edited in Site text → Contact, delivery & sign-in.",
+    label: "Shop by age", help: "Products are matched by the age written in their name, tags or description.",
     fields: [t("eyebrow", "Small line"), heading, area("text", "Text")],
     defaults: { eyebrow: "Fit For Every Growth Stage", heading: "Find Products For Your Baby", text: "Pick your baby's age stage for instant size recommendations and curated babywear." },
   },

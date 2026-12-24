@@ -1,5 +1,6 @@
 "use client"
 
+import { usePagination, Pager } from "@/components/admin/Pager"
 import { StatusBadge } from "@/components/admin/ui/StatusBadge"
 import { confirmDialog } from "@/components/admin/ui/ConfirmDialog"
 import { apiAction } from "@/components/admin/ui/apiAction"
@@ -53,6 +54,8 @@ export default function LocationsClient({ data }: { data: Location[] }) {
     if (res.ok) setLocations(ls => ls.filter(l => l.id !== id))
   }
 
+  const pg = usePagination(locations, 20)
+
   return (
     <div className="space-y-4">
       <div className="flex justify-end">
@@ -88,7 +91,7 @@ export default function LocationsClient({ data }: { data: Location[] }) {
           </TableHeader>
           <TableBody>
             {locations.length === 0 && <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground py-8">No warehouses yet.</TableCell></TableRow>}
-            {locations.map(l => (
+            {pg.pageItems.map(l => (
               <TableRow key={l.id}>
                 <TableCell className="font-medium flex items-center gap-1.5">
                   {l.isDefault && <Star className="w-3 h-3 text-warning fill-current" />}
@@ -108,6 +111,7 @@ export default function LocationsClient({ data }: { data: Location[] }) {
           </TableBody>
         </Table>
       </div>
+      <Pager {...pg} onPage={pg.setPage} />
     </div>
   )
 }

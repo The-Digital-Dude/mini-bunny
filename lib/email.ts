@@ -1550,3 +1550,18 @@ export function renderMockEmailHtml(templateKey: string, store: any): { subject:
       }
   }
 }
+
+export async function sendReorderReminderEmail(data: { to: string; customerName: string; items: { name: string; slug: string }[] }) {
+  const store = await getStoreMeta()
+  const safe = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!)
+  const list = data.items.map((i) => `<p style="font-size:14px;margin:8px 0;"><a href="${store.url}/shop/${encodeURIComponent(i.slug)}">${safe(i.name)}</a></p>`).join("")
+  const html = boutiqueEmailTemplate({
+    store,
+    title: "Running low?",
+    subtitle: `Hi ${safe(data.customerName)}, it may be time to restock.`,
+    headerTheme: { badgeText: "Reorder reminder", badgeBg: "#E3F3FE", badgeColor: "#0D4478", iconEmoji: "🐰" },
+    content: `<div class="content-box" style="text-align:center;">${list}</div>`,
+    primaryAction: { label: "Order again", url: `${store.url}/shop/${encodeURIComponent(data.items[0].slug)}` },
+  })
+  await sendMail(data.to, `Time to restock? ${data.items[0].name}`, html)
+}

@@ -271,6 +271,10 @@ export default function Navbar({
               <span>Bundles</span>
             </Link>
 
+            <Link href="/shop-by-age" className="text-sm font-bold text-[#0D4478] hover:text-[#17639B] transition-colors whitespace-nowrap">
+              By Age
+            </Link>
+
             <Link
               href="/gifts"
               className="text-sm font-bold text-[#0D4478] hover:text-[#C4336A] transition-colors whitespace-nowrap flex items-center gap-1.5"
@@ -444,6 +448,9 @@ export default function Navbar({
                 >
                   <span>Bundles & Kits</span>
                   <Package className="w-4 h-4 text-[#17639B]" />
+                </Link>
+                <Link href="/shop-by-age" prefetch={false} onClick={() => setMobileOpen(false)} className="text-[#0D4478] hover:text-[#17639B] py-1">
+                  Shop by Age
                 </Link>
                 <Link
                   href="/gifts"

@@ -15,6 +15,7 @@ type Product = {
   images: { url: string }[]
   category: { name: string; slug?: string } | null
   variants: { size: string; color: string; stock: number }[]
+  ages?: string[]
 }
 
 
@@ -25,10 +26,7 @@ export default function HomeAgeFilter({ products, ages, counts, total }: { produ
   if (!AGE_TABS.length) return null
   const currentTab = AGE_TABS.find((t) => t.code === activeCode) || AGE_TABS[0]
 
-  // Filter products that have variants matching this size, or fallback to all
-  const filteredProducts = products.filter((p) =>
-    p.variants.some((v) => v.size === activeCode)
-  )
+  const filteredProducts = products.filter((p) => p.ages?.includes(activeCode))
 
   const displayed = filteredProducts.length > 0 ? filteredProducts.slice(0, 4) : products.slice(0, 4)
 
@@ -65,7 +63,7 @@ export default function HomeAgeFilter({ products, ages, counts, total }: { produ
           <p className="text-xs text-[#55636F] mt-0.5">{currentTab.desc}</p>
         </div>
         <Link
-          href={`/shop?size=${activeCode}`}
+          href={`/shop-by-age?age=${activeCode}`}
           className="text-xs font-bold text-[#0D4478] hover:text-[#17639B] flex items-center gap-1 transition-colors shrink-0"
         >
           <span>View All {currentTab.label} ({counts[activeCode] || total} items)</span>

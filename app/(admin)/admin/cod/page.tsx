@@ -1,5 +1,6 @@
 "use client"
 
+import { usePagination, Pager } from "@/components/admin/Pager"
 import { useCallback, useEffect, useState } from "react"
 import Link from "next/link"
 import { toast } from "sonner"
@@ -13,6 +14,7 @@ const LABEL: Record<string, string> = { ready: "Paid by courier, not marked yet"
 export default function CodPage() {
   const [data, setData] = useState<any>(null)
   const [busy, setBusy] = useState(false)
+  const pg = usePagination<any>(data?.rows ?? [], 20)
   const load = useCallback(() => {
     fetch("/api/admin/cod").then((r) => r.json()).then(setData).catch(() => setData({ error: "Could not load" }))
   }, [])
@@ -50,13 +52,14 @@ export default function CodPage() {
           <Button size="sm" loading={busy} disabled={!ready.length} onClick={mark}>Mark {ready.length} as paid</Button>
         </div>
         {!data.rows.length && <p className="text-muted-foreground">No parcels in payouts yet.</p>}
-        {data.rows.map((r: any) => (
+        {pg.pageItems.map((r: any) => (
           <p key={`${r.paymentId}-${r.consignmentId}`} className={`flex flex-wrap justify-between gap-2 border-t border-border py-1 ${r.state === "mismatch" ? "text-danger" : ""}`}>
             <span>{r.orderId ? <Link className="underline" href={`/admin/orders/${r.orderId}`}>{r.orderNumber}</Link> : r.orderNumber} · payout #{r.paymentId}</span>
             <span>৳{r.amount}{r.state === "mismatch" && ` (expected ৳${r.expected})`} · {LABEL[r.state]}</span>
           </p>
         ))}
       </div>
+      <Pager {...pg} onPage={pg.setPage} />
     </div>
   )
 }

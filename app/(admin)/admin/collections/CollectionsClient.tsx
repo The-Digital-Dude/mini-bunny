@@ -1,5 +1,6 @@
 "use client"
 
+import { usePagination, Pager } from "@/components/admin/Pager"
 import { StatusBadge } from "@/components/admin/ui/StatusBadge"
 import { confirmDialog } from "@/components/admin/ui/ConfirmDialog"
 import { apiAction } from "@/components/admin/ui/apiAction"
@@ -101,6 +102,8 @@ export default function CollectionsClient({ collections: initial }: { collection
     if (res.ok) setCollections((prev) => prev.filter((c) => c.id !== id))
   }
 
+  const pg = usePagination(collections, 20)
+
   return (
     <div className="space-y-6">
       <div className="flex justify-end">
@@ -138,7 +141,7 @@ export default function CollectionsClient({ collections: initial }: { collection
       )}
 
       <div className="space-y-3">
-        {collections.map((c) => (
+        {pg.pageItems.map((c) => (
           <div key={c.id} className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-card p-4 shadow-bunny-soft">
             <div className="space-y-1">
               <div className="flex items-center gap-2">
@@ -159,6 +162,7 @@ export default function CollectionsClient({ collections: initial }: { collection
           </div>
         ))}
       </div>
+      <Pager {...pg} onPage={pg.setPage} />
     </div>
   )
 }

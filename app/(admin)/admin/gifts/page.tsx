@@ -12,7 +12,7 @@ export default async function AdminGiftsPage() {
       where: { giftWrap: true },
       include: { items: { include: { product: true } }, user: true },
       orderBy: { createdAt: "desc" },
-      take: 50,
+      take: 2000,
     }).catch(() => []),
     prisma.setting.findMany({
       where: { key: { in: ["gift_wrap_enabled", "gift_wrap_charge"] } },

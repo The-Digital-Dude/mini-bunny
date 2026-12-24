@@ -1,5 +1,6 @@
 "use client"
 
+import { usePagination, Pager } from "@/components/admin/Pager"
 import { Button } from "@/components/admin/ui/Button"
 import { PageHeader } from "@/components/admin/ui/AdminPageHeader"
 import { useMemo, useState } from "react"
@@ -15,6 +16,8 @@ export default function LabelsClient({ rows }: { rows: Row[] }) {
     return rows.filter((r) => !s || r.sku.toLowerCase().includes(s) || r.name.toLowerCase().includes(s)).slice(0, 200)
   }, [rows, q])
   const labels = rows.flatMap((r) => Array.from({ length: qty[r.id] || 0 }, () => r))
+
+  const pg = usePagination(filtered, 20)
 
   return (
     <div className="space-y-4">
@@ -32,7 +35,7 @@ export default function LabelsClient({ rows }: { rows: Row[] }) {
         <table className="admin-table-cards w-full md:min-w-[560px] text-sm">
           <thead className="bg-muted text-left text-xs text-muted-foreground"><tr><th className="p-2">Code</th><th className="p-2">Product</th><th className="p-2 text-right">Price</th><th className="p-2 text-right">Stock</th><th className="p-2 text-right">Labels</th></tr></thead>
           <tbody>
-            {filtered.map((r) => (
+            {pg.pageItems.map((r) => (
               <tr key={r.id} className="border-t">
                 <td className="p-2 font-mono text-xs">{r.sku}</td>
                 <td data-label="Product" className="p-2">{r.name}{r.variant ? <span className="text-muted-foreground"> · {r.variant}</span> : null}</td>
@@ -63,6 +66,7 @@ export default function LabelsClient({ rows }: { rows: Row[] }) {
           )
         })}
       </div>
+      <Pager {...pg} onPage={pg.setPage} />
     </div>
   )
 }

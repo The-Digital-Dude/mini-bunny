@@ -1,5 +1,6 @@
 "use client"
 
+import { usePagination, Pager } from "@/components/admin/Pager"
 import { apiAction } from "@/components/admin/ui/apiAction"
 import { PageHeader } from "@/components/admin/ui/AdminPageHeader"
 import { useCallback, useEffect, useState } from "react"
@@ -19,6 +20,7 @@ export default function NotificationsPage() {
   const [settings, setSettings] = useState<AlertSettings | null>(null)
   const [type, setType] = useState("")
   const [unread, setUnread] = useState(false)
+  const pg = usePagination<any>(rows ?? [], 20)
 
   const load = useCallback(async () => {
     const res = await fetch(`/api/admin/notifications?history=1&type=${type}${unread ? "&unread=1" : ""}`)
@@ -89,7 +91,7 @@ export default function NotificationsPage() {
       <div className="rounded-2xl border border-border bg-card divide-y divide-border text-sm">
         {rows === null && <p className="p-4 text-muted-foreground">Loading…</p>}
         {rows?.length === 0 && <p className="p-4 text-muted-foreground">No alerts.</p>}
-        {rows?.map((n) => (
+        {pg.pageItems.map((n) => (
           <div key={n.id} className="flex items-center gap-3 p-3">
             <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${n.readAt ? "bg-transparent" : n.severity === "danger" ? "bg-danger" : "bg-primary"}`} />
             <Link href={n.href} onClick={() => !n.readAt && mark({ id: n.id })} className="flex-1 min-w-0">
@@ -100,6 +102,7 @@ export default function NotificationsPage() {
           </div>
         ))}
       </div>
+      <Pager {...pg} onPage={pg.setPage} />
     </div>
   )
 }

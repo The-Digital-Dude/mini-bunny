@@ -2,6 +2,7 @@ import prisma from "@/lib/prisma"
 import { serialize } from "@/lib/utils"
 import { getContent } from "@/lib/siteContentServer"
 import { DEFAULT_HERO_SLIDES, HERO_SLIDES_KEY, parseHeroSlides } from "@/lib/heroSlides"
+import { AGE_BANDS, ageBands } from "@/lib/babyAge"
 import { categoryFinder } from "@/components/store/home/inCategory"
 import { defaultLayout, LAYOUT_KEYS, parseLayout, type HomeSection } from "@/lib/homeLayout"
 
@@ -33,6 +34,7 @@ export async function loadHome(which: "live" | "draft") {
     id: p.id, name: p.name, slug: p.slug, price: p.price, comparePrice: p.comparePrice, createdAt: p.createdAt,
     isFeatured: p.isFeatured, bundleId: p.bundleId, categoryId: p.categoryId,
     category: p.category && { name: p.category.name, slug: p.category.slug },
+    ages: ageBands(p),
     images: [...p.images].sort((a: any, b: any) => a.sortOrder - b.sortOrder).slice(0, 2).map((i: any) => ({ url: i.url })),
     variants: p.variants.map((v: any) => ({ size: v.size, color: v.color, stock: v.stock })),
   }))
@@ -53,7 +55,7 @@ export async function loadHome(which: "live" | "draft") {
     categories: serialize(categories) as typeof categories,
     products,
     bundles: serialize(bundles) as typeof bundles,
-    ages: store.ages as { code: string; label: string; note: string }[],
+    ages: AGE_BANDS.map((b) => ({ code: b.code, label: b.label, note: `Picked for ${b.label}` })),
     giftChildren,
     inCategory,
     slides: (slides ? parseHeroSlides(slides) : DEFAULT_HERO_SLIDES).filter((s) => s.active),

@@ -1,5 +1,6 @@
 "use client"
 
+import { usePagination, Pager } from "@/components/admin/Pager"
 import { confirmDialog } from "@/components/admin/ui/ConfirmDialog"
 import { apiAction } from "@/components/admin/ui/apiAction"
 import { useRouter } from "next/navigation"
@@ -18,10 +19,12 @@ export default function PendingMembers({ rows }: { rows: { id: string; name: str
     if (res.ok) router.refresh()
   }
 
+  const pg = usePagination(rows, 20)
+
   return (
     <div className="rounded-2xl border border-warning-line bg-card divide-y divide-border">
       <p className="p-4 font-semibold">Waiting for payment ({rows.length})</p>
-      {rows.map((r) => (
+      {pg.pageItems.map((r) => (
         <div key={r.id} className="p-4 flex flex-wrap items-center justify-between gap-3 text-sm">
           <span>{r.name} — {r.plan} (৳{r.price.toLocaleString()})</span>
           <span className="flex gap-2">
@@ -30,6 +33,7 @@ export default function PendingMembers({ rows }: { rows: { id: string; name: str
           </span>
         </div>
       ))}
+      <Pager {...pg} onPage={pg.setPage} />
     </div>
   )
 }

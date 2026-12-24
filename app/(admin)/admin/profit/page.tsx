@@ -1,4 +1,5 @@
 import { PageHeader } from "@/components/admin/ui/AdminPageHeader"
+import AdminPagination from "@/components/admin/AdminPagination"
 import Link from "next/link"
 import { redirect } from "next/navigation"
 import prisma from "@/lib/prisma"
@@ -12,7 +13,7 @@ const box = "rounded-2xl border border-border bg-card p-4 text-sm"
 const money = (n: number) => `৳${Math.round(n).toLocaleString("en-BD")}`
 const AD = /ad|market|facebook|boost|promot/i
 
-export default async function ProfitPage({ searchParams }: { searchParams: Promise<{ from?: string; to?: string }> }) {
+export default async function ProfitPage({ searchParams }: { searchParams: Promise<{ from?: string; to?: string; page?: string }> }) {
   const { error } = await requireAdmin()
   if (error) redirect("/login")
   const sp = await searchParams
@@ -49,6 +50,8 @@ export default async function ProfitPage({ searchParams }: { searchParams: Promi
   const sum = (k: "revenue" | "goods" | "courier") => rows.reduce((s, r) => s + r[k], 0)
   const net = sum("revenue") - sum("goods") - sum("courier") - ads - other
   const missing = variants.filter((v) => !Number(v.costPrice))
+  const pages = Math.max(1, Math.ceil(rows.length / 25))
+  const page = Math.min(pages, Math.max(1, Number(sp.page) || 1))
 
   return (
     <div>
@@ -76,7 +79,7 @@ export default async function ProfitPage({ searchParams }: { searchParams: Promi
         <table className="admin-table-cards w-full text-sm">
           <thead><tr className="border-b border-border text-left text-xs text-muted-foreground">{["Order", "Sales", "Goods", "Courier", "Ads", "Profit"].map((h) => <th key={h} className="p-2">{h}</th>)}</tr></thead>
           <tbody className="divide-y divide-border">
-            {rows.map((r) => (
+            {rows.slice((page - 1) * 25, page * 25).map((r) => (
               <tr key={r.o.id}>
                 <td className="p-2"><Link className="underline" href={`/admin/orders/${r.o.id}`}>{r.o.orderNumber}</Link>{r.unknown && <span className="ml-1 text-warning">(cost missing)</span>}</td>
                 <td data-label="Sales" className="p-2">{money(r.revenue)}</td>
@@ -89,6 +92,7 @@ export default async function ProfitPage({ searchParams }: { searchParams: Promi
             {!rows.length && <tr><td colSpan={6} className="p-6 text-center text-muted-foreground">No delivered orders in these dates.</td></tr>}
           </tbody>
         </table>
+        <AdminPagination page={page} totalPages={pages} basePath="/admin/profit" />
       </div>
     </div>
   )

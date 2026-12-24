@@ -56,3 +56,12 @@ $$);
 -- Check:  select jobname, schedule, active from cron.job;
 --         select status_code, content, created from net._http_response order by created desc limit 10;
 -- Remove: select cron.unschedule('abandoned-cart');
+
+-- 11:00 AM Dhaka: reorder reminder emails (sends nothing until switched on in admin)
+select cron.schedule('reorder-reminder', '0 5 * * *', $$
+  select net.http_get(
+    url := 'https://www.minibunnybd.com/api/cron/reorder-reminder',
+    headers := jsonb_build_object('Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'cron_secret')),
+    timeout_milliseconds := 60000
+  );
+$$);

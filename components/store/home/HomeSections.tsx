@@ -227,7 +227,7 @@ function body(s: HomeSection, data: HomeData): React.ReactNode {
       const counts: Record<string, number> = {}
       const picks = new Set<any>(data.products.slice(0, 4))
       for (const age of data.ages) {
-        const fits = data.products.filter((x) => x.variants.some((v: any) => v.size === age.code))
+        const fits = data.products.filter((x) => x.ages.includes(age.code))
         counts[age.code] = fits.length
         fits.slice(0, 4).forEach((x) => picks.add(x))
       }
