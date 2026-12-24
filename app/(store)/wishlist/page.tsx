@@ -6,6 +6,7 @@ import { Heart, ShoppingBag, Trash2, ArrowRight } from "lucide-react"
 import Link from "next/link"
 import Image from "next/image"
 import { toast } from "sonner"
+import ShareGiftList from "@/components/store/ShareGiftList"
 
 export default function WishlistPage() {
   const { items, removeItem } = useWishlistStore()
@@ -41,6 +42,8 @@ export default function WishlistPage() {
           Continue Shopping
         </Link>
       </div>
+
+      <ShareGiftList ids={items.map((i) => i.id)} />
 
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
         {items.map((item) => {
