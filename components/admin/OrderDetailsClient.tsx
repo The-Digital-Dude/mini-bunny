@@ -207,6 +207,28 @@ export default function OrderDetailsClient({
     }
   }
 
+  // for a parcel made on the courier's own site: check it exists, then attach it and copy its status
+  const linkExisting = async () => {
+    setSyncingStatus(true)
+    try {
+      const courier = deliveryData.courier === "CARRYBEE" ? "CARRYBEE" : "STEADFAST"
+      const res = await fetch("/api/admin/orders/link-parcel", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rows: [{ order: order.id, courier, code: deliveryData.consignmentId || deliveryData.trackingCode }] }),
+      })
+      const data = await res.json()
+      const result = data.results?.[0]
+      if (!result?.ok) return void toast.error(result?.message || data.error || "Could not link the parcel")
+      toast.success(result.message)
+      window.location.reload()
+    } catch {
+      toast.error("Could not reach the server")
+    } finally {
+      setSyncingStatus(false)
+    }
+  }
+
   const carrybee = async (action: "book" | "sync") => {
     if (action === "book" && (!(await confirmBooking("Carrybee", order, codAmountFor(order))) || !(await okToBook([order.id])))) return
     setAutoDispatching(true)
@@ -683,6 +705,15 @@ export default function OrderDetailsClient({
                   className="w-full h-10 rounded-xl bg-primary text-white text-xs font-bold disabled:opacity-50"
                 >
                   {autoDispatching ? "Please wait…" : deliveryData.consignmentId ? "Check live status" : "Book with Carrybee"}
+                </button>
+              </div>
+            )}
+
+            {!order.delivery?.consignmentId && (
+              <div className="mb-3 space-y-2">
+                <p className="text-[11px] text-muted-foreground">Already booked on the {deliveryData.courier === "CARRYBEE" ? "Carrybee" : "Steadfast"} site? Type its ID below, then check it. For Steadfast you can leave it empty if the invoice there is this order number.</p>
+                <button type="button" onClick={linkExisting} disabled={syncingStatus} className="w-full h-10 rounded-xl border border-border text-xs font-bold hover:border-primary disabled:opacity-50">
+                  {syncingStatus ? "Checking…" : "Check with courier and link"}
                 </button>
               </div>
             )}

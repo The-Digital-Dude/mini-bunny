@@ -19,7 +19,7 @@ const ORDER_STATUS: Record<string, "SHIPPED" | "DELIVERED" | "RETURNED" | "PARTI
 /** "order.in-transit", "In Transit" and "in_transit" all mean the same thing. */
 export const carrybeeStatusKey = (s: string) => s.toLowerCase().replace(/^order\./, "").replace(/[\s_]+/g, "-")
 
-export async function applyCarrybeeStatus(orderId: string, raw: string) {
+export async function applyCarrybeeStatus(orderId: string, raw: string, { quiet = false } = {}) {
   const key = carrybeeStatusKey(raw)
   const order = await prisma.order.findUnique({ where: { id: orderId }, include: { user: true, delivery: true } })
   if (!order) return null
@@ -42,6 +42,8 @@ export async function applyCarrybeeStatus(orderId: string, raw: string) {
     data: { status: next, ...(next === "DELIVERED" ? { paymentStatus: "PAID" } : {}) },
   })
   await prisma.orderStatusLog.create({ data: { orderId, status: next, note: `Carrybee: ${key}` } })
+
+  if (quiet) return { deliveryStatus, orderStatus: next }
 
   await sendStatusSms(orderId, next)
 

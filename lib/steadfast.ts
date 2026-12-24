@@ -43,7 +43,9 @@ export async function createConsignment(order: SteadfastOrder): Promise<Steadfas
 }
 
 export async function getConsignmentStatus(consignmentId: string): Promise<{ status: string }> {
-  const res = await fetch(`${BASE_URL}/status_by_cid/${consignmentId}`, { headers: await headers() })
+  const [kind, value] = consignmentId.includes(":") ? consignmentId.split(":") : ["CID", consignmentId]
+  const by = kind === "INV" ? "status_by_invoice" : kind === "TRK" ? "status_by_trackingcode" : "status_by_cid"
+  const res = await fetch(`${BASE_URL}/${by}/${encodeURIComponent(value)}`, { headers: await headers() })
   if (!res.ok) throw new Error(`Steadfast status failed: ${res.status}`)
   const data = await res.json()
   return { status: data.delivery_status }

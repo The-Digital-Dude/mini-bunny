@@ -1,6 +1,6 @@
 /** The one list of admin pages: sidebar, bottom bar, tabs, Ctrl+K and breadcrumbs all read it. */
 import {
-  Building2, Calculator, FileUp, Handshake, SquarePen, Activity, Archive, Award, BadgePercent, Banknote, BarChart3, Barcode, Bell, BookOpen, Boxes, CalendarCheck, CalendarClock, ClipboardList, Coins, CreditCard, Crown, Download, FileText, FilePen, Gift, Globe, History, Home, Image, Inbox, Layers, LayoutGrid, Link2, ListChecks, Mail, MailCheck, MailOpen, Map, Megaphone, MessageCircle, MessagesSquare, Package, PackageCheck, PackagePlus, PackageSearch, PieChart, Plus, Printer, Receipt, RefreshCw, Repeat, RotateCcw, Route, Ruler, Settings, ShieldAlert, ShoppingBag, ShoppingCart, SlidersHorizontal, Star, Store, Tag, Tags, Ticket, TrendingUp, Truck, Upload, UserPlus, Users, UsersRound, Wallet, Warehouse, Workflow, Zap, HelpCircle, Newspaper, Percent, Send, Bike, ScrollText, type LucideIcon,
+  Building2, Calculator, FileUp, Handshake, SquarePen, Activity, Archive, Award, BadgePercent, Banknote, BarChart3, Barcode, Bell, BookOpen, Boxes, CalendarCheck, CalendarClock, ClipboardList, Coins, CreditCard, Crown, Download, FileText, FilePen, Gift, Globe, History, Home, Image, Inbox, Layers, LayoutGrid, Link2, ListChecks, Mail, MailCheck, MailOpen, Map, Megaphone, MessageCircle, MessagesSquare, Package, PackageCheck, PackagePlus, PhoneCall, PackageSearch, PieChart, Plus, Printer, Receipt, RefreshCw, Repeat, RotateCcw, Route, Ruler, Settings, ShieldAlert, ShoppingBag, ShoppingCart, SlidersHorizontal, Star, Store, Tag, Tags, Ticket, TrendingUp, Truck, Upload, UserPlus, Users, UsersRound, Wallet, Warehouse, Workflow, Zap, HelpCircle, Newspaper, Percent, Send, Bike, ScrollText, type LucideIcon,
 } from "lucide-react"
 
 export type BadgeKey = "pendingOrders" | "pendingReturns" | "pendingGiftCards" | "stockAlerts" | "inbox"
@@ -35,6 +35,7 @@ export const DAILY: NavEntry[] = [
     href: "/admin/orders", label: "Orders", icon: ShoppingCart, badge: "pendingOrders",
     tabs: [
       { href: "/admin/orders", label: "All orders", icon: ShoppingCart, badge: "pendingOrders" },
+      { href: "/admin/orders/confirm", label: "To confirm", icon: PhoneCall, keywords: "call pending verify queue" },
       { href: "/admin/draft-orders", label: "Draft orders", icon: FilePen },
       { href: "/admin/returns", label: "Returns", icon: RotateCcw, badge: "pendingReturns", keywords: "exchange refund" },
       { href: "/admin/gifts", label: "Gift orders", icon: Gift, keywords: "wrap" },

@@ -1,6 +1,8 @@
 import { PageHeader } from "@/components/admin/ui/AdminPageHeader"
 import prisma from "@/lib/prisma"
 import { DeliveryClient } from "./DeliveryClient"
+import LinkParcels from "@/components/admin/LinkParcels"
+import RefreshCarrybee from "@/components/admin/RefreshCarrybee"
 import { startOfMonth, endOfMonth } from "date-fns"
 
 export default async function DeliveryPage({
@@ -74,6 +76,8 @@ export default async function DeliveryPage({
   return (
     <div className="space-y-4">
       <PageHeader title="Parcels" description="Every parcel sent to a courier and where it is now." />
+      <RefreshCarrybee />
+      <LinkParcels />
       <DeliveryClient data={formattedData} stats={stats} />
     </div>
   )

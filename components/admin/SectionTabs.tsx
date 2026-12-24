@@ -24,7 +24,7 @@ export default function SectionTabs() {
   return (
     <div className="mb-6 print:hidden">
       <p className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">{group.title}</p>
-      <nav aria-label={group.title} className="flex gap-1 overflow-x-auto border-b border-border">
+      <nav aria-label={group.title} className="flex gap-1 overflow-x-auto overflow-y-hidden border-b border-border">
         {group.tabs.map((tab) => {
           const active = tab.href === group.active
           return (

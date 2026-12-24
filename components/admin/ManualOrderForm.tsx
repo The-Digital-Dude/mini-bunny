@@ -12,6 +12,7 @@ import { Search, Trash2, AlertTriangle, ShieldCheck } from "lucide-react"
 import { toast } from "sonner"
 import type { CustomerRisk } from "@/lib/customerRisk"
 import { CHANNELS, CHANNEL_LABEL } from "@/lib/channels"
+import { parseChatOrder } from "@/lib/parseChatOrder"
 import { DIVISIONS, getDistricts, getAreaSuggestions } from "@/lib/bangladeshAddress"
 
 type Variant = {
@@ -107,6 +108,34 @@ export default function ManualOrderForm({ defaultChannel = "FACEBOOK" }: { defau
     }, 400)
   }, [address.phone])
 
+  const [chat, setChat] = useState("")
+  const [reading, setReading] = useState(false)
+
+  async function fillFromChat() {
+    const read = parseChatOrder(chat)
+    setAddress((a) => ({
+      name: read.name || a.name, phone: read.phone || a.phone, fullAddress: read.address || a.fullAddress,
+      division: read.division || a.division, district: read.district || a.district, area: read.district ? "" : a.area,
+    }))
+    setReading(true)
+    const missed: string[] = []
+    const plain = (s: string) => s.replace(/[^a-z0-9]/gi, "").toUpperCase()
+    for (const { code, quantity } of read.codes) {
+      // the search knows codes as they are written on the product, sometimes with a dash
+      const list: Product[] = await fetch(`/api/admin/products?search=${encodeURIComponent(code)}`).then((r) => r.json()).then((d) => (Array.isArray(d) ? d : [])).catch(() => [])
+      let hit = list.flatMap((p) => p.variants.map((v) => ({ p, v }))).find(({ v }) => plain(v.sku || "") === code)
+      const named = list.filter((p) => plain(p.name).includes(code))
+      if (!hit && named.length === 1 && named[0].variants.length === 1) hit = { p: named[0], v: named[0].variants[0] }
+      if (!hit || hit.v.stock < 1) { missed.push(hit ? `${code} (out of stock)` : code); continue }
+      const { p, v } = hit
+      const take = Math.min(quantity, v.stock)
+      setItems((all) => [...all.filter((i) => i.variantId !== v.id), { productId: p.id, variantId: v.id, name: p.name, size: v.size, color: v.color, price: Number(v.price ?? p.price), quantity: take, stock: v.stock }])
+    }
+    setReading(false)
+    if (missed.length) toast.error(`Add by hand: ${missed.join(", ")}`)
+    else toast.success("Filled from the message. Please check it.")
+  }
+
   function addVariant(product: Product, variant: Variant) {
     const existing = items.find((i) => i.variantId === variant.id)
     if (existing) {
@@ -185,6 +214,17 @@ export default function ManualOrderForm({ defaultChannel = "FACEBOOK" }: { defau
   return (
     <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
       <div className="md:col-span-2 space-y-6">
+        {!isCounter && (
+          <Card>
+            <CardHeader><CardTitle>Paste the customer&apos;s message</CardTitle></CardHeader>
+            <CardContent className="space-y-3">
+              <textarea aria-label="Customer's message" rows={4} value={chat} onChange={(e) => setChat(e.target.value)}
+                placeholder={"Rahima Akter\n01712345678\nHouse 7, Road 3, Mirpur, Dhaka\nBLS03 x2"}
+                className="w-full rounded-xl border border-border bg-card p-3 text-sm" />
+              <Button type="button" variant="outline" disabled={!chat.trim() || reading} onClick={fillFromChat}>{reading ? "Reading..." : "Fill the form"}</Button>
+            </CardContent>
+          </Card>
+        )}
         <Card>
           <CardHeader><CardTitle>Add Products</CardTitle></CardHeader>
           <CardContent className="space-y-4">
@@ -282,13 +322,13 @@ export default function ManualOrderForm({ defaultChannel = "FACEBOOK" }: { defau
               <Input aria-label="Customer name" placeholder={isCounter ? "Name (optional)" : "Full Name"} value={address.name} onChange={(e) => setAddress({ ...address, name: e.target.value })} />
               <Input aria-label="Phone number" inputMode="tel" placeholder="Phone Number (01XXXXXXXXX)" value={address.phone} onChange={(e) => setAddress({ ...address, phone: e.target.value })} />
               {!isCounter && (<>
-              <Select value={address.division || undefined} onValueChange={(v) => setAddress({ ...address, division: v || "", district: "", area: "" })}>
+              <Select value={address.division || null} onValueChange={(v) => setAddress({ ...address, division: v || "", district: "", area: "" })}>
                 <SelectTrigger aria-label="Division"><SelectValue placeholder="Division" /></SelectTrigger>
                 <SelectContent>
                   {DIVISIONS.map(d => <SelectItem key={d} value={d}>{d}</SelectItem>)}
                 </SelectContent>
               </Select>
-              <Select value={address.district || undefined} onValueChange={(v) => setAddress({ ...address, district: v || "", area: "" })} disabled={!address.division}>
+              <Select value={address.district || null} onValueChange={(v) => setAddress({ ...address, district: v || "", area: "" })} disabled={!address.division}>
                 <SelectTrigger aria-label="District"><SelectValue placeholder={address.division ? "District" : "Select division first"} /></SelectTrigger>
                 <SelectContent>
                   {getDistricts(address.division).map(d => <SelectItem key={d} value={d}>{d}</SelectItem>)}
