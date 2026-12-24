@@ -1,5 +1,7 @@
 "use client"
 
+import { pageSize } from "@/lib/pageSize"
+import PageSizeSelect from "@/components/admin/PageSizeSelect"
 import { useRouter, useSearchParams } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { ChevronLeft, ChevronRight } from "lucide-react"
@@ -16,7 +18,15 @@ export default function AdminPagination({
   const router = useRouter()
   const searchParams = useSearchParams()
 
-  if (totalPages <= 1) return null
+  // stays while a size is chosen, so it can be changed back
+  if (totalPages <= 1 && !searchParams.get("size")) return null
+
+  const resize = (size: number) => {
+    const params = new URLSearchParams(searchParams.toString())
+    params.set("size", String(size))
+    params.delete("page")
+    router.push(`${basePath}?${params.toString()}`)
+  }
 
   const goTo = (p: number) => {
     const params = new URLSearchParams(searchParams.toString())
@@ -25,10 +35,11 @@ export default function AdminPagination({
   }
 
   return (
-    <div className="flex items-center justify-between px-4 py-3 border-t">
+    <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-t">
       <p className="text-sm text-muted-foreground">
         Page {page} of {totalPages}
       </p>
+      <PageSizeSelect value={pageSize(searchParams.get("size"))} onChange={resize} />
       <div className="flex gap-2">
         <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => goTo(page - 1)}>
           <ChevronLeft className="h-4 w-4" />

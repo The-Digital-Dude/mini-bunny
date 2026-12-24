@@ -1,4 +1,5 @@
 import { StatusBadge } from "@/components/admin/ui/StatusBadge"
+import { pageSize } from "@/lib/pageSize"
 import { Button } from "@/components/admin/ui/Button"
 import { PageHeader } from "@/components/admin/ui/AdminPageHeader"
 import prisma from "@/lib/prisma"
@@ -8,10 +9,10 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Eye, Plus } from "lucide-react"
 
-const PAGE_SIZE = 20
 
 export default async function PurchaseOrdersPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
   const { page: pageParam } = await searchParams
+  const PAGE_SIZE = pageSize(((await searchParams) as { size?: string }).size)
   const page = Math.max(1, parseInt(pageParam || "1") || 1)
   const [purchaseOrders, total] = await Promise.all([
     prisma.purchaseOrder.findMany({

@@ -22,6 +22,8 @@ export async function GET(req: Request) {
             }
           : {}),
         ...(categoryId ? { categoryId } : {}),
+        // copies left behind by the duplicate merge have no sizes and cannot be sold
+        ...(search ? { AND: [{ OR: [{ tags: null }, { NOT: { tags: { contains: "merged-into-" } } }] }] } : {}),
       },
       include: {
         category: true,

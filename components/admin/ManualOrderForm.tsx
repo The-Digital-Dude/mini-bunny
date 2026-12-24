@@ -1,5 +1,6 @@
 "use client"
 
+import Link from "next/link"
 import { statusLabel } from "@/components/admin/ui/StatusBadge"
 import { useState, useEffect, useRef } from "react"
 import { useRouter } from "next/navigation"
@@ -138,6 +139,7 @@ export default function ManualOrderForm({ defaultChannel = "FACEBOOK" }: { defau
 
   function addVariant(product: Product, variant: Variant) {
     const existing = items.find((i) => i.variantId === variant.id)
+    if (existing && existing.quantity >= existing.stock) return void toast.error(`Only ${existing.stock} in stock`)
     if (existing) {
       setItems(items.map((i) => (i.variantId === variant.id ? { ...i, quantity: i.quantity + 1 } : i)))
     } else {
@@ -156,6 +158,9 @@ export default function ManualOrderForm({ defaultChannel = "FACEBOOK" }: { defau
       ])
     }
     toast.success(`Added ${product.name} (${variant.size}/${variant.color})`)
+    // close the list, ready for the next search
+    setSearch("")
+    setResults([])
   }
 
   function updateQty(variantId: string, qty: number) {
@@ -259,7 +264,7 @@ export default function ManualOrderForm({ defaultChannel = "FACEBOOK" }: { defau
             {searching && <p className="text-sm text-muted-foreground">Searching...</p>}
             {results.length > 0 && (
               <div className="space-y-3 max-h-80 overflow-y-auto border rounded-md p-3">
-                {results.map((product) => (
+                {[...results].sort((a, b) => Number(b.variants.some((v) => v.stock > 0)) - Number(a.variants.some((v) => v.stock > 0))).map((product) => (
                   <div key={product.id} className="flex gap-3 border-b pb-3 last:border-0 last:pb-0">
                     <div className="h-14 w-12 bg-muted rounded shrink-0 overflow-hidden">
                       {product.images[0]?.url && (
@@ -270,6 +275,11 @@ export default function ManualOrderForm({ defaultChannel = "FACEBOOK" }: { defau
                       <p className="font-medium text-sm">{product.name}</p>
                       <p className="text-xs text-muted-foreground mb-2">৳{Number(product.price).toLocaleString()}</p>
                       <div className="flex flex-wrap gap-1.5">
+                        {!product.variants.length && (
+                          <Link href={`/admin/products/${product.id}`} target="_blank" className="text-xs font-semibold text-warning underline">
+                            No size or stock set. Add it on the product page
+                          </Link>
+                        )}
                         {product.variants.map((v) => (
                           <button
                             key={v.id}
@@ -277,7 +287,7 @@ export default function ManualOrderForm({ defaultChannel = "FACEBOOK" }: { defau
                             onClick={() => addVariant(product, v)}
                             className="min-h-10 text-xs border border-border rounded-full px-3 hover:border-primary disabled:opacity-30 disabled:cursor-not-allowed"
                           >
-                            {v.size}/{v.color} ({v.stock}){v.sku ? ` · ${v.sku}` : ""}
+                            {v.size}/{v.color} ({v.stock > 0 ? v.stock : "out of stock"}){v.sku ? ` · ${v.sku}` : ""}
                           </button>
                         ))}
                       </div>

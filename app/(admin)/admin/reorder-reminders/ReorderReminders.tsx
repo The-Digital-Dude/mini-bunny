@@ -4,6 +4,7 @@ import { useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
+import AdminPagination from "@/components/admin/AdminPagination"
 import { Check, MessageCircle } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import type { Reminder } from "@/lib/reorderReminders"
@@ -74,13 +75,7 @@ export default function ReorderReminders({ due, total, page, pages, categories, 
           </li>
         ))}
       </ul>
-      {pages > 1 && (
-        <div className="flex items-center justify-center gap-4 text-sm font-semibold">
-          {page > 1 && <Link href={`?page=${page - 1}`}>← Previous</Link>}
-          <span>Page {page} of {pages}</span>
-          {page < pages && <Link href={`?page=${page + 1}`}>Next →</Link>}
-        </div>
-      )}
+      <AdminPagination page={page} totalPages={pages} basePath="/admin/reorder-reminders" />
     </div>
   )
 }

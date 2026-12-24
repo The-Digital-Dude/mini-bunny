@@ -1,4 +1,5 @@
 import { statusLabel } from "@/components/admin/ui/StatusBadge"
+import { pageSize } from "@/lib/pageSize"
 import { PageHeader } from "@/components/admin/ui/AdminPageHeader"
 import prisma from "@/lib/prisma"
 import { requireAdmin } from "@/lib/auth"
@@ -12,7 +13,7 @@ export default async function AuditLogPage({ searchParams }: { searchParams: Pro
   const session = await requireAdmin()
   if (!session) redirect("/login")
   const { entity, actor, page: pageParam } = await searchParams
-  const PAGE_SIZE = 50
+  const PAGE_SIZE = pageSize(((await searchParams) as { size?: string }).size)
   const page = Math.max(1, parseInt(pageParam || "1") || 1)
   const where = {
     ...(entity ? { entityType: entity } : {}),

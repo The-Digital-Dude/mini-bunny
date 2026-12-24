@@ -1,4 +1,5 @@
 import { PageHeader } from "@/components/admin/ui/AdminPageHeader"
+import { pageSize } from "@/lib/pageSize"
 import prisma from "@/lib/prisma"
 import { requireAdmin } from "@/lib/auth"
 import { redirect } from "next/navigation"
@@ -15,7 +16,7 @@ export default async function AbandonedCartsPage({ searchParams }: { searchParam
   if (!session) redirect("/login")
 
   const { page: pageParam } = await searchParams
-  const PAGE_SIZE = 25
+  const PAGE_SIZE = pageSize(((await searchParams) as { size?: string }).size)
   const page = Math.max(1, parseInt(pageParam || "1") || 1)
 
   const [carts, cartCount, allAgg, recoveredAgg] = await Promise.all([

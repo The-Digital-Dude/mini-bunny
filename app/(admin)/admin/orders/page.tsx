@@ -1,4 +1,5 @@
 import prisma from "@/lib/prisma"
+import { pageSize } from "@/lib/pageSize"
 import OrdersFilters from "./OrdersFilters"
 import { findDuplicates } from "@/lib/orderRisk"
 import OrdersBulkClient from "./OrdersBulkClient"
@@ -13,7 +14,6 @@ import { Button, buttonClass } from "@/components/admin/ui/Button"
 
 export const dynamic = "force-dynamic"
 
-const PAGE_SIZE = 20
 
 export default async function OrdersPage({
   searchParams,
@@ -27,6 +27,7 @@ export default async function OrdersPage({
   }>
 }) {
   const params = await searchParams
+  const PAGE_SIZE = pageSize((params as { size?: string }).size)
   const search = params.search || ""
   const status = params.status || ""
   const paymentMethod = params.paymentMethod || ""

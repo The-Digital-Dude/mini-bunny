@@ -1,4 +1,5 @@
 import { Button, buttonClass } from "@/components/admin/ui/Button"
+import { pageSize } from "@/lib/pageSize"
 import { PageHeader } from "@/components/admin/ui/AdminPageHeader"
 import Link from "next/link"
 import { reorderRows } from "@/lib/reorder"
@@ -8,7 +9,6 @@ import AdminPagination from "@/components/admin/AdminPagination"
 
 export const dynamic = "force-dynamic"
 
-const PAGE_SIZE = 30
 const LOOKBACKS = [14, 30, 60, 90]
 const COVERS = [14, 30, 45, 60]
 
@@ -20,6 +20,7 @@ export default async function ReorderPage({
   const { error } = await requireAdmin()
   if (error) redirect("/login")
   const sp = await searchParams
+  const PAGE_SIZE = pageSize((sp as { size?: string }).size)
   const lookback = LOOKBACKS.includes(Number(sp.lookback)) ? Number(sp.lookback) : 30
   const cover = COVERS.includes(Number(sp.cover)) ? Number(sp.cover) : 30
   const page = Math.max(1, parseInt(sp.page || "1") || 1)

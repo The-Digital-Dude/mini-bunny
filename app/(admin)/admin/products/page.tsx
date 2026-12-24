@@ -1,4 +1,5 @@
 import { buttonClass } from "@/components/admin/ui/Button"
+import { pageSize } from "@/lib/pageSize"
 import { PlusCircle, Download, Upload, Package } from "lucide-react"
 import Link from "next/link"
 import prisma from "@/lib/prisma"
@@ -11,7 +12,6 @@ import { AdminCard } from "@/components/admin/ui/AdminCard"
 
 export const dynamic = "force-dynamic"
 
-const PAGE_SIZE = 20
 
 export default async function ProductsPage({
   searchParams,
@@ -24,6 +24,7 @@ export default async function ProductsPage({
   }>
 }) {
   const params = await searchParams
+  const PAGE_SIZE = pageSize((params as { size?: string }).size)
   const search = params.search || ""
   const size = params.size || ""
   const status = params.status || ""

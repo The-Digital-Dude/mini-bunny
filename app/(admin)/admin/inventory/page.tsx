@@ -1,11 +1,11 @@
 import prisma from "@/lib/prisma"
+import { pageSize } from "@/lib/pageSize"
 import { requireAdmin } from "@/lib/adminAuth"
 import { redirect } from "next/navigation"
 import InventoryBulkClient from "./InventoryBulkClient"
 
 export const dynamic = "force-dynamic"
 
-const PAGE_SIZE = 25
 
 export default async function InventoryPage({
   searchParams,
@@ -22,6 +22,7 @@ export default async function InventoryPage({
   if (error) redirect("/login")
 
   const params = await searchParams
+  const PAGE_SIZE = pageSize((params as { size?: string }).size)
   const search = params.search || ""
   const category = params.category || ""
   const size = params.size || ""

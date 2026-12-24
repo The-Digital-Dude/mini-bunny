@@ -1,4 +1,5 @@
 import { PageHeader } from "@/components/admin/ui/AdminPageHeader"
+import { pageSize } from "@/lib/pageSize"
 import AdminPagination from "@/components/admin/AdminPagination"
 import Link from "next/link"
 import { redirect } from "next/navigation"
@@ -50,7 +51,8 @@ export default async function ProfitPage({ searchParams }: { searchParams: Promi
   const sum = (k: "revenue" | "goods" | "courier") => rows.reduce((s, r) => s + r[k], 0)
   const net = sum("revenue") - sum("goods") - sum("courier") - ads - other
   const missing = variants.filter((v) => !Number(v.costPrice))
-  const pages = Math.max(1, Math.ceil(rows.length / 25))
+  const PAGE_SIZE = pageSize((sp as { size?: string }).size)
+  const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE))
   const page = Math.min(pages, Math.max(1, Number(sp.page) || 1))
 
   return (
@@ -79,7 +81,7 @@ export default async function ProfitPage({ searchParams }: { searchParams: Promi
         <table className="admin-table-cards w-full text-sm">
           <thead><tr className="border-b border-border text-left text-xs text-muted-foreground">{["Order", "Sales", "Goods", "Courier", "Ads", "Profit"].map((h) => <th key={h} className="p-2">{h}</th>)}</tr></thead>
           <tbody className="divide-y divide-border">
-            {rows.slice((page - 1) * 25, page * 25).map((r) => (
+            {rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((r) => (
               <tr key={r.o.id}>
                 <td className="p-2"><Link className="underline" href={`/admin/orders/${r.o.id}`}>{r.o.orderNumber}</Link>{r.unknown && <span className="ml-1 text-warning">(cost missing)</span>}</td>
                 <td data-label="Sales" className="p-2">{money(r.revenue)}</td>

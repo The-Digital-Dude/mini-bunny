@@ -1,11 +1,10 @@
 import prisma from "@/lib/prisma"
+import { pageSize } from "@/lib/pageSize"
 import { PageHeader } from "@/components/admin/ui/AdminPageHeader"
 import { dueReminders, reorderSettings } from "@/lib/reorderReminders"
 import ReorderReminders from "./ReorderReminders"
 
 export const dynamic = "force-dynamic"
-
-const PER_PAGE = 20
 
 export default async function ReorderRemindersPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
   const [{ days, emailOn }, categories, sp] = await Promise.all([
@@ -14,6 +13,7 @@ export default async function ReorderRemindersPage({ searchParams }: { searchPar
     searchParams,
   ])
   const due = await dueReminders(days)
+  const PER_PAGE = pageSize((sp as { size?: string }).size)
   const pages = Math.max(1, Math.ceil(due.length / PER_PAGE))
   const page = Math.min(pages, Math.max(1, Number(sp.page) || 1))
 
