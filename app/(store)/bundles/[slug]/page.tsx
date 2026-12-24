@@ -45,7 +45,7 @@ export async function generateMetadata({
   const bundle = await getBundle(slug)
   if (!bundle) return {}
   return {
-    title: `${bundle.name} — Mini Bunny`,
+    title: `${bundle.name}`,
     description: bundle.description ?? `Save with the ${bundle.name} bundle from Mini Bunny.`,
   }
 }

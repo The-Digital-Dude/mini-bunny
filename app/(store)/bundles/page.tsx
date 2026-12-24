@@ -8,7 +8,7 @@ import { Gift, Sparkles, Check, ArrowRight, ShoppingBag } from "lucide-react"
 import FadeIn from "@/components/ui/FadeIn"
 
 export const metadata: Metadata = {
-  title: "Baby Bundles & Starter Kits — Mini Bunny",
+  title: "Baby Bundles & Starter Kits",
   description: "Save more with our curated baby bundles: Newborn Starter Kit, Feeding Sets, and Baby Care Hampers.",
 }
 

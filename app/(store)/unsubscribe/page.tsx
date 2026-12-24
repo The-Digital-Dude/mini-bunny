@@ -2,7 +2,7 @@ import { Suspense } from "react"
 import UnsubscribeClient from "./UnsubscribeClient"
 
 export const metadata = {
-  title: "Unsubscribe — Mini Bunny",
+  title: "Unsubscribe",
 }
 
 export default function UnsubscribePage() {

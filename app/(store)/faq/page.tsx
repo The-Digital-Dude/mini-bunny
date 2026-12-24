@@ -3,7 +3,7 @@ import { getPageOverride, getSupport } from "@/lib/pageOverride"
 import { Metadata } from "next"
 
 export const metadata: Metadata = {
-  title: "FAQ — Mini Bunny",
+  title: "FAQ",
   description: "Frequently asked questions about orders, baby clothing sizing, shipping, returns, and fabric care at Mini Bunny.",
 }
 

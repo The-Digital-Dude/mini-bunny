@@ -5,7 +5,7 @@ import GiftCardStore from "./GiftCardStore"
 import { getContent } from "@/lib/siteContentServer"
 
 export const metadata: Metadata = {
-  title: "Gift Cards & Wallet — Mini Bunny",
+  title: "Gift Cards & Wallet",
   description: "Give the gift of adorable comfort. Mini Bunny gift cards are delivered instantly and claimed securely to your parent account wallet.",
 }
 

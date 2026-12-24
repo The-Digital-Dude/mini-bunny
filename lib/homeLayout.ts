@@ -27,11 +27,17 @@ const products = list("items", "Chosen products", [{ key: "productId", label: "P
 
 export const SOURCES = ["Newest", "On sale", "Featured", "One category", "Hand-picked"]
 
+const slides = list("slides", "Banner slides", [
+  img("image", "Picture (wide)"), img("mobileImage", "Phone picture (optional)"), t("link", "Opens this page"),
+  t("title", "Headline on phones"), t("buttonText", "Button text on phones"),
+  pick("focus", "Side to keep on phones", ["center", "left", "right"]), pick("show", "On site", ["Show", "Hide"]),
+])
+
 export const SECTION_TYPES: Record<string, { label: string; help: string; fields: Field[]; defaults: Record<string, any> }> = {
   banners: {
-    label: "Banner slider", help: "The slides are edited in Settings → General → Homepage banners.",
-    fields: [pick("tile", "Gift tile beside the slider", ["Show", "Hide"]), img("giftImage", "Tile picture"), t("giftTitle", "Tile title"), t("giftText", "Tile button text"), t("giftLink", "Tile link")],
-    defaults: { tile: "Show", giftImage: "", giftTitle: "Gift Collections", giftText: "Order now", giftLink: "/gifts" },
+    label: "Banner slider", help: "Your banner slides, with the gift tile beside them.",
+    fields: [slides, pick("tile", "Gift tile beside the slider", ["Show", "Hide"]), img("giftImage", "Tile picture"), t("giftTitle", "Tile title"), t("giftText", "Tile button text"), t("giftLink", "Tile link")],
+    defaults: { slides: [],  tile: "Show", giftImage: "", giftTitle: "Gift Collections", giftText: "Order now", giftLink: "/gifts" },
   },
   categories: {
     label: "Categories", help: "Picture tiles. With none chosen, the first five categories show.",

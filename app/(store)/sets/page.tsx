@@ -4,7 +4,7 @@ import Image from "next/image"
 import type { Metadata } from "next"
 
 export const metadata: Metadata = {
-  title: "Shop Baby Sets & Bundles | Mini Bunny",
+  title: "Shop Baby Sets & Bundles",
   description: "Complete baby gift sets — romper, cap, scratch mittens, and booties bundles.",
 }
 

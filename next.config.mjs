@@ -32,6 +32,12 @@ const nextConfig = {
       },
     ],
   },
+  async rewrites() {
+    return {
+      // per-category search titles without making the shop page slower
+      beforeFiles: [{ source: "/shop", has: [{ type: "query", key: "category", value: "(?<slug>[a-z0-9-]+)" }], destination: "/shop-category/:slug" }],
+    }
+  },
   async headers() {
     return [
       {

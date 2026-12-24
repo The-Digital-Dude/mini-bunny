@@ -2,6 +2,7 @@ import prisma from "@/lib/prisma"
 import { serialize } from "@/lib/utils"
 import { getContent } from "@/lib/siteContentServer"
 import { DEFAULT_HERO_SLIDES, HERO_SLIDES_KEY, parseHeroSlides } from "@/lib/heroSlides"
+import { categoryFinder } from "@/components/store/home/inCategory"
 import { defaultLayout, LAYOUT_KEYS, parseLayout, type HomeSection } from "@/lib/homeLayout"
 
 /** Everything the sections draw from, plus the layout (published, or the draft for the preview). */
@@ -40,15 +41,7 @@ export async function loadHome(which: "live" | "draft") {
 
   const giftCat = categories.find((c) => /gift/i.test(c.slug))
   const giftChildren = (giftCat?.children.length ?? 0) >= 3 ? giftCat!.children.slice(0, 6) : []
-  const inCategory = (slug: string) => {
-    for (const root of categories) {
-      const match = root.slug === slug ? root : root.children.find((c) => c.slug === slug)
-      if (!match) continue
-      const ids = new Set([match.id, ...(match === root ? root.children.map((c) => c.id) : [])])
-      return { category: match, products: products.filter((p) => ids.has(p.categoryId)) }
-    }
-    return null
-  }
+  const inCategory = categoryFinder(categories, products)
   const picked = content.categories.map((c: any) => c.slug).filter((s: string) => categories.some((r) => r.slug === s))
   const rowSlugs = (picked.length ? picked : categories.map((c) => c.slug)).filter((s: string) => inCategory(s)?.products.length).slice(0, 5)
 
@@ -57,9 +50,9 @@ export async function loadHome(which: "live" | "draft") {
 
   return {
     layout,
-    categories,
+    categories: serialize(categories) as typeof categories,
     products,
-    bundles,
+    bundles: serialize(bundles) as typeof bundles,
     ages: store.ages as { code: string; label: string; note: string }[],
     giftChildren,
     inCategory,

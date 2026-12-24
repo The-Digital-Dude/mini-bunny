@@ -1,4 +1,5 @@
 import { cache } from "react"
+import { productSeoTitle, productSeoDescription } from "@/lib/seo"
 import prisma from "@/lib/prisma"
 import { serialize } from "@/lib/utils"
 import { notFound } from "next/navigation"
@@ -61,8 +62,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
   const image = product.images[0]?.url
   const price = Number(product.price).toLocaleString()
-  const title = (product as any).seoTitle || `${product.name} — ৳${price}`
-  const description = (product as any).seoDescription || product.description || `Shop ${product.name} at Mini Bunny. Premium baby and kids clothing in Bangladesh.`
+  const title = (product as any).seoTitle || productSeoTitle(product.name)
+  const description = (product as any).seoDescription || productSeoDescription(product)
   const keywords = (product as any).seoKeywords || undefined
 
   return {

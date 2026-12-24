@@ -4,11 +4,7 @@ import { loadHome } from "@/components/store/home/load"
 
 export const revalidate = 300 // ISR: revalidate homepage every 5 minutes
 
-export const metadata = {
-  title: "Mini Bunny — Premium Baby & Kids Boutique | Made with Love for Little Ones",
-  description: "Baby and kids clothing, essentials and gifts with delivery across Bangladesh.",
-}
-
+// title and description come from Settings → Marketing & SEO (root layout)
 export default async function StoreHomepage() {
   const data = await loadHome("live")
   return (

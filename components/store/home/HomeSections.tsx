@@ -7,6 +7,7 @@ import HomeAgeFilter from "@/components/store/HomeAgeFilter"
 import HomeRecentlyViewed from "@/components/store/HomeRecentlyViewed"
 import Countdown from "@/components/store/home/Countdown"
 import { bundlePrice } from "@/lib/bundlePrice"
+import { parseHeroSlides } from "@/lib/heroSlides"
 import { isShowing, safeLink, type HomeSection } from "@/lib/homeLayout"
 import type { HomeData } from "@/components/store/home/load"
 
@@ -31,9 +32,9 @@ function Heading({ eyebrow, title, text, icon: Icon }: { eyebrow?: string; title
   if (!eyebrow && !title && !text) return null
   return (
     <div className="text-center max-w-2xl mx-auto mb-8 space-y-2">
-      {eyebrow && <span className="text-xs font-bold uppercase tracking-wider text-[#C4336A] flex items-center justify-center gap-1.5">{Icon && <Icon className="w-4 h-4" />} {eyebrow}</span>}
-      {title && <h2 className="text-2xl md:text-3xl font-heading font-black text-[#0D4478]">{title}</h2>}
-      {text && <p className="text-sm text-[#55636F]">{text}</p>}
+      {eyebrow && <span className="text-xs font-bold uppercase tracking-wider text-[#C4336A] flex items-center justify-center gap-1.5">{Icon && <Icon className="w-4 h-4" />} <span key={eyebrow} data-edit="eyebrow">{eyebrow}</span></span>}
+      {title && <h2 key={title} data-edit="heading" className="text-2xl md:text-3xl font-heading font-black text-[#0D4478]">{title}</h2>}
+      {text && <p key={text} data-edit="text" className="text-sm text-[#55636F]">{text}</p>}
     </div>
   )
 }
@@ -43,23 +44,26 @@ function body(s: HomeSection, data: HomeData): React.ReactNode {
   const p = s.props
   switch (s.type) {
     case "banners": {
+      // slides edited in the builder win; until then the ones saved in Settings show
+      const own = parseHeroSlides(JSON.stringify(rows(p.slides).map((x) => ({ ...x, active: x.show !== "Hide" }))))
+      const slides = own.length ? own.filter((x) => x.active) : data.slides
       const tile = (size: string) => p.tile !== "Hide" && (
         <Link href={safeLink(p.giftLink, "/gifts")} className={`group relative block overflow-hidden rounded-3xl border border-[#D4ECFD] bg-[#FFF0F3] ${size}`}>
           <Image src={p.giftImage || "/gifts/collection.svg"} alt="" fill sizes="(max-width: 1024px) 100vw, 33vw" className={`${p.giftImage ? "object-cover" : "object-contain object-top"} group-hover:scale-105 transition-transform duration-500`} />
           <div className="absolute inset-0 bg-gradient-to-t from-[#0D4478]/75 via-[#0D4478]/20 to-transparent" />
           <div className="absolute inset-x-0 bottom-0 p-5 md:p-6 text-white">
-            <p className="font-heading font-black text-xl">{p.giftTitle}</p>
-            <p className="text-xs font-bold mt-1 inline-flex items-center gap-1">{p.giftText} <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" /></p>
+            <p key={p.giftTitle} data-edit="giftTitle" className="font-heading font-black text-xl">{p.giftTitle}</p>
+            <p className="text-xs font-bold mt-1 inline-flex items-center gap-1"><span key={p.giftText} data-edit="giftText">{p.giftText}</span> <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" /></p>
           </div>
         </Link>
       )
-      if (!data.slides.length) return tile("min-h-[260px]") ? <div className="container mx-auto">{tile("min-h-[260px]")}</div> : null
+      if (!slides.length) return tile("min-h-[260px]") ? <div className="container mx-auto">{tile("min-h-[260px]")}</div> : null
       return (
         <div className="container mx-auto">
           <div className={`grid grid-cols-1 gap-4 md:gap-5 ${p.tile !== "Hide" ? "lg:grid-cols-3" : ""}`}>
-            <div className={`min-w-0 ${p.tile !== "Hide" ? "lg:col-span-2" : ""}`}><HeroSlider slides={data.slides} /></div>
+            <div className={`min-w-0 ${p.tile !== "Hide" ? "lg:col-span-2" : ""}`}><HeroSlider key={slides.length} slides={slides} /></div>
             {/* bottom margin keeps the tile level with the banner, above the slide dots */}
-            {tile(`min-h-[180px] lg:min-h-0 ${data.slides.length > 1 ? "lg:mb-8" : ""}`)}
+            {tile(`min-h-[180px] lg:min-h-0 ${slides.length > 1 ? "lg:mb-8" : ""}`)}
           </div>
         </div>
       )
@@ -71,7 +75,7 @@ function body(s: HomeSection, data: HomeData): React.ReactNode {
       return (
         <div className="container mx-auto">
           <div className="flex items-center justify-between mb-4">
-            <h2 className={h2}>{p.heading}</h2>
+            <h2 key={p.heading} data-edit="heading" className={h2}>{p.heading}</h2>
             <Link href="/shop" className="text-xs font-bold text-[#17639B] flex items-center gap-1">All <ArrowRight className="w-3.5 h-3.5" /></Link>
           </div>
           <div className="flex md:grid md:grid-cols-5 gap-3 md:gap-4 overflow-x-auto snap-x scrollbar-none pb-1">
@@ -124,7 +128,7 @@ function body(s: HomeSection, data: HomeData): React.ReactNode {
       const link = s.type === "deals" ? "/shop?sale=true" : p.link ? safeLink(p.link) : ""
       return (
         <div className="container mx-auto">
-          {p.heading && <h2 className={`${h2} mb-4`}>{p.heading}</h2>}
+          {p.heading && <h2 key={p.heading} data-edit="heading" className={`${h2} mb-4`}>{p.heading}</h2>}
           <div className={`grid grid-cols-2 md:grid-cols-3 gap-x-3 gap-y-6 md:gap-x-4 ${list.length % 4 === 0 ? "lg:grid-cols-4" : "lg:grid-cols-5"}`}>
             {list.map((x: any) => <ProductCard key={x.id} product={x} />)}
           </div>
@@ -144,10 +148,10 @@ function body(s: HomeSection, data: HomeData): React.ReactNode {
       return (
         <div className="container mx-auto grid grid-cols-1 lg:grid-cols-3 gap-4">
           <div className="rounded-3xl bg-[#E3F3FE] border border-[#D4ECFD] p-6 md:p-8 flex flex-col justify-center gap-3">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#17639B]">{p.eyebrow}</span>
-            <h2 className="text-2xl font-heading font-black text-[#0D4478]">{p.heading}</h2>
-            <p className="text-sm text-[#55636F] leading-relaxed">{p.text}</p>
-            {p.button && <Link href={safeLink(p.link)} className={pill}>{p.button} <ArrowRight className="w-3.5 h-3.5" /></Link>}
+            <span key={p.eyebrow} data-edit="eyebrow" className="text-[11px] font-bold uppercase tracking-wider text-[#17639B]">{p.eyebrow}</span>
+            <h2 key={p.heading} data-edit="heading" className="text-2xl font-heading font-black text-[#0D4478]">{p.heading}</h2>
+            <p key={p.text} data-edit="text" className="text-sm text-[#55636F] leading-relaxed">{p.text}</p>
+            {p.button && <Link href={safeLink(p.link)} className={pill}><span key={p.button} data-edit="button">{p.button}</span> <ArrowRight className="w-3.5 h-3.5" /></Link>}
           </div>
           <div className="lg:col-span-2 grid grid-cols-2 sm:grid-cols-3 gap-3">
             {list.map((x: any) => (
@@ -175,8 +179,8 @@ function body(s: HomeSection, data: HomeData): React.ReactNode {
             </picture>
             {(p.heading || p.button) && (
               <span className="absolute inset-x-0 bottom-0 flex flex-col items-start gap-2 bg-gradient-to-t from-[#0D4478]/80 to-transparent p-5 md:p-8 pt-16 text-white">
-                {p.heading && <span className="font-heading text-xl md:text-3xl font-black">{p.heading}</span>}
-                {p.button && <span className="inline-flex min-h-10 items-center rounded-full bg-[#C4336A] px-5 text-sm font-bold">{p.button}</span>}
+                {p.heading && <span key={p.heading} data-edit="heading" className="font-heading text-xl md:text-3xl font-black">{p.heading}</span>}
+                {p.button && <span key={p.button} data-edit="button" className="inline-flex min-h-10 items-center rounded-full bg-[#C4336A] px-5 text-sm font-bold">{p.button}</span>}
               </span>
             )}
           </Link>
@@ -187,9 +191,9 @@ function body(s: HomeSection, data: HomeData): React.ReactNode {
       return (
         <div className={`container mx-auto grid items-center gap-6 ${p.image ? "md:grid-cols-2" : "text-center"}`}>
           <div className="flex flex-col gap-3">
-            <h2 className="text-2xl md:text-3xl font-heading font-black text-[#0D4478]">{p.heading}</h2>
-            <p className="whitespace-pre-line text-sm leading-relaxed text-[#55636F]">{p.text}</p>
-            {p.button && <Link href={safeLink(p.link)} className={`${pill} ${p.image ? "" : "!self-center"}`}>{p.button} <ArrowRight className="w-3.5 h-3.5" /></Link>}
+            <h2 key={p.heading} data-edit="heading" className="text-2xl md:text-3xl font-heading font-black text-[#0D4478]">{p.heading}</h2>
+            <p key={p.text} data-edit="text" className="whitespace-pre-line text-sm leading-relaxed text-[#55636F]">{p.text}</p>
+            {p.button && <Link href={safeLink(p.link)} className={`${pill} ${p.image ? "" : "!self-center"}`}><span key={p.button} data-edit="button">{p.button}</span> <ArrowRight className="w-3.5 h-3.5" /></Link>}
           </div>
           {p.image && (
             <div className={`relative aspect-[4/3] overflow-hidden rounded-3xl ${p.side === "Left" ? "md:order-first" : ""}`}>
@@ -204,7 +208,7 @@ function body(s: HomeSection, data: HomeData): React.ReactNode {
       if (!list.length) return null
       return (
         <div className="container mx-auto">
-          <h2 className={`${h2} text-center mb-6`}>{p.heading}</h2>
+          <h2 key={p.heading} data-edit="heading" className={`${h2} text-center mb-6`}>{p.heading}</h2>
           <div className="flex md:justify-center gap-5 md:gap-8 overflow-x-auto scrollbar-none pb-1">
             {list.map((o, i) => (
               <Link key={i} href={o.href} className="group shrink-0 w-24 md:w-28 text-center">
@@ -307,8 +311,8 @@ function body(s: HomeSection, data: HomeData): React.ReactNode {
       if (!list.length) return null
       return (
         <div className="container mx-auto space-y-6 text-center">
-          <h2 className="text-2xl font-heading font-black text-[#0D4478]">{p.heading}</h2>
-          {p.text && <p className="text-sm text-[#55636F]">{p.text}</p>}
+          <h2 key={p.heading} data-edit="heading" className="text-2xl font-heading font-black text-[#0D4478]">{p.heading}</h2>
+          {p.text && <p key={p.text} data-edit="text" className="text-sm text-[#55636F]">{p.text}</p>}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-left">
             {list.map((g, i) => {
               const product = data.products.find((x) => x.id === g.productId)
@@ -334,10 +338,10 @@ function body(s: HomeSection, data: HomeData): React.ReactNode {
       return (
         <div className="container mx-auto">
           <div className="rounded-3xl bg-[#0D4478] p-6 md:p-8 text-center text-white space-y-3">
-            <h2 className="font-heading text-xl md:text-2xl font-black">{p.heading}</h2>
-            {p.text && <p className="text-sm">{p.text}</p>}
+            <h2 key={p.heading} data-edit="heading" className="font-heading text-xl md:text-2xl font-black">{p.heading}</h2>
+            {p.text && <p key={p.text} data-edit="text" className="text-sm">{p.text}</p>}
             <Countdown ends={ends} />
-            {p.button && <Link href={safeLink(p.link)} className="inline-flex min-h-11 items-center rounded-full bg-[#C4336A] px-6 text-sm font-bold">{p.button}</Link>}
+            {p.button && <Link href={safeLink(p.link)} className="inline-flex min-h-11 items-center rounded-full bg-[#C4336A] px-6 text-sm font-bold"><span key={p.button} data-edit="button">{p.button}</span></Link>}
           </div>
         </div>
       )

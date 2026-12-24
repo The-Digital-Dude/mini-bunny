@@ -7,7 +7,7 @@ import MultiDepartmentGuide from "@/components/store/MultiDepartmentGuide"
 import { Sparkles, Heart, ShieldCheck, Truck, RotateCcw } from "lucide-react"
 
 export const metadata: Metadata = {
-  title: "Baby Size & Department Buying Guide — Mini Bunny",
+  title: "Baby Size & Department Buying Guide",
   description: "Find the perfect fit for baby clothing, sleepwear, bottle nipples and carriers.",
 }
 

@@ -4,7 +4,7 @@ import { Metadata } from "next"
 import Link from "next/link"
 
 export const metadata: Metadata = {
-  title: "Returns & Exchanges — Mini Bunny",
+  title: "Returns & Exchanges",
   description: "Our hassle-free size exchange and return policy. Shop with confidence at Mini Bunny.",
 }
 

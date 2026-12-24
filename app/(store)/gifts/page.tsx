@@ -12,7 +12,7 @@ import { getContent } from "@/lib/siteContentServer"
 import { HAMPER_STEPS } from "@/lib/siteContent"
 
 export const metadata: Metadata = {
-  title: "Baby Shower Gifts & Keepsake Hampers — Mini Bunny",
+  title: "Baby Shower Gifts & Keepsake Hampers",
   description: "Explore premium baby shower gifts, newborn welcome boxes, and organic milestone hampers crafted with love for little ones.",
 }
 

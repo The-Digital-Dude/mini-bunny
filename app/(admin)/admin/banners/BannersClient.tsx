@@ -52,6 +52,9 @@ export default function BannersClient({ initial }: { initial: HeroSlide[] }) {
 
   return (
     <div className="space-y-4">
+      <p className="rounded-xl border border-info-line bg-info-soft p-3 text-sm text-info">
+        Banners can also be changed in the <a href="/admin/home-builder" className="font-semibold underline">Homepage builder</a>, with a preview. Once you publish there, the builder&apos;s banners are the ones shown.
+      </p>
       {slides.length === 0 && <p className="rounded-2xl border border-border bg-card shadow-bunny-soft p-6 text-sm text-muted-foreground">No banners yet. The homepage shows its standard hero until you add one.</p>}
       {slides.map((s, i) => (
         <div key={s.image} className="grid gap-4 rounded-2xl border border-border bg-card shadow-bunny-soft p-4 md:grid-cols-[240px_1fr]">

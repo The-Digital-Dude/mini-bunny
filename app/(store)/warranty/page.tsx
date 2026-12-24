@@ -1,7 +1,7 @@
 import ContentPage from "@/components/store/ContentPage"
 import { getPageOverride, getSupport } from "@/lib/pageOverride"
 export const metadata = {
-  title: "Quality & Exchange Policy — Mini Bunny",
+  title: "Quality & Exchange Policy",
   description: "Our baby clothing quality guarantee and exchange policy.",
 }
 

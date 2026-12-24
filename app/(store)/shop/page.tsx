@@ -6,6 +6,11 @@ import ShopProductGrid, { ShopProductsFallback } from "@/components/store/ShopPr
 import ShopHeading from "@/components/store/ShopHeading"
 import { Suspense } from "react"
 
+export const metadata = {
+  title: "Shop Baby & Kids Products Online",
+  description: "Browse baby and kids clothing, shoes, toys, feeding and safety essentials. Order online in Bangladesh with cash on delivery from Mini Bunny.",
+}
+
 export const revalidate = 300 // ISR: revalidate catalog every 5 minutes
 
 export default async function ShopPage() {

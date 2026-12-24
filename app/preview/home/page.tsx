@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation"
 import { requireAdmin } from "@/lib/adminAuth"
-import HomeSections from "@/components/store/home/HomeSections"
+import LivePreview from "@/components/store/home/LivePreview"
 import { loadHome } from "@/components/store/home/load"
 
 export const dynamic = "force-dynamic"
@@ -10,10 +10,10 @@ export const metadata = { title: "Homepage preview", robots: { index: false, fol
 export default async function HomePreview() {
   const { error } = await requireAdmin()
   if (error) notFound()
-  const data = await loadHome("draft")
+  const { inCategory: _, ...data } = await loadHome("draft") // functions cannot be sent to the browser
   return (
     <div className="w-full bg-[#F8FCFF] text-[#0D4478] overflow-x-hidden">
-      <HomeSections data={data} />
+      <LivePreview data={data} />
     </div>
   )
 }

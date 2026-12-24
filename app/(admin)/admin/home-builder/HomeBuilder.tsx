@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
-import { ArrowDown, ArrowUp, ChevronLeft, Copy, ExternalLink, Eye, EyeOff, GripVertical, Monitor, Plus, Smartphone, Trash2 } from "lucide-react"
+import { ArrowDown, ArrowUp, ChevronLeft, Copy, ExternalLink, Eye, EyeOff, GripVertical, Monitor, MoreVertical, Plus, Smartphone, Trash2 } from "lucide-react"
 import { Fields } from "@/components/admin/ContentFields"
 import { Button } from "@/components/admin/ui/Button"
 import { controlClass, Field } from "@/components/admin/ui/Field"
@@ -12,13 +12,22 @@ import { cn } from "@/lib/utils"
 
 type Props = {
   initial: HomeSection[]
-  products: { id: string; name: string }[]
-  categories: { slug: string; name: string }[]
+  products: { id: string; name: string; image: string }[]
+  categories: { slug: string; name: string; image: string }[]
   unpublished: boolean
   canUndo: boolean
 }
 
 const icon = "flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-30"
+
+const item = "flex min-h-10 w-full items-center gap-2 rounded-lg px-3 text-left text-sm font-medium hover:bg-muted disabled:opacity-30"
+
+function Thumb({ src }: { src: string }) {
+  return src
+    // eslint-disable-next-line @next/next/no-img-element
+    ? <img src={src} alt="" loading="lazy" className="h-10 w-10 shrink-0 rounded-lg object-cover" />
+    : <span aria-hidden className="h-10 w-10 shrink-0 rounded-lg bg-secondary" />
+}
 
 export default function HomeBuilder({ initial, products, categories, unpublished, canUndo }: Props) {
   const [list, setList] = useState(initial)
@@ -36,6 +45,38 @@ export default function HomeBuilder({ initial, products, categories, unpublished
   const queue = useRef<Promise<boolean>>(Promise.resolve(true))
   const latest = useRef(list)
   latest.current = list
+
+  // the preview redraws from this, straight away; saving the draft follows behind
+  const selected = useRef(open)
+  selected.current = open
+  const send = () => frame.current?.contentWindow?.postMessage({ type: "home-layout", layout: latest.current, selected: selected.current }, window.location.origin)
+  useEffect(() => { send() }, [list, open]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    // what was done on the preview itself: clicked, dragged or typed over
+    const ready = (e: MessageEvent) => {
+      if (e.origin !== window.location.origin || e.source !== frame.current?.contentWindow) return
+      const { type, id, key, value, target } = e.data || {}
+      const all = latest.current
+      const section = all.find((s) => s.id === id)
+      if (type === "home-preview-ready") send()
+      if (type === "home-select" && section) { setOpen(id); setAdding(false) }
+      if (type === "home-text" && section && ["heading", "eyebrow", "text", "button", "giftTitle", "giftText"].includes(key) && typeof value === "string") {
+        latest.current = all.map((s) => (s.id === id ? { ...s, props: { ...s.props, [key]: value.slice(0, 2000) } } : s))
+        change(latest.current)
+      }
+      if (type === "home-move" && section) {
+        const next = all.filter((s) => s.id !== id)
+        const at = next.findIndex((s) => s.id === target)
+        if (at < 0) return
+        // dropping onto a later section lands after it, onto an earlier one before it
+        next.splice(all.indexOf(section) < all.findIndex((s) => s.id === target) ? at + 1 : at, 0, section)
+        latest.current = next
+        change(next)
+      }
+    }
+    window.addEventListener("message", ready)
+    return () => window.removeEventListener("message", ready)
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   const change = (next: HomeSection[]) => {
     edited.current = true
@@ -62,7 +103,6 @@ export default function HomeBuilder({ initial, products, categories, unpublished
         return false
       }
       setStatus("saved")
-      frame.current?.contentWindow?.location.reload()
       return true
     })
     return queue.current
@@ -110,6 +150,12 @@ export default function HomeBuilder({ initial, products, categories, unpublished
   const current = list.find((s) => s.id === open)
   const meta = current && SECTION_TYPES[current.type]
   const title = (s: HomeSection) => (s.type === "categoryRow" ? categories.find((c) => c.slug === s.props.slug)?.name : s.props.heading) || ""
+  const picture = (s: HomeSection): string => {
+    const p = s.props
+    const listed = [...(p.slides ?? []), ...(p.items ?? [])]
+    return p.image || listed.find((x: any) => x.image)?.image || categories.find((c) => c.slug === (p.slug || listed.find((x: any) => x.slug)?.slug))?.image
+      || products.find((x) => x.id === listed.find((i: any) => i.productId)?.productId)?.image || p.giftImage || ""
+  }
   const note = (s: HomeSection) =>
     s.hidden ? "Hidden" : s.from && dhakaToday() < s.from ? `Starts ${s.from}` : !isShowing(s) ? "Ended" : s.device ? `${s.device === "phone" ? "Phones" : "Computers"} only` : ""
 
@@ -125,14 +171,14 @@ export default function HomeBuilder({ initial, products, categories, unpublished
         <Button size="sm" loading={busy} disabled={!pending} onClick={() => act("publish")}>Publish</Button>
       </div>
 
-      <div className="flex gap-2 xl:hidden">
+      <div className="flex gap-2 lg:hidden">
         {(["edit", "preview"] as const).map((v) => (
           <Button key={v} size="sm" variant={view === v ? "primary" : "secondary"} onClick={() => setView(v)}>{v === "edit" ? "Sections" : "Preview"}</Button>
         ))}
       </div>
 
-      <div className="flex flex-col gap-4 xl:flex-row xl:items-start">
-        <div className={cn("w-full space-y-2 xl:w-96 xl:shrink-0", view === "preview" && "hidden xl:block")}>
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
+        <div className={cn("w-full space-y-2 lg:w-80 lg:shrink-0 xl:w-96", view === "preview" && "hidden lg:block")}>
           {current && meta ? (
             <div className="space-y-4 rounded-2xl border border-border bg-card p-4 shadow-bunny-soft">
               <button type="button" onClick={() => setOpen(null)} className="flex min-h-10 items-center gap-1 text-sm font-semibold text-muted-foreground"><ChevronLeft className="h-4 w-4" />All sections</button>
@@ -174,24 +220,29 @@ export default function HomeBuilder({ initial, products, categories, unpublished
                 {list.map((s, i) => (
                   <li key={s.id} draggable onDragStart={() => setDrag(i)} onDragEnd={() => setDrag(null)} onDragOver={(e) => e.preventDefault()}
                     onDrop={(e) => { e.preventDefault(); if (drag !== null) move(drag, i); setDrag(null) }}
-                    className={cn("rounded-xl border border-border bg-card shadow-bunny-soft", drag === i && "opacity-50")}>
-                    <div className="flex items-center gap-1 px-2 pt-1">
-                      <GripVertical aria-hidden className="h-4 w-4 shrink-0 cursor-grab text-muted-foreground" />
-                      <button type="button" className="min-h-11 min-w-0 flex-1 text-left" onClick={() => { setOpen(s.id); show(s.id) }}>
+                    className={cn("flex items-center gap-1.5 rounded-xl border border-border bg-card p-1.5 shadow-bunny-soft", drag === i && "opacity-50")}>
+                    <GripVertical aria-hidden className="h-4 w-4 shrink-0 cursor-grab text-muted-foreground" />
+                    <button type="button" className="flex min-h-11 min-w-0 flex-1 items-center gap-2 text-left" onClick={() => { setOpen(s.id); show(s.id) }}>
+                      <Thumb src={picture(s)} />
+                      <span className="min-w-0">
                         <span className={cn("block truncate text-sm font-semibold", s.hidden && "text-muted-foreground line-through")}>{SECTION_TYPES[s.type].label}</span>
                         <span className="block truncate text-xs text-muted-foreground">{[title(s), note(s)].filter(Boolean).join(" · ")}</span>
-                      </button>
-                    </div>
-                    <div className="flex justify-end px-1 pb-1">
-                      <button type="button" className={icon} aria-label="Move up" disabled={i === 0} onClick={() => move(i, i - 1)}><ArrowUp className="h-4 w-4" /></button>
-                      <button type="button" className={icon} aria-label="Move down" disabled={i === list.length - 1} onClick={() => move(i, i + 1)}><ArrowDown className="h-4 w-4" /></button>
-                      <button type="button" className={icon} aria-label={s.hidden ? "Show" : "Hide"} onClick={() => patch(s.id, { hidden: !s.hidden })}>{s.hidden ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button>
-                      <button type="button" className={icon} aria-label="Duplicate" disabled={list.length >= 40}
-                        onClick={() => change([...list.slice(0, i + 1), { ...structuredClone(s), id: newSection(s.type).id }, ...list.slice(i + 1)])}><Copy className="h-4 w-4" /></button>
-                      <button type="button" className={icon} aria-label="Delete" onClick={async () => {
-                        if (await confirmDialog({ title: `Delete "${SECTION_TYPES[s.type].label}"?`, description: "Hide it instead if you may want it back.", confirmLabel: "Delete", tone: "danger" })) change(latest.current.filter((x) => x.id !== s.id))
-                      }}><Trash2 className="h-4 w-4" /></button>
-                    </div>
+                      </span>
+                    </button>
+                    <button type="button" className={icon} aria-label={s.hidden ? "Show" : "Hide"} onClick={() => patch(s.id, { hidden: !s.hidden })}>{s.hidden ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button>
+                    <details className="relative" onClick={(e) => (e.target as HTMLElement).closest("[data-act]") && e.currentTarget.removeAttribute("open")}
+                      onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && e.currentTarget.removeAttribute("open")}>
+                      <summary className={cn(icon, "cursor-pointer list-none [&::-webkit-details-marker]:hidden")} aria-label="More actions"><MoreVertical className="h-4 w-4" /></summary>
+                      <div className="absolute right-0 top-11 z-30 w-40 rounded-xl border border-border bg-card p-1 shadow-lg">
+                        <button type="button" data-act className={item} disabled={i === 0} onClick={() => move(i, i - 1)}><ArrowUp className="h-4 w-4" />Move up</button>
+                        <button type="button" data-act className={item} disabled={i === list.length - 1} onClick={() => move(i, i + 1)}><ArrowDown className="h-4 w-4" />Move down</button>
+                        <button type="button" data-act className={item} disabled={list.length >= 40}
+                          onClick={() => change([...list.slice(0, i + 1), { ...structuredClone(s), id: newSection(s.type).id }, ...list.slice(i + 1)])}><Copy className="h-4 w-4" />Duplicate</button>
+                        <button type="button" data-act className={cn(item, "text-danger")} onClick={async () => {
+                          if (await confirmDialog({ title: `Delete "${SECTION_TYPES[s.type].label}"?`, description: "Hide it instead if you may want it back.", confirmLabel: "Delete", tone: "danger" })) change(latest.current.filter((x) => x.id !== s.id))
+                        }}><Trash2 className="h-4 w-4" />Delete</button>
+                      </div>
+                    </details>
                   </li>
                 ))}
               </ul>
@@ -199,7 +250,7 @@ export default function HomeBuilder({ initial, products, categories, unpublished
                 <div className="grid grid-cols-2 gap-2 rounded-2xl border border-border bg-card p-3">
                   {Object.entries(SECTION_TYPES).map(([type, t]) => (
                     <button key={type} type="button" className="min-h-11 rounded-xl border border-border px-3 py-2 text-left text-sm font-medium hover:bg-secondary"
-                      onClick={() => { const s = newSection(type); change([...list, s]); setAdding(false); setOpen(s.id) }}>{t.label}</button>
+                      onClick={() => { const s = newSection(type); change([...list, s]); setAdding(false); setOpen(s.id); setTimeout(() => show(s.id), 300) }}>{t.label}</button>
                   ))}
                   <Button variant="ghost" size="sm" className="col-span-2" onClick={() => setAdding(false)}>Cancel</Button>
                 </div>
@@ -210,7 +261,7 @@ export default function HomeBuilder({ initial, products, categories, unpublished
           )}
         </div>
 
-        <div className={cn("min-w-0 flex-1 xl:sticky xl:top-20", view === "edit" && "hidden xl:block")}>
+        <div className={cn("min-w-0 flex-1 lg:sticky lg:top-20", view === "edit" && "hidden lg:block")}>
           <div className="mb-2 flex items-center gap-1">
             <button type="button" className={cn(icon, !phone && "bg-secondary text-primary")} aria-label="Computer preview" aria-pressed={!phone} onClick={() => setPhone(false)}><Monitor className="h-4 w-4" /></button>
             <button type="button" className={cn(icon, phone && "bg-secondary text-primary")} aria-label="Phone preview" aria-pressed={phone} onClick={() => setPhone(true)}><Smartphone className="h-4 w-4" /></button>
@@ -229,18 +280,22 @@ export default function HomeBuilder({ initial, products, categories, unpublished
 function ScaledFrame({ frameRef, width }: { frameRef: React.RefObject<HTMLIFrameElement>; width: number }) {
   const box = useRef<HTMLDivElement>(null)
   const [scale, setScale] = useState(0.5)
-  const height = 640
+  const [height, setHeight] = useState(640)
   useEffect(() => {
     const el = box.current
     if (!el) return
-    const fit = () => el.clientWidth && setScale(Math.min(1, el.clientWidth / width))
+    const fit = () => {
+      if (!el.clientWidth) return
+      setScale(Math.min(1, el.clientWidth / width))
+      setHeight(el.clientHeight)
+    }
     fit()
     const watch = new ResizeObserver(fit)
     watch.observe(el)
     return () => watch.disconnect()
   }, [width])
   return (
-    <div ref={box} className="relative w-full overflow-hidden" style={{ height }}>
+    <div ref={box} className="relative h-[calc(100vh-13rem)] min-h-[420px] w-full overflow-hidden">
       <iframe ref={frameRef} src="/preview/home" title="Homepage preview" className="absolute left-1/2 top-0 origin-top bg-white"
         style={{ width, height: height / scale, transform: `translateX(-50%) scale(${scale})` }} />
     </div>

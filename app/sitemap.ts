@@ -27,8 +27,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${siteUrl}/size-guide`,         lastModified: new Date(), changeFrequency: "monthly", priority: 0.5 },
     { url: `${siteUrl}/returns`,            lastModified: new Date(), changeFrequency: "monthly", priority: 0.4 },
     { url: `${siteUrl}/about`,              lastModified: new Date(), changeFrequency: "monthly", priority: 0.4 },
-    { url: `${siteUrl}/login`,              lastModified: new Date(), changeFrequency: "monthly", priority: 0.3 },
-    { url: `${siteUrl}/register`,           lastModified: new Date(), changeFrequency: "monthly", priority: 0.3 },
+    { url: `${siteUrl}/gifts`, lastModified: new Date(), changeFrequency: "weekly", priority: 0.7 },
+    { url: `${siteUrl}/sets`, lastModified: new Date(), changeFrequency: "weekly", priority: 0.7 },
+    { url: `${siteUrl}/lookbook`, lastModified: new Date(), changeFrequency: "weekly", priority: 0.5 },
+    { url: `${siteUrl}/warranty`, lastModified: new Date(), changeFrequency: "weekly", priority: 0.4 },
+    { url: `${siteUrl}/memberships`, lastModified: new Date(), changeFrequency: "weekly", priority: 0.4 },
+    { url: `${siteUrl}/book`, lastModified: new Date(), changeFrequency: "weekly", priority: 0.4 },
   ]
 
   const categoryPages: MetadataRoute.Sitemap = categories.map((c) => ({

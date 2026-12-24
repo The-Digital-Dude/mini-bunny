@@ -1,7 +1,7 @@
 import ContentPage from "@/components/store/ContentPage"
 import { getPageOverride, getSupport } from "@/lib/pageOverride"
 export const metadata = {
-  title: "About Us — Mini Bunny",
+  title: "About Us",
   description: "The story behind Mini Bunny — baby and kids clothing in Bangladesh.",
 }
 

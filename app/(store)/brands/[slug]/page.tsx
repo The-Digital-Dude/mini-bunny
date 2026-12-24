@@ -36,7 +36,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const brand = await getBrand(slug)
   if (!brand) return { title: "Brand Not Found" }
   return {
-    title: `${brand.name} — Mini Bunny`,
+    title: `${brand.name}`,
     description: brand.description || `Browse products from ${brand.name} at Mini Bunny.`,
   }
 }
