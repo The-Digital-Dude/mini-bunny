@@ -109,3 +109,8 @@
     @apply font-sans;
   }
 }
+/* homepage "scrolling notice" section */
+@keyframes home-marquee { to { transform: translateX(-50%); } }
+.home-marquee { animation: home-marquee 30s linear infinite; }
+.home-marquee:hover { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .home-marquee { animation: none; } }

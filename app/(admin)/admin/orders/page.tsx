@@ -9,6 +9,7 @@ import { getCustomerRiskBatch } from "@/lib/customerRisk"
 import { serialize } from "@/lib/utils"
 import { Download, ShoppingCart, PlusCircle } from "lucide-react"
 import Link from "next/link"
+import { Button, buttonClass } from "@/components/admin/ui/Button"
 
 export const dynamic = "force-dynamic"
 
@@ -62,7 +63,7 @@ export default async function OrdersPage({
   ])
 
   const totalPages = Math.ceil(total / PAGE_SIZE)
-  const serializedOrders = serialize(orders)
+  const serializedOrders = serialize(orders, { keepCost: true })
 
   const riskMap = await getCustomerRiskBatch(
     orders.map((o: any) => o.shippingPhone)
@@ -74,35 +75,23 @@ export default async function OrdersPage({
   return (
     <div className="space-y-6">
       <AdminPageHeader
-        title="Orders & Fulfillment"
-        description="Monitor, update, and bulk-process customer purchases and shipping workflows."
-        breadcrumbs={[
-          { label: "Admin", href: "/admin" },
-          { label: "Orders" },
-        ]}
+        title="All orders"
+        description="Confirm, pack and send customer orders."
         badge={
-          <span className="rounded-full bg-slate-200/70 px-2.5 py-0.5 text-xs font-bold text-slate-700">
-            {total} Total
+          <span className="rounded-full bg-muted/70 px-2.5 py-0.5 text-xs font-bold text-foreground">
+            {total} total
           </span>
         }
         actions={
           <>
-            <a
-              href={`/api/admin/orders/export${
-                status ? `?status=${status}` : ""
-              }`}
-              className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-all shadow-2xs"
-            >
-              <Download className="h-3.5 w-3.5 text-slate-500" />
+            <a href={`/api/admin/orders/export${status ? `?status=${status}` : ""}`} className={buttonClass("secondary", "sm")}>
+              <Download className="h-3.5 w-3.5 text-muted-foreground" />
               <span>Export CSV</span>
             </a>
-            <Link
-              href="/admin/orders/new"
-              className="inline-flex items-center gap-1.5 h-9 px-4 rounded-xl bg-gradient-to-r from-sky-600 to-indigo-600 text-xs font-semibold text-white hover:from-sky-700 hover:to-indigo-700 transition-all shadow-md shadow-sky-500/20"
-            >
+            <Button href="/admin/orders/new" size="sm">
               <PlusCircle className="h-3.5 w-3.5" />
-              <span>Create Order</span>
-            </Link>
+              <span>Create order</span>
+            </Button>
           </>
         }
       />
@@ -119,7 +108,7 @@ export default async function OrdersPage({
           riskByPhone={riskByPhone}
           duplicates={duplicates}
         />
-        <div className="p-4 border-t border-slate-100 bg-slate-50/50">
+        <div className="p-4 border-t border-border bg-muted/50">
           <AdminPagination
             page={page}
             totalPages={totalPages}

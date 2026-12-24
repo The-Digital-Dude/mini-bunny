@@ -1,9 +1,9 @@
 "use client"
 
+import { apiAction } from "@/components/admin/ui/apiAction"
 import { useState, useEffect } from "react"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Badge } from "@/components/ui/badge"
 import Link from "next/link"
 import Image from "next/image"
 
@@ -19,9 +19,8 @@ export default function ProductAnalyticsClient() {
 
   useEffect(() => {
     setLoading(true)
-    fetch(`/api/admin/analytics/products?days=${period}`)
-      .then(r => r.json())
-      .then(d => { setRows(d.rows || []); setLoading(false) })
+    apiAction(`/api/admin/analytics/products?days=${period}`, { method: "GET", error: "Could not load product sales" })
+      .then(res => { setRows(res.ok ? res.data.rows || [] : []); setLoading(false) })
   }, [period])
 
   return (
@@ -29,7 +28,7 @@ export default function ProductAnalyticsClient() {
       <div className="flex items-center justify-between">
         <p className="text-sm text-muted-foreground">{rows.length} products · last {period} days</p>
         <Select value={period} onValueChange={v => setPeriod(v ?? period)}>
-          <SelectTrigger className="w-36"><SelectValue /></SelectTrigger>
+          <SelectTrigger aria-label="Period" className="w-36"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="7">Last 7 days</SelectItem>
             <SelectItem value="30">Last 30 days</SelectItem>
@@ -39,8 +38,8 @@ export default function ProductAnalyticsClient() {
         </Select>
       </div>
 
-      <div className="rounded-md border bg-white">
-        <Table>
+      <div className="rounded-md border bg-card">
+        <Table className="admin-table-cards">
           <TableHeader>
             <TableRow>
               <TableHead>Product</TableHead>
@@ -48,7 +47,7 @@ export default function ProductAnalyticsClient() {
               <TableHead className="text-right">Units sold</TableHead>
               <TableHead className="text-right">Orders</TableHead>
               <TableHead className="text-right">Views</TableHead>
-              <TableHead className="text-right">Conversion</TableHead>
+              <TableHead className="text-right">Views that bought</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -62,17 +61,17 @@ export default function ProductAnalyticsClient() {
                     {r.product.images[0] && (
                       <img src={r.product.images[0].url} alt={r.product.name} className="w-8 h-8 rounded object-cover" />
                     )}
-                    <Link href={`/admin/products`} className="text-sm font-medium hover:underline line-clamp-1 max-w-[200px]">
+                    <Link href={`/admin/products/${r.product.id}`} className="text-sm font-medium hover:underline line-clamp-1 max-w-[200px]">
                       {r.product.name}
                     </Link>
                   </div>
                 </TableCell>
-                <TableCell className="text-right font-medium">৳{r.revenue.toLocaleString()}</TableCell>
-                <TableCell className="text-right">{r.unitsSold}</TableCell>
-                <TableCell className="text-right">{r.orders}</TableCell>
-                <TableCell className="text-right text-muted-foreground">{r.views}</TableCell>
-                <TableCell className="text-right">
-                  <Badge variant="outline" className="text-xs">{r.conversionRate}</Badge>
+                <TableCell data-label="Revenue" className="text-right font-medium">৳{r.revenue.toLocaleString()}</TableCell>
+                <TableCell data-label="Units sold" className="text-right">{r.unitsSold}</TableCell>
+                <TableCell data-label="Orders" className="text-right">{r.orders}</TableCell>
+                <TableCell data-label="Views" className="text-right text-muted-foreground">{r.views}</TableCell>
+                <TableCell data-label="Views that bought" className="text-right">
+                  {r.conversionRate}
                 </TableCell>
               </TableRow>
             ))}

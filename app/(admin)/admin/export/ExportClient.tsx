@@ -18,7 +18,7 @@ const EXPORT_PRESETS = [
     title: "Full Orders Ledger",
     subtitle: "Complete transaction and courier fulfillment records",
     icon: FileText,
-    accent: "bg-amber-500/10 text-amber-600 border-amber-500/20",
+    accent: "bg-warning/10 text-warning border-warning/20",
     badge: "Most Popular",
     fields: [
       "Order Number & Date", "Customer Contact & Phone", "Full Shipping Address",
@@ -31,7 +31,7 @@ const EXPORT_PRESETS = [
     title: "Stock Valuation & Margins",
     subtitle: "Active variant inventory, cost prices & total valuation in ৳",
     icon: PackageCheck,
-    accent: "bg-emerald-500/10 text-emerald-600 border-emerald-500/20",
+    accent: "bg-success/10 text-success border-success/20",
     badge: "Financial Audit",
     fields: [
       "SKU & Product Name", "Size & Color Attributes", "Current Stock Units",
@@ -44,7 +44,7 @@ const EXPORT_PRESETS = [
     title: "Customer Lifetime Value (LTV)",
     subtitle: "Customer acquisition, order frequency, and VIP buyer segmentation",
     icon: Users,
-    accent: "bg-violet-500/10 text-violet-600 border-violet-500/20",
+    accent: "bg-primary/10 text-primary border-primary/20",
     badge: "Marketing",
     fields: [
       "Customer ID & Full Name", "Email & Verified Phone", "Registration Date",
@@ -57,7 +57,7 @@ const EXPORT_PRESETS = [
     title: "Product Catalog Master",
     subtitle: "Complete product catalog with variants, pricing & units sold",
     icon: ShoppingBag,
-    accent: "bg-sky-500/10 text-sky-600 border-sky-500/20",
+    accent: "bg-primary/10 text-primary border-primary/20",
     badge: "Catalog",
     fields: [
       "Product Title & Slug", "Category & Brand", "Base & Compare Pricing",
@@ -70,7 +70,7 @@ const EXPORT_PRESETS = [
     title: "P&L Financial Ledger",
     subtitle: "Daily & monthly accounting sheet with revenue, COGS, expenses & net profit",
     icon: DollarSign,
-    accent: "bg-rose-500/10 text-rose-600 border-rose-500/20",
+    accent: "bg-danger/10 text-danger border-danger/20",
     badge: "Accounting",
     fields: [
       "Date / Billing Cycle", "Gross Catalog Sales", "Discounts & Promo Deductions",
@@ -141,26 +141,21 @@ export default function ExportClient() {
   return (
     <div className="space-y-6">
       <AdminPageHeader
-        title="1-Click Data Export Center"
-        description="Download complete business intelligence spreadsheets, inventory valuation, customer LTV, and accounting ledgers in standard CSV format"
-        breadcrumbs={[
-          { label: "Dashboard", href: "/admin" },
-          { label: "Analytics", href: "/admin/analytics" },
-          { label: "Export Center" },
-        ]}
+        title="Export data"
+        description="Download orders, stock and customers as CSV spreadsheets."
         actions={
           <div className="flex items-center gap-2">
             <Link
               href="/admin/analytics"
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition shadow-xs"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl bg-card border border-border text-foreground hover:bg-muted transition shadow-xs"
             >
               Analytics Dashboard
             </Link>
             <Link
               href="/admin/reports"
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition shadow-xs"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl bg-card border border-border text-foreground hover:bg-muted transition shadow-xs"
             >
-              <FileSpreadsheet className="w-3.5 h-3.5 text-slate-500" />
+              <FileSpreadsheet className="w-3.5 h-3.5 text-muted-foreground" />
               Financial Reports
             </Link>
           </div>
@@ -169,8 +164,8 @@ export default function ExportClient() {
 
       {/* ── Preset Selection Grid ─────────────────────────────────────────── */}
       <div>
-        <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider mb-3">
-          Select Export Dataset Preset
+        <h3 className="text-xs font-bold text-foreground uppercase tracking-wider mb-3">
+          Choose what to export
         </h3>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {EXPORT_PRESETS.map((p) => {
@@ -179,32 +174,33 @@ export default function ExportClient() {
             return (
               <button
                 key={p.id}
+                aria-pressed={isSelected}
                 onClick={() => setSelectedPreset(p.id)}
                 className={`relative p-5 rounded-2xl border text-left transition-all duration-200 ${
                   isSelected
-                    ? "bg-white border-amber-500 ring-2 ring-amber-500/20 shadow-md scale-[1.01]"
-                    : "bg-white border-slate-200/80 hover:border-slate-300 hover:shadow-xs"
+                    ? "bg-card border-primary ring-2 ring-primary/20"
+                    : "bg-card border-border/80 hover:border-border hover:shadow-xs"
                 }`}
               >
                 <div className="flex items-start justify-between gap-3 mb-3">
                   <div className={`p-2.5 rounded-xl border ${p.accent}`}>
                     <Icon className="w-5 h-5" />
                   </div>
-                  <span className={`px-2 py-0.5 text-[11px] font-bold uppercase rounded-full ${
-                    isSelected ? "bg-amber-100 text-amber-800" : "bg-slate-100 text-slate-600"
+                  <span className={`px-2 py-0.5 text-xs font-bold uppercase rounded-full ${
+                    isSelected ? "bg-secondary text-primary" : "bg-muted text-muted-foreground"
                   }`}>
                     {p.badge}
                   </span>
                 </div>
 
-                <h4 className="text-sm font-bold text-slate-900">{p.title}</h4>
-                <p className="text-xs text-slate-500 mt-1 leading-relaxed">{p.subtitle}</p>
+                <h4 className="text-sm font-bold text-foreground">{p.title}</h4>
+                <p className="text-xs text-muted-foreground mt-1 leading-relaxed">{p.subtitle}</p>
 
-                <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] font-semibold">
-                  <span className={isSelected ? "text-amber-600" : "text-slate-500"}>
+                <div className="mt-4 pt-3 border-t border-border flex items-center justify-between text-xs font-semibold">
+                  <span className={isSelected ? "text-primary" : "text-muted-foreground"}>
                     {isSelected ? "Selected" : "Click to select"}
                   </span>
-                  <ArrowRight className={`w-3.5 h-3.5 transition-transform ${isSelected ? "text-amber-600 translate-x-0.5" : "text-slate-500"}`} />
+                  <ArrowRight className={`w-3.5 h-3.5 transition-transform ${isSelected ? "text-primary translate-x-0.5" : "text-muted-foreground"}`} />
                 </div>
               </button>
             )
@@ -223,33 +219,33 @@ export default function ExportClient() {
             <div className="space-y-5 pt-2">
               {/* Quick Range Buttons */}
               <div>
-                <label className="text-xs font-semibold text-slate-700 block mb-2">
-                  Quick Date Presets
-                </label>
+                <p className="text-xs font-semibold text-foreground block mb-2">
+                  Quick dates
+                </p>
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     onClick={() => applyQuickDate(7)}
-                    className="px-3 py-1.5 text-xs font-semibold rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 transition"
+                    className="min-h-10 px-3 py-1.5 text-xs font-semibold rounded-xl bg-muted text-foreground hover:bg-border transition"
                   >
                     Last 7 Days
                   </button>
                   <button
                     onClick={() => applyQuickDate(30)}
-                    className="px-3 py-1.5 text-xs font-semibold rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 transition"
+                    className="min-h-10 px-3 py-1.5 text-xs font-semibold rounded-xl bg-muted text-foreground hover:bg-border transition"
                   >
                     Last 30 Days
                   </button>
                   <button
                     onClick={() => applyQuickDate(90)}
-                    className="px-3 py-1.5 text-xs font-semibold rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 transition"
+                    className="min-h-10 px-3 py-1.5 text-xs font-semibold rounded-xl bg-muted text-foreground hover:bg-border transition"
                   >
                     Last 90 Days
                   </button>
                   <button
                     onClick={clearDates}
-                    className="px-3 py-1.5 text-xs font-semibold rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 transition"
+                    className="min-h-10 px-3 py-1.5 text-xs font-semibold rounded-xl border border-border text-muted-foreground hover:bg-muted transition"
                   >
-                    All Historical Records
+                    All time
                   </button>
                 </div>
               </div>
@@ -257,36 +253,36 @@ export default function ExportClient() {
               {/* Custom Date Pickers */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="text-xs font-semibold text-slate-700 mb-1.5 block">Start Date (From)</label>
-                  <input
+                  <label htmlFor="ex-from" className="text-xs font-semibold text-foreground mb-1.5 block">Start Date (From)</label>
+                  <input id="ex-from"
                     type="date"
                     value={from}
                     onChange={(e) => setFrom(e.target.value)}
-                    className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 border border-slate-200 text-slate-900 focus:outline-none focus:ring-1 focus:ring-amber-500"
+                    className="w-full px-3 py-2 text-xs rounded-xl bg-muted border border-border text-foreground"
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-semibold text-slate-700 mb-1.5 block">End Date (To)</label>
-                  <input
+                  <label htmlFor="ex-to" className="text-xs font-semibold text-foreground mb-1.5 block">End Date (To)</label>
+                  <input id="ex-to"
                     type="date"
                     value={to}
                     onChange={(e) => setTo(e.target.value)}
-                    className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 border border-slate-200 text-slate-900 focus:outline-none focus:ring-1 focus:ring-amber-500"
+                    className="w-full px-3 py-2 text-xs rounded-xl bg-muted border border-border text-foreground"
                   />
                 </div>
               </div>
 
               {/* Download Trigger */}
-              <div className="pt-3 border-t border-slate-100">
+              <div className="pt-3 border-t border-border">
                 <button
                   onClick={handleExport}
                   disabled={loading}
-                  className="w-full py-3 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition disabled:opacity-50"
+                  className="w-full py-3 px-4 rounded-xl bg-primary hover:bg-primary/90 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition disabled:opacity-50"
                 >
                   <Download className="w-4 h-4" />
                   {loading ? "Generating CSV file..." : `Download ${currentPreset.title} (.CSV)`}
                 </button>
-                <p className="text-[11px] text-slate-500 text-center mt-2">
+                <p className="text-xs text-muted-foreground text-center mt-2">
                   Standard UTF-8 CSV formatted file compatible with Microsoft Excel, Google Sheets, and accounting software.
                 </p>
               </div>
@@ -297,21 +293,21 @@ export default function ExportClient() {
         {/* Dataset Schema & Included Columns */}
         <div className="lg:col-span-1">
           <AdminCard
-            title="Included Data Fields"
-            description="Columns and attributes compiled into this export"
+            title="What is in the file"
+            description="Columns in this export"
           >
             <div className="space-y-2.5 pt-2">
               {currentPreset.fields.map((field, idx) => (
-                <div key={idx} className="flex items-center gap-2 text-xs py-1.5 px-2.5 rounded-lg bg-slate-50 border border-slate-100">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                  <span className="font-medium text-slate-700">{field}</span>
+                <div key={idx} className="flex items-center gap-2 text-xs py-1.5 px-2.5 rounded-lg bg-muted border border-border">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-success shrink-0" />
+                  <span className="font-medium text-foreground">{field}</span>
                 </div>
               ))}
             </div>
 
-            <div className="mt-5 p-3 rounded-xl bg-amber-50/70 border border-amber-200/80 flex items-start gap-2 text-xs text-amber-800">
-              <ShieldCheck className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-              <p className="text-[11px]">
+            <div className="mt-5 p-3 rounded-xl bg-warning-soft border border-warning-line/80 flex items-start gap-2 text-xs text-warning">
+              <ShieldCheck className="w-4 h-4 text-warning shrink-0 mt-0.5" />
+              <p className="text-xs">
                 Exported files contain live database records. Please handle customer contact info securely in compliance with data privacy.
               </p>
             </div>

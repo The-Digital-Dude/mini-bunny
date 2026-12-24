@@ -1,5 +1,6 @@
 "use client"
 
+import { confirmDialog } from "@/components/admin/ui/ConfirmDialog"
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
@@ -67,7 +68,7 @@ export function SupplierClient({ data }: { data: Supplier[] }) {
   }
 
   async function handleDelete(id: string, name: string) {
-    if (!confirm(`Delete supplier "${name}"?`)) return
+    if (!(await confirmDialog({ title: `Delete supplier ${name}?`, description: "This cannot be undone.", confirmLabel: "Delete", tone: "danger" }))) return
     try {
       const res = await fetch(`/api/admin/suppliers/${id}`, { method: "DELETE" })
       if (res.ok) {
@@ -92,23 +93,23 @@ export function SupplierClient({ data }: { data: Supplier[] }) {
           </DialogHeader>
           <form onSubmit={handleSubmit} className="space-y-4 mt-4">
             <div>
-              <label className="text-sm font-medium text-neutral-700">Name</label>
-              <Input required value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. ABC Textiles" />
+              <label className="text-sm font-medium text-foreground">Name</label>
+              <Input required value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. ABC Textiles" aria-label="e.g. ABC Textiles" />
             </div>
             <div>
-              <label className="text-sm font-medium text-neutral-700">Phone</label>
-              <Input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="01XXXXXXXXX" />
+              <label className="text-sm font-medium text-foreground">Phone</label>
+              <Input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="01XXXXXXXXX" aria-label="01XXXXXXXXX" />
             </div>
             <div>
-              <label className="text-sm font-medium text-neutral-700">Email</label>
+              <label className="text-sm font-medium text-foreground">Email</label>
               <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
             </div>
             <div>
-              <label className="text-sm font-medium text-neutral-700">Address</label>
+              <label className="text-sm font-medium text-foreground">Address</label>
               <Input value={address} onChange={(e) => setAddress(e.target.value)} />
             </div>
             <div>
-              <label className="text-sm font-medium text-neutral-700">Note</label>
+              <label className="text-sm font-medium text-foreground">Note</label>
               <Input value={note} onChange={(e) => setNote(e.target.value)} />
             </div>
             <Button type="submit" className="w-full">{editing ? "Save Changes" : "Add Supplier"}</Button>
@@ -116,8 +117,8 @@ export function SupplierClient({ data }: { data: Supplier[] }) {
         </DialogContent>
       </Dialog>
 
-      <div className="rounded-md border bg-white dark:bg-neutral-950">
-        <Table>
+      <div className="rounded-md border bg-card">
+        <Table className="admin-table-cards">
           <TableHeader>
             <TableRow>
               <TableHead>Name</TableHead>
@@ -136,9 +137,9 @@ export function SupplierClient({ data }: { data: Supplier[] }) {
               data.map((s) => (
                 <TableRow key={s.id}>
                   <TableCell className="font-medium">{s.name}</TableCell>
-                  <TableCell>{s.phone || "—"}</TableCell>
-                  <TableCell>{s.email || "—"}</TableCell>
-                  <TableCell>{s.purchaseOrderCount}</TableCell>
+                  <TableCell data-label="Phone">{s.phone || "—"}</TableCell>
+                  <TableCell data-label="Email">{s.email || "—"}</TableCell>
+                  <TableCell data-label="Purchase Orders">{s.purchaseOrderCount}</TableCell>
                   <TableCell className="text-right space-x-2">
                     <Button variant="outline" size="sm" onClick={() => openEdit(s)}>Edit</Button>
                     <Button variant="destructive" size="sm" onClick={() => handleDelete(s.id, s.name)}>Delete</Button>

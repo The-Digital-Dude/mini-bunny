@@ -1,20 +1,23 @@
 "use client"
 
+import { confirmDialog } from "@/components/admin/ui/ConfirmDialog"
+import { apiAction } from "@/components/admin/ui/apiAction"
+import { Field, controlClass } from "@/components/admin/ui/Field"
+import { DataTable } from "@/components/admin/ui/DataTable"
+import { StatusBadge } from "@/components/admin/ui/StatusBadge"
 import { useState } from "react"
 import { usePagination, Pager } from "@/components/admin/Pager"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Badge } from "@/components/ui/badge"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Plus, Pencil, Trash2, ExternalLink } from "lucide-react"
 import ImagePicker from "@/components/admin/ImagePicker"
 
 type Post = { id: string; title: string; slug: string; authorName: string; isPublished: boolean; createdAt: string; category: { name: string } | null }
 
-const empty = { title: "", slug: "", excerpt: "", content: "", coverImage: "", authorName: "Admin", tags: "", isPublished: false }
+const empty = { title: "", slug: "", excerpt: "", content: "", coverImage: "", authorName: "Admin", tags: "", isPublished: false, categoryId: "" }
 
 export default function BlogAdminClient({ data }: { data: Post[] }) {
   const router = useRouter()
@@ -22,12 +25,19 @@ export default function BlogAdminClient({ data }: { data: Post[] }) {
   const [editing, setEditing] = useState<Post | null>(null)
   const [form, setForm] = useState(empty)
   const [saving, setSaving] = useState(false)
+  const [loadingId, setLoadingId] = useState<string | null>(null)
   const pg = usePagination(data, 20)
 
   function openNew() { setEditing(null); setForm(empty); setOpen(true) }
-  function openEdit(p: Post) {
+  // the list has no body text, so the whole post is loaded before the form can be saved
+  async function openEdit(p: Post) {
+    setLoadingId(p.id)
+    const res = await apiAction(`/api/admin/blog/${p.id}`, { method: "GET", error: "Could not open this post" })
+    setLoadingId(null)
+    if (!res.ok) return
+    const d = res.data
     setEditing(p)
-    setForm({ title: p.title, slug: p.slug, excerpt: "", content: "", coverImage: "", authorName: p.authorName, tags: "", isPublished: p.isPublished })
+    setForm({ title: d.title, slug: d.slug, excerpt: d.excerpt ?? "", content: d.content ?? "", coverImage: d.coverImage ?? "", authorName: d.authorName ?? "", tags: d.tags ?? "", isPublished: d.isPublished, categoryId: d.categoryId ?? "" })
     setOpen(true)
   }
 
@@ -38,23 +48,19 @@ export default function BlogAdminClient({ data }: { data: Post[] }) {
   async function handleSave(e: React.FormEvent) {
     e.preventDefault()
     setSaving(true)
-    try {
-      const url = editing ? `/api/admin/blog/${editing.id}` : "/api/admin/blog"
-      const method = editing ? "PUT" : "POST"
-      const res = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(form) })
-      if (!res.ok) throw new Error((await res.json()).error)
-      toast.success(editing ? "Post updated" : "Post created")
-      setOpen(false)
-      router.refresh()
-    } catch (e: any) { toast.error(e.message) }
-    finally { setSaving(false) }
+    const res = await apiAction(editing ? `/api/admin/blog/${editing.id}` : "/api/admin/blog", {
+      method: editing ? "PUT" : "POST", body: form, success: editing ? "Post updated" : "Post created", error: "Could not save the post",
+    })
+    setSaving(false)
+    if (!res.ok) return
+    setOpen(false)
+    router.refresh()
   }
 
-  async function handleDelete(id: string) {
-    if (!confirm("Delete this post?")) return
-    await fetch(`/api/admin/blog/${id}`, { method: "DELETE" })
-    toast.success("Deleted")
-    router.refresh()
+  async function handleDelete(p: Post) {
+    if (!(await confirmDialog({ title: `Delete "${p.title}"?`, description: "This cannot be undone.", confirmLabel: "Delete", tone: "danger" }))) return
+    const res = await apiAction(`/api/admin/blog/${p.id}`, { method: "DELETE", success: "Post deleted", error: "Could not delete" })
+    if (res.ok) router.refresh()
   }
 
   return (
@@ -67,37 +73,31 @@ export default function BlogAdminClient({ data }: { data: Post[] }) {
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader><DialogTitle>{editing ? "Edit Post" : "New Blog Post"}</DialogTitle></DialogHeader>
           <form onSubmit={handleSave} className="space-y-4 mt-2">
-            <div>
-              <label className="text-sm font-medium">Title *</label>
+            <Field label="Title">
               <Input value={form.title} onChange={e => setForm({ ...form, title: e.target.value, slug: editing ? form.slug : autoSlug(e.target.value) })} required />
-            </div>
-            <div>
-              <label className="text-sm font-medium">Slug</label>
+              </Field>
+            <Field label="Web address (slug)">
               <Input value={form.slug} onChange={e => setForm({ ...form, slug: e.target.value })} placeholder="auto-generated from title" />
-            </div>
-            <div>
-              <label className="text-sm font-medium">Excerpt</label>
+              </Field>
+            <Field label="Short summary">
               <Input value={form.excerpt} onChange={e => setForm({ ...form, excerpt: e.target.value })} placeholder="Short description shown in listing..." />
-            </div>
+              </Field>
             <div>
-              <label className="text-sm font-medium">Cover Image</label>
+              <p className="text-sm font-semibold">Cover image</p>
               <div className="mt-1">
                 <ImagePicker value={form.coverImage} onChange={(url) => setForm({ ...form, coverImage: url })} bucket="blog-images" />
               </div>
             </div>
-            <div>
-              <label className="text-sm font-medium">Content (HTML)</label>
-              <textarea rows={10} value={form.content} onChange={e => setForm({ ...form, content: e.target.value })} className="w-full border rounded-md px-3 py-2 text-sm font-mono resize-y" required />
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="text-sm font-medium">Author</label>
+            <Field label="Content (HTML)">
+              <textarea rows={10} value={form.content} onChange={e => setForm({ ...form, content: e.target.value })} className={`${controlClass} font-mono resize-y`} required />
+              </Field>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Author">
                 <Input value={form.authorName} onChange={e => setForm({ ...form, authorName: e.target.value })} />
-              </div>
-              <div>
-                <label className="text-sm font-medium">Tags (comma-separated)</label>
+              </Field>
+              <Field label="Tags (comma-separated)">
                 <Input value={form.tags} onChange={e => setForm({ ...form, tags: e.target.value })} placeholder="fashion, tips, style" />
-              </div>
+              </Field>
             </div>
             <div className="flex items-center gap-3">
               <input type="checkbox" id="pub" checked={form.isPublished} onChange={e => setForm({ ...form, isPublished: e.target.checked })} className="w-4 h-4" />
@@ -108,36 +108,25 @@ export default function BlogAdminClient({ data }: { data: Post[] }) {
         </DialogContent>
       </Dialog>
 
-      <div className="rounded-md border bg-white">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Title</TableHead>
-              <TableHead>Author</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Date</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {data.length === 0 && <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground py-8">No posts yet</TableCell></TableRow>}
-            {pg.pageItems.map(p => (
-              <TableRow key={p.id}>
-                <TableCell className="font-medium">{p.title}</TableCell>
-                <TableCell className="text-sm text-muted-foreground">{p.authorName}</TableCell>
-                <TableCell><Badge variant={p.isPublished ? "default" : "secondary"}>{p.isPublished ? "Published" : "Draft"}</Badge></TableCell>
-                <TableCell className="text-sm text-muted-foreground">{new Date(p.createdAt).toLocaleDateString()}</TableCell>
-                <TableCell className="text-right space-x-1">
-                  {p.isPublished && <a href={`/blog/${p.slug}`} target="_blank" rel="noopener noreferrer"><Button variant="ghost" size="sm"><ExternalLink className="h-4 w-4" /></Button></a>}
-                  <Button variant="ghost" size="sm" onClick={() => openEdit(p)}><Pencil className="h-4 w-4" /></Button>
-                  <Button variant="ghost" size="sm" onClick={() => handleDelete(p.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-        <Pager {...pg} onPage={pg.setPage} />
-      </div>
+      <DataTable
+        rows={pg.pageItems}
+        rowKey={(p) => p.id}
+        columns={[
+          { key: "title", header: "Title", primary: true, cell: (p) => p.title },
+          { key: "author", header: "Author", cell: (p) => p.authorName },
+          { key: "status", header: "Status", cell: (p) => <StatusBadge status={p.isPublished ? "ACTIVE" : "DRAFT"} label={p.isPublished ? "Published" : "Draft"} /> },
+          { key: "date", header: "Date", cell: (p) => new Date(p.createdAt).toLocaleDateString() },
+        ]}
+        actions={(p) => (
+          <>
+            {p.isPublished && <a href={`/blog/${p.slug}`} target="_blank" rel="noopener noreferrer" aria-label={`View ${p.title} in the shop`} className="inline-flex h-10 w-10 items-center justify-center rounded-xl hover:bg-muted"><ExternalLink className="h-4 w-4" /></a>}
+            <Button variant="ghost" size="sm" aria-label={`Edit ${p.title}`} disabled={loadingId === p.id} onClick={() => openEdit(p)}><Pencil className="h-4 w-4" /></Button>
+            <Button variant="ghost" size="sm" aria-label={`Delete ${p.title}`} onClick={() => handleDelete(p)}><Trash2 className="h-4 w-4 text-danger" /></Button>
+          </>
+        )}
+        empty={{ title: "No posts yet", description: "Write your first post for the shop's blog." }}
+      />
+      <Pager {...pg} onPage={pg.setPage} />
     </div>
   )
 }

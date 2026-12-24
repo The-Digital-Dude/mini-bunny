@@ -1,5 +1,6 @@
 "use client"
 
+import { statusLabel } from "@/components/admin/ui/StatusBadge"
 import { useState, useEffect, useRef } from "react"
 import { useRouter } from "next/navigation"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -42,9 +43,9 @@ type LineItem = {
 }
 
 const RISK_COLORS: Record<string, string> = {
-  LOW: "bg-green-100 text-green-800 border-green-200",
-  MEDIUM: "bg-yellow-100 text-yellow-800 border-yellow-200",
-  HIGH: "bg-red-100 text-red-800 border-red-200",
+  LOW: "bg-success-soft text-success border-success-line",
+  MEDIUM: "bg-warning-soft text-warning border-warning-line",
+  HIGH: "bg-danger-soft text-danger border-danger-line",
 }
 
 export default function ManualOrderForm({ defaultChannel = "FACEBOOK" }: { defaultChannel?: string }) {
@@ -84,8 +85,9 @@ export default function ManualOrderForm({ defaultChannel = "FACEBOOK" }: { defau
     setSearching(true)
     const t = setTimeout(() => {
       fetch(`/api/admin/products?search=${encodeURIComponent(search)}`)
-        .then((r) => r.json())
+        .then((r) => (r.ok ? r.json() : Promise.reject()))
         .then((d) => setResults(Array.isArray(d) ? d : []))
+        .catch(() => toast.error("Product search failed"))
         .finally(() => setSearching(false))
     }, 300)
     return () => clearTimeout(t)
@@ -129,6 +131,8 @@ export default function ManualOrderForm({ defaultChannel = "FACEBOOK" }: { defau
 
   function updateQty(variantId: string, qty: number) {
     if (qty < 1) return
+    const stock = items.find((i) => i.variantId === variantId)?.stock ?? 0
+    if (qty > stock) return void toast.error(`Only ${stock} in stock`)
     setItems(items.map((i) => (i.variantId === variantId ? { ...i, quantity: qty } : i)))
   }
 
@@ -187,6 +191,7 @@ export default function ManualOrderForm({ defaultChannel = "FACEBOOK" }: { defau
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
+                aria-label="Search products"
                 placeholder="Search by name, or scan / type a code (e.g. BSB30) and press Enter"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
@@ -230,7 +235,7 @@ export default function ManualOrderForm({ defaultChannel = "FACEBOOK" }: { defau
                             key={v.id}
                             disabled={v.stock === 0}
                             onClick={() => addVariant(product, v)}
-                            className="text-[11px] border rounded-full px-2.5 py-1 hover:border-black disabled:opacity-30 disabled:cursor-not-allowed"
+                            className="min-h-10 text-xs border border-border rounded-full px-3 hover:border-primary disabled:opacity-30 disabled:cursor-not-allowed"
                           >
                             {v.size}/{v.color} ({v.stock}){v.sku ? ` · ${v.sku}` : ""}
                           </button>
@@ -256,10 +261,11 @@ export default function ManualOrderForm({ defaultChannel = "FACEBOOK" }: { defau
                       max={item.stock}
                       value={item.quantity}
                       onChange={(e) => updateQty(item.variantId, Number(e.target.value))}
-                      className="w-16 h-8"
+                      className="w-16"
+                      aria-label={`Quantity of ${item.name}`}
                     />
                     <span className="font-mono w-20 text-right">৳{(item.price * item.quantity).toLocaleString()}</span>
-                    <Button variant="ghost" size="icon" onClick={() => removeItem(item.variantId)}>
+                    <Button variant="ghost" size="icon" aria-label={`Remove ${item.name}`} onClick={() => removeItem(item.variantId)}>
                       <Trash2 className="h-4 w-4 text-destructive" />
                     </Button>
                   </div>
@@ -272,34 +278,35 @@ export default function ManualOrderForm({ defaultChannel = "FACEBOOK" }: { defau
         <Card>
           <CardHeader><CardTitle>{isCounter ? "Customer" : "Customer & Shipping"}</CardTitle></CardHeader>
           <CardContent className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
-              <Input placeholder={isCounter ? "Name (optional)" : "Full Name"} value={address.name} onChange={(e) => setAddress({ ...address, name: e.target.value })} />
-              <Input placeholder="Phone Number" value={address.phone} onChange={(e) => setAddress({ ...address, phone: e.target.value })} />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Input aria-label="Customer name" placeholder={isCounter ? "Name (optional)" : "Full Name"} value={address.name} onChange={(e) => setAddress({ ...address, name: e.target.value })} />
+              <Input aria-label="Phone number" inputMode="tel" placeholder="Phone Number (01XXXXXXXXX)" value={address.phone} onChange={(e) => setAddress({ ...address, phone: e.target.value })} />
               {!isCounter && (<>
               <Select value={address.division || undefined} onValueChange={(v) => setAddress({ ...address, division: v || "", district: "", area: "" })}>
-                <SelectTrigger><SelectValue placeholder="Division" /></SelectTrigger>
+                <SelectTrigger aria-label="Division"><SelectValue placeholder="Division" /></SelectTrigger>
                 <SelectContent>
                   {DIVISIONS.map(d => <SelectItem key={d} value={d}>{d}</SelectItem>)}
                 </SelectContent>
               </Select>
               <Select value={address.district || undefined} onValueChange={(v) => setAddress({ ...address, district: v || "", area: "" })} disabled={!address.division}>
-                <SelectTrigger><SelectValue placeholder={address.division ? "District" : "Select division first"} /></SelectTrigger>
+                <SelectTrigger aria-label="District"><SelectValue placeholder={address.division ? "District" : "Select division first"} /></SelectTrigger>
                 <SelectContent>
                   {getDistricts(address.division).map(d => <SelectItem key={d} value={d}>{d}</SelectItem>)}
                 </SelectContent>
               </Select>
               <Input
+                aria-label="Area"
                 list="manual-order-area-suggestions"
                 placeholder={address.district ? "Area / Thana (e.g. Gulshan, Dhanmondi)" : "Select district first"}
                 value={address.area}
                 onChange={(e) => setAddress({ ...address, area: e.target.value })}
                 disabled={!address.district}
-                className="col-span-2"
+                className="sm:col-span-2"
               />
               <datalist id="manual-order-area-suggestions">
                 {getAreaSuggestions(address.district).map(a => <option key={a} value={a} />)}
               </datalist>
-              <Input placeholder="Full Address" value={address.fullAddress} onChange={(e) => setAddress({ ...address, fullAddress: e.target.value })} className="col-span-2" />
+              <Input aria-label="Full address" placeholder="Full Address" value={address.fullAddress} onChange={(e) => setAddress({ ...address, fullAddress: e.target.value })} className="sm:col-span-2" />
               </>)}
             </div>
 
@@ -307,13 +314,13 @@ export default function ManualOrderForm({ defaultChannel = "FACEBOOK" }: { defau
               <div className={`p-3 rounded-md border text-xs flex items-center gap-2 ${RISK_COLORS[risk.riskLevel]}`}>
                 {risk.riskLevel === "HIGH" ? <AlertTriangle className="h-4 w-4 shrink-0" /> : <ShieldCheck className="h-4 w-4 shrink-0" />}
                 <span>
-                  <strong>{risk.riskLevel} risk</strong> — {risk.delivered} delivered / {risk.returnedOrCancelled} returned
+                  <strong>{statusLabel(risk.riskLevel)} risk</strong> — {risk.delivered} delivered / {risk.returnedOrCancelled} returned
                   {" "}({Math.round((risk.successRate ?? 0) * 100)}% success, {risk.totalOrders} past orders)
                 </span>
               </div>
             )}
 
-            <Input placeholder="Note (optional)" value={note} onChange={(e) => setNote(e.target.value)} />
+            <Input aria-label="Note" placeholder="Note (optional)" value={note} onChange={(e) => setNote(e.target.value)} />
           </CardContent>
         </Card>
       </div>
@@ -327,19 +334,20 @@ export default function ManualOrderForm({ defaultChannel = "FACEBOOK" }: { defau
                 <button
                   key={c}
                   type="button"
+                  aria-pressed={channel === c}
                   onClick={() => {
                     setChannel(c)
                     if (c === "POS") { setPaymentMethod("CASH"); setMarkPaid(true); setShippingCharge("0") }
                     else if (channel === "POS") { setPaymentMethod("COD"); setMarkPaid(false); setShippingCharge("60") }
                   }}
-                  className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition ${channel === c ? "bg-[#0D4478] text-white border-[#0D4478]" : "bg-white hover:border-[#0D4478]"}`}
+                  className={`min-h-10 px-3 rounded-full text-xs font-semibold border transition ${channel === c ? "bg-primary text-primary-foreground border-primary" : "bg-card border-border hover:border-primary"}`}
                 >
                   {CHANNEL_LABEL[c]}
                 </button>
               ))}
             </div>
             {!isCounter && (
-              <Input placeholder="Chat handle / message link (optional)" value={channelRef} onChange={(e) => setChannelRef(e.target.value)} />
+              <Input aria-label="Chat handle or message link" placeholder="Chat handle / message link (optional)" value={channelRef} onChange={(e) => setChannelRef(e.target.value)} />
             )}
           </CardContent>
         </Card>
@@ -348,9 +356,9 @@ export default function ManualOrderForm({ defaultChannel = "FACEBOOK" }: { defau
           <CardHeader><CardTitle>Payment</CardTitle></CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
-              <label className="text-sm font-medium">Method</label>
+              <label htmlFor="mo-method" className="text-sm font-medium">Method</label>
               <Select value={paymentMethod} onValueChange={(v) => setPaymentMethod(v || "COD")}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger id="mo-method"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {isCounter ? <SelectItem value="CASH">Cash</SelectItem> : <SelectItem value="COD">Cash on Delivery</SelectItem>}
                   <SelectItem value="BKASH">bKash</SelectItem>
@@ -362,13 +370,13 @@ export default function ManualOrderForm({ defaultChannel = "FACEBOOK" }: { defau
             </div>
             {!isCounter && (
               <div className="space-y-2">
-                <label className="text-sm font-medium">Shipping Charge (৳)</label>
-                <Input type="number" min="0" value={shippingCharge} onChange={(e) => setShippingCharge(e.target.value)} />
+                <label htmlFor="mo-ship" className="text-sm font-medium">Shipping Charge (৳)</label>
+                <Input id="mo-ship" type="number" min="0" value={shippingCharge} onChange={(e) => setShippingCharge(e.target.value)} />
               </div>
             )}
             <div className="space-y-2">
-              <label className="text-sm font-medium">Discount (৳)</label>
-              <Input type="number" min="0" placeholder="0" value={discount} onChange={(e) => setDiscount(e.target.value)} />
+              <label htmlFor="mo-discount" className="text-sm font-medium">Discount (৳)</label>
+              <Input id="mo-discount" type="number" min="0" placeholder="0" value={discount} onChange={(e) => setDiscount(e.target.value)} />
             </div>
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={split} onChange={(e) => setSplit(e.target.checked)} />
@@ -379,6 +387,7 @@ export default function ManualOrderForm({ defaultChannel = "FACEBOOK" }: { defau
                 {lines.map((l, idx) => (
                   <div key={idx} className="grid grid-cols-12 gap-2 items-center">
                     <select
+                      aria-label="Payment method"
                       className="col-span-4 h-9 rounded-md border bg-background px-2 text-sm"
                       value={l.method}
                       onChange={(e) => setLines((ls) => ls.map((x, i) => (i === idx ? { ...x, method: e.target.value } : x)))}
@@ -393,13 +402,13 @@ export default function ManualOrderForm({ defaultChannel = "FACEBOOK" }: { defau
                       className="col-span-4 h-9"
                       type="number"
                       min="0"
-                      placeholder="৳ amount"
+                      aria-label="Amount" placeholder="৳ amount"
                       value={l.amount}
                       onChange={(e) => setLines((ls) => ls.map((x, i) => (i === idx ? { ...x, amount: e.target.value } : x)))}
                     />
                     <Input
                       className="col-span-3 h-9"
-                      placeholder="Trx ID"
+                      aria-label="Transaction ID" placeholder="Trx ID"
                       value={l.trxId}
                       onChange={(e) => setLines((ls) => ls.map((x, i) => (i === idx ? { ...x, trxId: e.target.value } : x)))}
                     />
@@ -431,8 +440,8 @@ export default function ManualOrderForm({ defaultChannel = "FACEBOOK" }: { defau
             )}
             {!split && !markPaid && (
               <div className="space-y-2">
-                <label className="text-sm font-medium">Amount received now (৳) — rest is due (baki)</label>
-                <Input type="number" min="0" placeholder="0" value={amountPaid} onChange={(e) => setAmountPaid(e.target.value)} />
+                <label htmlFor="mo-paid" className="text-sm font-medium">Amount received now (৳) — rest is due (baki)</label>
+                <Input id="mo-paid" type="number" min="0" placeholder="0" value={amountPaid} onChange={(e) => setAmountPaid(e.target.value)} />
               </div>
             )}
           </CardContent>
@@ -445,8 +454,8 @@ export default function ManualOrderForm({ defaultChannel = "FACEBOOK" }: { defau
             <div className="flex justify-between"><span className="text-muted-foreground">Subtotal</span><span>৳{subtotal.toLocaleString()}</span></div>
             {discountNum > 0 && <div className="flex justify-between text-bunny-error"><span>Discount</span><span>-৳{discountNum.toLocaleString()}</span></div>}
             {!isCounter && <div className="flex justify-between"><span className="text-muted-foreground">Shipping</span><span>৳{shippingNum.toLocaleString()}</span></div>}
-            <div className="flex justify-between font-extrabold text-xl pt-2 border-t"><span>Total</span><span className="bg-[#D4ECFD] px-2 rounded">৳{total.toLocaleString()}</span></div>
-            {due > 0 && <div className="flex justify-between font-semibold text-amber-700"><span>Due (baki)</span><span>৳{due.toLocaleString()}</span></div>}
+            <div className="flex justify-between font-extrabold text-xl pt-2 border-t"><span>Total</span><span className="bg-secondary text-primary px-2 rounded">৳{total.toLocaleString()}</span></div>
+            {due > 0 && <div className="flex justify-between font-semibold text-warning"><span>Due (baki)</span><span>৳{due.toLocaleString()}</span></div>}
             <Button className="w-full mt-4" disabled={submitting} onClick={handleSubmit}>
               {submitting ? "Saving..." : isCounter ? "Complete sale" : "Create Order"}
             </Button>

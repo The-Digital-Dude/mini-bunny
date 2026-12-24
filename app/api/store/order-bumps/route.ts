@@ -1,3 +1,4 @@
+import { withoutCost } from "@/lib/utils"
 import { NextRequest, NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
 
@@ -16,5 +17,5 @@ export async function GET(req: NextRequest) {
     orderBy: { sortOrder: "asc" },
     take: 3,
   })
-  return NextResponse.json(bumps.filter((b) => b.product.isActive).map((b) => ({ ...b, variant: b.product.variants[0] ?? null })))
+  return NextResponse.json(withoutCost(bumps.filter((b) => b.product.isActive).map((b) => ({ ...b, variant: b.product.variants[0] ?? null }))))
 }

@@ -3,11 +3,12 @@
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
+import { useEffect } from "react"
 import { Pencil, Trash2, XCircle, X } from "lucide-react"
 
 type Line = { id?: string; variantId: string; name: string; detail: string; price: number; quantity: number }
 
-const input = "w-full h-9 px-3 rounded-lg border border-slate-200 text-sm"
+const input = "w-full h-9 px-3 rounded-lg border border-border text-sm"
 const button = "inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl border text-xs font-semibold disabled:opacity-50"
 const detailOf = (size: string, color: string) => [color, size].filter((x) => x && x !== "Default").join(" / ")
 
@@ -26,6 +27,13 @@ export default function OrderManage({ order }: { order: any }) {
   const booked = order.delivery?.consignmentId
     ? ` A courier parcel (${order.delivery.consignmentId}) is booked; cancel it with the courier too.`
     : ""
+
+  useEffect(() => {
+    if (!open) return
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(null)
+    window.addEventListener("keydown", esc)
+    return () => window.removeEventListener("keydown", esc)
+  }, [open])
 
   const show = (what: "edit" | "cancel" | "delete") => {
     setNotify(false)
@@ -85,7 +93,7 @@ export default function OrderManage({ order }: { order: any }) {
   const total = Math.max(0, subtotal - form.discount + form.shippingCharge + Number(order.giftWrapCharge || 0) - Number(order.giftCardDiscount || 0))
 
   const tell = (
-    <label className="flex items-center gap-2 text-sm text-slate-700">
+    <label className="flex items-center gap-2 text-sm text-foreground">
       <input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} />
       Tell the customer (email / SMS if set up, and open WhatsApp)
     </label>
@@ -93,64 +101,64 @@ export default function OrderManage({ order }: { order: any }) {
 
   return (
     <>
-      <button type="button" onClick={() => show("edit")} className={`${button} border-slate-200 bg-white text-slate-700`}>
+      <button type="button" onClick={() => show("edit")} className={`${button} border-border bg-card text-foreground`}>
         <Pencil className="h-3.5 w-3.5" /> Edit
       </button>
       {order.status !== "CANCELLED" && (
-        <button type="button" onClick={() => show("cancel")} className={`${button} border-amber-200 bg-amber-50 text-amber-800`}>
+        <button type="button" onClick={() => show("cancel")} className={`${button} border-warning-line bg-warning-soft text-warning`}>
           <XCircle className="h-3.5 w-3.5" /> Cancel order
         </button>
       )}
-      <button type="button" onClick={() => show("delete")} className={`${button} border-rose-200 bg-rose-50 text-rose-700`}>
+      <button type="button" onClick={() => show("delete")} className={`${button} border-danger-line bg-danger-soft text-danger`}>
         <Trash2 className="h-3.5 w-3.5" /> Delete
       </button>
 
       {open && (
         <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-4" role="dialog" aria-modal="true">
-          <div className="w-full max-w-lg my-8 rounded-2xl bg-white p-5 space-y-4 text-left shadow-xl">
+          <div className="w-full max-w-lg my-8 rounded-2xl bg-card p-5 space-y-4 text-left shadow-xl">
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-bold text-slate-900">
+              <h2 className="text-base font-bold text-foreground">
                 {open === "edit" ? "Edit" : open === "cancel" ? "Cancel" : "Delete"} {order.orderNumber}
               </h2>
-              <button type="button" onClick={() => setOpen(null)} aria-label="Close" className="p-1"><X className="h-4 w-4" /></button>
+              <button type="button" onClick={() => setOpen(null)} aria-label="Close" className="flex h-10 w-10 items-center justify-center rounded-xl hover:bg-muted"><X className="h-4 w-4" /></button>
             </div>
 
             {open === "edit" && (
               <>
                 <div className="grid grid-cols-2 gap-3">
-                  <label className="text-xs font-semibold text-slate-500">Name
+                  <label className="text-xs font-semibold text-muted-foreground">Name
                     <input className={input} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
                   </label>
-                  <label className="text-xs font-semibold text-slate-500">Phone
+                  <label className="text-xs font-semibold text-muted-foreground">Phone
                     <input className={input} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
                   </label>
                 </div>
-                <label className="block text-xs font-semibold text-slate-500">Address
+                <label className="block text-xs font-semibold text-muted-foreground">Address
                   <textarea className={`${input} h-20 py-2`} value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
                 </label>
-                <label className="block text-xs font-semibold text-slate-500">Note
+                <label className="block text-xs font-semibold text-muted-foreground">Note
                   <textarea className={`${input} h-16 py-2`} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} />
                 </label>
 
                 <div className="space-y-2">
-                  <p className="text-xs font-semibold text-slate-500">Products</p>
+                  <p className="text-xs font-semibold text-muted-foreground">Products</p>
                   {lines.map((l, n) => (
                     <div key={l.id || l.variantId} className="flex items-center gap-2 text-sm">
-                      <span className="flex-1">{l.name}{l.detail && <span className="text-slate-500"> ({l.detail})</span>} · ৳{l.price}</span>
+                      <span className="flex-1">{l.name}{l.detail && <span className="text-muted-foreground"> ({l.detail})</span>} · ৳{l.price}</span>
                       <input
                         type="number" min={1} aria-label={`Quantity of ${l.name}`} className={`${input} w-16`} value={l.quantity}
                         onChange={(e) => setLines(lines.map((x, i) => (i === n ? { ...x, quantity: Math.max(1, Math.floor(Number(e.target.value) || 1)) } : x)))}
                       />
-                      <button type="button" aria-label={`Remove ${l.name}`} onClick={() => setLines(lines.filter((_, i) => i !== n))} className="p-1 text-rose-600">
+                      <button type="button" aria-label={`Remove ${l.name}`} onClick={() => setLines(lines.filter((_, i) => i !== n))} className="flex h-10 w-10 shrink-0 items-center justify-center text-danger">
                         <Trash2 className="h-4 w-4" />
                       </button>
                     </div>
                   ))}
-                  <input className={input} placeholder="Add a product: type its name or code" value={query} onChange={(e) => search(e.target.value)} />
+                  <input className={input} aria-label="Add a product" placeholder="Add a product: type its name or code" value={query} onChange={(e) => search(e.target.value)} />
                   {found.map((v) => (
                     <button
                       key={v.variantId} type="button"
-                      className="block w-full text-left text-sm px-3 py-1.5 rounded-lg hover:bg-slate-50"
+                      className="block w-full text-left text-sm px-3 py-1.5 rounded-lg hover:bg-muted"
                       onClick={() => {
                         const at = lines.findIndex((l) => l.variantId === v.variantId)
                         setLines(at >= 0
@@ -160,22 +168,22 @@ export default function OrderManage({ order }: { order: any }) {
                         setFound([])
                       }}
                     >
-                      {v.name} <span className="text-slate-500">{detailOf(v.size, v.color)} · ৳{v.price} · {v.stock} in stock</span>
+                      {v.name} <span className="text-muted-foreground">{detailOf(v.size, v.color)} · ৳{v.price} · {v.stock} in stock</span>
                     </button>
                   ))}
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
-                  <label className="text-xs font-semibold text-slate-500">Delivery charge (৳)
+                  <label className="text-xs font-semibold text-muted-foreground">Delivery charge (৳)
                     <input type="number" min={0} className={input} value={form.shippingCharge} onChange={(e) => setForm({ ...form, shippingCharge: Math.max(0, Number(e.target.value) || 0) })} />
                   </label>
-                  <label className="text-xs font-semibold text-slate-500">Discount (৳)
+                  <label className="text-xs font-semibold text-muted-foreground">Discount (৳)
                     <input type="number" min={0} className={input} value={form.discount} onChange={(e) => setForm({ ...form, discount: Math.max(0, Number(e.target.value) || 0) })} />
                   </label>
                 </div>
                 <p className="text-sm font-bold">New total: ৳{total.toLocaleString()}</p>
                 {tell}
-                <button type="button" disabled={busy} className={`${button} border-slate-900 bg-slate-900 text-white`}
+                <button type="button" disabled={busy} className={`${button} border-border bg-primary text-white`}
                   onClick={() => send(`/api/admin/orders/${order.id}/edit`, "PUT", { ...form, items: lines, notify }, "Order saved")}>
                   {busy ? "Saving…" : "Save changes"}
                 </button>
@@ -184,10 +192,10 @@ export default function OrderManage({ order }: { order: any }) {
 
             {open === "cancel" && (
               <>
-                <p className="text-sm text-slate-600">The order stays in the list as Cancelled and its items go back to stock.{booked}</p>
-                <input className={input} placeholder="Reason (optional)" value={reason} onChange={(e) => setReason(e.target.value)} />
+                <p className="text-sm text-muted-foreground">The order stays in the list as Cancelled and its items go back to stock.{booked}</p>
+                <input className={input} aria-label="Reason" placeholder="Reason (optional)" value={reason} onChange={(e) => setReason(e.target.value)} />
                 {tell}
-                <button type="button" disabled={busy} className={`${button} border-amber-600 bg-amber-600 text-white`}
+                <button type="button" disabled={busy} className={`${button} border-warning-line bg-warning text-white`}
                   onClick={() => send(`/api/admin/orders/${order.id}/cancel`, "POST", { reason, notify }, "Order cancelled")}>
                   {busy ? "Cancelling…" : "Cancel this order"}
                 </button>
@@ -196,11 +204,11 @@ export default function OrderManage({ order }: { order: any }) {
 
             {open === "delete" && (
               <>
-                <p className="text-sm text-slate-600">
+                <p className="text-sm text-muted-foreground">
                   This removes {order.orderNumber} for good, with its history. It cannot be undone.
                   {!["CANCELLED", "RETURNED"].includes(order.status) && " Its items go back to stock."}{booked}
                 </p>
-                <button type="button" disabled={busy} className={`${button} border-rose-600 bg-rose-600 text-white`}
+                <button type="button" disabled={busy} className={`${button} border-danger-line bg-danger text-white`}
                   onClick={() => send(`/api/admin/orders/${order.id}`, "DELETE", null, "Order deleted")}>
                   {busy ? "Deleting…" : "Delete permanently"}
                 </button>

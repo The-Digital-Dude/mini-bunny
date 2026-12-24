@@ -15,5 +15,5 @@ export default async function PurchaseOrderDetailPage({ params }: { params: Prom
 
   if (!purchaseOrder) notFound()
 
-  return <PurchaseOrderDetailsClient initialPO={serialize(purchaseOrder)} />
+  return <PurchaseOrderDetailsClient initialPO={serialize(purchaseOrder, { keepCost: true })} />
 }

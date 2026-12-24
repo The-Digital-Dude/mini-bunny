@@ -1,5 +1,8 @@
 "use client"
 
+import { StatusBadge } from "@/components/admin/ui/StatusBadge"
+import { confirmDialog } from "@/components/admin/ui/ConfirmDialog"
+import { apiAction } from "@/components/admin/ui/apiAction"
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -45,24 +48,23 @@ export default function LocationsClient({ data }: { data: Location[] }) {
   }
 
   async function handleDelete(id: string) {
-    if (!confirm("Delete this location? All location stock will be removed.")) return
-    await fetch(`/api/admin/locations/${id}`, { method: "DELETE" })
-    toast.success("Deleted")
-    setLocations(ls => ls.filter(l => l.id !== id))
+    if (!(await confirmDialog({ title: "Delete this warehouse?", description: "All stock recorded for it will be removed. This cannot be undone.", confirmLabel: "Delete", tone: "danger" }))) return
+    const res = await apiAction(`/api/admin/locations/${id}`, { method: "DELETE", success: "Warehouse deleted", error: "Could not delete" })
+    if (res.ok) setLocations(ls => ls.filter(l => l.id !== id))
   }
 
   return (
     <div className="space-y-4">
       <div className="flex justify-end">
-        <Button onClick={openCreate}><PlusCircle className="w-4 h-4 mr-2" />Add Location</Button>
+        <Button onClick={openCreate}><PlusCircle className="w-4 h-4 mr-2" />Add warehouse</Button>
       </div>
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
-          <DialogHeader><DialogTitle>{editing ? "Edit Location" : "Add Location"}</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>{editing ? "Edit warehouse" : "Add warehouse"}</DialogTitle></DialogHeader>
           <div className="space-y-3 mt-2">
-            <div><label className="text-sm font-medium">Location name *</label><Input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="Gulshan Warehouse" /></div>
-            <div><label className="text-sm font-medium">Address</label><Input value={form.address} onChange={e => setForm({ ...form, address: e.target.value })} placeholder="Road 12, Gulshan-1, Dhaka" /></div>
+            <div><label className="text-sm font-medium">Warehouse name *</label><Input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="Gulshan Warehouse" aria-label="Gulshan Warehouse" /></div>
+            <div><label className="text-sm font-medium">Address</label><Input value={form.address} onChange={e => setForm({ ...form, address: e.target.value })} placeholder="Road 12, Gulshan-1, Dhaka" aria-label="Road 12, Gulshan-1, Dhaka" /></div>
             <div><label className="text-sm font-medium">Phone</label><Input value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} /></div>
             <div className="flex items-center gap-4">
               <label className="flex items-center gap-2 text-sm"><Switch checked={form.isActive} onCheckedChange={v => setForm({ ...form, isActive: v })} />Active</label>
@@ -73,32 +75,32 @@ export default function LocationsClient({ data }: { data: Location[] }) {
         </DialogContent>
       </Dialog>
 
-      <div className="rounded-md border bg-white">
-        <Table>
+      <div className="rounded-md border bg-card">
+        <Table className="admin-table-cards">
           <TableHeader>
             <TableRow>
-              <TableHead>Location</TableHead>
+              <TableHead>Warehouse</TableHead>
               <TableHead>Address</TableHead>
-              <TableHead>SKUs tracked</TableHead>
+              <TableHead>Items tracked</TableHead>
               <TableHead>Status</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {locations.length === 0 && <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground py-8">No locations yet.</TableCell></TableRow>}
+            {locations.length === 0 && <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground py-8">No warehouses yet.</TableCell></TableRow>}
             {locations.map(l => (
               <TableRow key={l.id}>
                 <TableCell className="font-medium flex items-center gap-1.5">
-                  {l.isDefault && <Star className="w-3 h-3 text-yellow-500 fill-yellow-500" />}
+                  {l.isDefault && <Star className="w-3 h-3 text-warning fill-current" />}
                   {l.name}
                 </TableCell>
-                <TableCell className="text-sm text-muted-foreground">{l.address || "—"}</TableCell>
-                <TableCell className="text-sm">{l._count?.stock ?? 0}</TableCell>
-                <TableCell><Badge variant={l.isActive ? "default" : "secondary"}>{l.isActive ? "Active" : "Inactive"}</Badge></TableCell>
+                <TableCell data-label="Address" className="text-sm text-muted-foreground">{l.address || "—"}</TableCell>
+                <TableCell data-label="Items tracked" className="text-sm">{l._count?.stock ?? 0}</TableCell>
+                <TableCell data-label="Status"><StatusBadge status={l.isActive ? "ACTIVE" : "INACTIVE"} /></TableCell>
                 <TableCell className="text-right">
                   <div className="flex justify-end gap-1">
-                    <Button size="sm" variant="ghost" onClick={() => openEdit(l)}><Pencil className="w-4 h-4" /></Button>
-                    <Button size="sm" variant="ghost" className="text-destructive" onClick={() => handleDelete(l.id)}><Trash2 className="w-4 h-4" /></Button>
+                    <Button size="sm" variant="ghost" aria-label={`Edit ${l.name}`} onClick={() => openEdit(l)}><Pencil className="w-4 h-4" /></Button>
+                    <Button size="sm" variant="ghost" className="text-destructive" aria-label={`Delete ${l.name}`} onClick={() => handleDelete(l.id)}><Trash2 className="w-4 h-4" /></Button>
                   </div>
                 </TableCell>
               </TableRow>

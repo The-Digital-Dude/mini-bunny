@@ -1,17 +1,13 @@
 "use client"
 
+import { apiAction } from "@/components/admin/ui/apiAction"
+import { confirmDialog } from "@/components/admin/ui/ConfirmDialog"
+import { StatusBadge } from "@/components/admin/ui/StatusBadge"
+import { PageHeader } from "@/components/admin/ui/AdminPageHeader"
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { toast } from "sonner"
-
-const STATUS_COLORS: Record<string, string> = {
-  PENDING: "bg-yellow-100 text-yellow-800 border-yellow-200",
-  RECEIVED: "bg-green-100 text-green-800 border-green-200",
-  CANCELLED: "bg-red-100 text-red-800 border-red-200",
-}
 
 export default function PurchaseOrderDetailsClient({ initialPO }: { initialPO: any }) {
   const router = useRouter()
@@ -19,23 +15,20 @@ export default function PurchaseOrderDetailsClient({ initialPO }: { initialPO: a
   const [loading, setLoading] = useState(false)
 
   async function updateStatus(status: "RECEIVED" | "CANCELLED") {
-    if (status === "RECEIVED" && !confirm("Mark as received? This will add stock to inventory and cannot be undone.")) return
-    if (status === "CANCELLED" && !confirm("Cancel this purchase order?")) return
+    if (status === "RECEIVED" && !(await confirmDialog({ title: `Mark ${po.poNumber} as received?`, description: "This adds the stock to inventory and cannot be undone.", confirmLabel: "Mark received" }))) return
+    if (status === "CANCELLED" && !(await confirmDialog({ title: `Cancel ${po.poNumber}?`, confirmLabel: "Cancel order", cancelLabel: "Keep it", tone: "danger" }))) return
 
     setLoading(true)
     try {
-      const res = await fetch(`/api/admin/purchase-orders/${po.id}`, {
+      const res = await apiAction(`/api/admin/purchase-orders/${po.id}`, {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status }),
+        body: { status },
+        success: status === "RECEIVED" ? "Stock updated and order marked received" : "Purchase order cancelled",
+        error: "Failed to update",
       })
-      const data = await res.json()
       if (res.ok) {
-        setPo({ ...po, status: data.purchaseOrder.status })
-        toast.success(status === "RECEIVED" ? "Stock updated and PO marked received" : "Purchase order cancelled")
+        setPo({ ...po, status: res.data.purchaseOrder.status })
         router.refresh()
-      } else {
-        toast.error(data.error || "Failed to update")
       }
     } finally {
       setLoading(false)
@@ -44,13 +37,12 @@ export default function PurchaseOrderDetailsClient({ initialPO }: { initialPO: a
 
   return (
     <div className="space-y-6 max-w-4xl">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">{po.poNumber}</h1>
-          <p className="text-muted-foreground">{po.supplier.name} · {new Date(po.createdAt).toLocaleDateString("en-BD")}</p>
-        </div>
-        <Badge variant="outline" className={STATUS_COLORS[po.status]}>{po.status}</Badge>
-      </div>
+      <PageHeader
+        title={po.poNumber}
+        description={`${po.supplier.name} · ${new Date(po.createdAt).toLocaleDateString("en-BD")}`}
+        backHref="/admin/purchase-orders"
+        badge={<StatusBadge status={po.status} />}
+      />
 
       <Card>
         <CardHeader><CardTitle>Items</CardTitle></CardHeader>

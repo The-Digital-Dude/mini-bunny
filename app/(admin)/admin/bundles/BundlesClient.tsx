@@ -1,5 +1,9 @@
 "use client"
 
+import { Field } from "@/components/admin/ui/Field"
+import { confirmDialog } from "@/components/admin/ui/ConfirmDialog"
+import { apiAction } from "@/components/admin/ui/apiAction"
+import { StatusBadge } from "@/components/admin/ui/StatusBadge"
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -88,10 +92,9 @@ export default function BundlesClient({ data, products }: { data: Bundle[]; prod
   }
 
   async function handleDelete(id: string) {
-    if (!confirm("Delete this bundle?")) return
-    const res = await fetch(`/api/admin/bundles/${id}`, { method: "DELETE" })
-    if (!res.ok) { toast.error("Failed to delete"); return }
-    toast.success("Bundle deleted")
+    if (!(await confirmDialog({ title: "Delete this bundle?", description: "This cannot be undone.", confirmLabel: "Delete", tone: "danger" }))) return
+    const res = await apiAction(`/api/admin/bundles/${id}`, { method: "DELETE", success: "Bundle deleted", error: "Could not delete the bundle" })
+    if (!res.ok) return
     setBundles(bs => bs.filter(b => b.id !== id))
   }
 
@@ -105,51 +108,57 @@ export default function BundlesClient({ data, products }: { data: Bundle[]; prod
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader><DialogTitle>{editing ? "Edit Bundle" : "Create Bundle"}</DialogTitle></DialogHeader>
           <div className="space-y-4 mt-2">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="text-sm font-medium">Bundle Name *</label>
-                <Input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="Summer Essentials" />
+                <Field label="Bundle Name" required>
+                  <Input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="Summer Essentials" />
+                </Field>
               </div>
               <div>
-                <label className="text-sm font-medium">Slug</label>
-                <Input value={form.slug} onChange={e => setForm({ ...form, slug: e.target.value })} placeholder="summer-essentials" />
+                <Field label="Slug">
+                  <Input value={form.slug} onChange={e => setForm({ ...form, slug: e.target.value })} placeholder="summer-essentials" />
+                </Field>
               </div>
             </div>
             <div>
-              <label className="text-sm font-medium">Description</label>
-              <Textarea value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} rows={2} />
+              <Field label="Description">
+                <Textarea value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} rows={2} />
+              </Field>
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label className="text-sm font-medium">Type</label>
                 <Select value={form.type} onValueChange={v => setForm({ ...form, type: v ?? form.type })}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectTrigger aria-label="Type"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="FIXED">Fixed (curated set)</SelectItem>
-                    <SelectItem value="PICK_N">Pick-N (customer chooses)</SelectItem>
+                    <SelectItem value="PICK_N">Customer picks the items</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
               <div>
-                <label className="text-sm font-medium">Cover Image</label>
+                <p className="text-sm font-semibold">Cover image</p>
                 <div className="mt-1">
                   <ImagePicker value={form.image} onChange={(url) => setForm({ ...form, image: url })} bucket="bundle-images" />
                 </div>
               </div>
             </div>
             <div>
-              <label className="text-sm font-medium">Bundle discount % (when the whole set is bought)</label>
-              <Input type="number" min="0" max="90" value={form.discountPct} onChange={e => setForm({ ...form, discountPct: e.target.value })} />
+              <Field label="Bundle discount % (when the whole set is bought)">
+                <Input type="number" min="0" max="90" value={form.discountPct} onChange={e => setForm({ ...form, discountPct: e.target.value })} />
+              </Field>
             </div>
             {form.type === "PICK_N" && (
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="text-sm font-medium">Min Items</label>
-                  <Input type="number" value={form.minItems} onChange={e => setForm({ ...form, minItems: e.target.value })} />
+                  <Field label="Min Items">
+                    <Input type="number" value={form.minItems} onChange={e => setForm({ ...form, minItems: e.target.value })} />
+                  </Field>
                 </div>
                 <div>
-                  <label className="text-sm font-medium">Max Items</label>
-                  <Input type="number" value={form.maxItems} onChange={e => setForm({ ...form, maxItems: e.target.value })} />
+                  <Field label="Max Items">
+                    <Input type="number" value={form.maxItems} onChange={e => setForm({ ...form, maxItems: e.target.value })} />
+                  </Field>
                 </div>
               </div>
             )}
@@ -163,18 +172,20 @@ export default function BundlesClient({ data, products }: { data: Bundle[]; prod
                 {form.items.map((item, idx) => (
                   <div key={idx} className="flex gap-2 items-center p-2 border rounded-lg">
                     <select
-                      className="flex-1 border border-input rounded-md px-2 py-1 text-sm bg-background"
+                      aria-label={`Product ${idx + 1}`}
+                      className="min-w-0 flex-1 border border-input rounded-md px-2 py-1 text-sm bg-background"
                       value={item.productId}
                       onChange={(e: React.ChangeEvent<HTMLSelectElement>) => updateItem(idx, "productId", e.target.value)}
                     >
                       {products.map(p => <option key={p.id} value={p.id}>{p.name} — ৳{Number(p.price).toLocaleString()}</option>)}
                     </select>
                     <Input
+                      aria-label={`Quantity of product ${idx + 1}`}
                       type="number" min="1" value={item.quantity}
                       onChange={e => updateItem(idx, "quantity", e.target.value)}
                       className="w-16 text-center"
                     />
-                    <button onClick={() => removeItem(idx)} className="text-destructive hover:text-destructive/80"><X className="w-4 h-4" /></button>
+                    <button type="button" aria-label="Remove product" onClick={() => removeItem(idx)} className="inline-flex h-10 w-10 items-center justify-center text-destructive hover:text-destructive/80"><X className="w-4 h-4" /></button>
                   </div>
                 ))}
                 {form.items.length === 0 && <p className="text-sm text-muted-foreground text-center py-4">No products added yet</p>}
@@ -182,7 +193,7 @@ export default function BundlesClient({ data, products }: { data: Bundle[]; prod
             </div>
 
             <div className="flex items-center gap-2">
-              <Switch checked={form.isActive} onCheckedChange={v => setForm({ ...form, isActive: v })} />
+              <Switch aria-label="Show in the shop" checked={form.isActive} onCheckedChange={v => setForm({ ...form, isActive: v })} />
               <label className="text-sm">Active (visible in store)</label>
             </div>
 
@@ -191,13 +202,13 @@ export default function BundlesClient({ data, products }: { data: Bundle[]; prod
         </DialogContent>
       </Dialog>
 
-      <div className="rounded-md border bg-white">
-        <Table>
+      <div className="rounded-md border bg-card">
+        <Table className="admin-table-cards">
           <TableHeader>
             <TableRow>
               <TableHead>Bundle</TableHead>
               <TableHead>Type</TableHead>
-              <TableHead>Price</TableHead>
+              <TableHead>Price before discount</TableHead>
               <TableHead>Items</TableHead>
               <TableHead>Status</TableHead>
               <TableHead className="text-right">Actions</TableHead>
@@ -218,17 +229,17 @@ export default function BundlesClient({ data, products }: { data: Bundle[]; prod
                     </div>
                   </div>
                 </TableCell>
-                <TableCell><Badge variant="outline">{b.type}</Badge></TableCell>
-                <TableCell className="font-mono font-medium">
+                <TableCell data-label="Type"><Badge variant="outline">{b.type === "PICK_N" ? "Customer picks" : "Fixed set"}</Badge></TableCell>
+                <TableCell data-label="Price before discount" className="font-mono font-medium">
                   ৳{b.items.reduce((s, i) => s + Number(i.product.price) * i.quantity, 0).toLocaleString()}
                 </TableCell>
-                <TableCell>{b.items.length} products</TableCell>
-                <TableCell><Badge variant={b.isActive ? "default" : "secondary"}>{b.isActive ? "Active" : "Draft"}</Badge></TableCell>
+                <TableCell data-label="Items">{b.items.length} products</TableCell>
+                <TableCell data-label="Status"><StatusBadge status={b.isActive ? "ACTIVE" : "DRAFT"} /></TableCell>
                 <TableCell className="text-right">
                   <div className="flex justify-end gap-2">
-                    <a href={`/shop/bundle/${b.slug}`} target="_blank" className="inline-flex items-center justify-center h-8 w-8 rounded-md hover:bg-accent hover:text-accent-foreground"><ExternalLink className="w-4 h-4" /></a>
-                    <Button size="sm" variant="ghost" onClick={() => openEdit(b)}><Pencil className="w-4 h-4" /></Button>
-                    <Button size="sm" variant="ghost" className="text-destructive" onClick={() => handleDelete(b.id)}><Trash2 className="w-4 h-4" /></Button>
+                    <a href={`/shop/bundle/${b.slug}`} target="_blank" aria-label={`View ${b.name} in the shop`} className="inline-flex items-center justify-center h-10 w-10 rounded-md hover:bg-accent hover:text-accent-foreground"><ExternalLink className="w-4 h-4" /></a>
+                    <Button aria-label="Edit" size="sm" variant="ghost" onClick={() => openEdit(b)}><Pencil className="w-4 h-4" /></Button>
+                    <Button aria-label="Delete" size="sm" variant="ghost" className="text-destructive" onClick={() => handleDelete(b.id)}><Trash2 className="w-4 h-4" /></Button>
                   </div>
                 </TableCell>
               </TableRow>

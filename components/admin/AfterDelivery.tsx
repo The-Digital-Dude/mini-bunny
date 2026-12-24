@@ -1,13 +1,15 @@
 "use client"
 
+import { confirmDialog } from "@/components/admin/ui/ConfirmDialog"
+import { statusLabel } from "@/components/admin/ui/StatusBadge"
 import { useEffect, useState } from "react"
 import Link from "next/link"
 import { toast } from "sonner"
 
-const box = "rounded-2xl border border-slate-200 bg-white p-4 space-y-3 text-sm"
-const input = "h-9 px-3 rounded-lg border border-slate-200 text-sm"
-const primary = "h-9 px-3.5 rounded-xl bg-slate-900 text-white text-xs font-semibold disabled:opacity-40"
-const secondary = "h-9 px-3.5 rounded-xl border border-slate-200 text-xs font-semibold disabled:opacity-40"
+const box = "rounded-2xl border border-border bg-card p-4 space-y-3 text-sm"
+const input = "h-10 px-3 rounded-lg border border-border text-sm"
+const primary = "h-10 px-3.5 rounded-xl bg-primary text-white text-xs font-semibold disabled:opacity-40"
+const secondary = "h-10 px-3.5 rounded-xl border border-border text-xs font-semibold disabled:opacity-40"
 const detail = (i: any) => [i.color, i.size].filter((x: string) => x && x !== "Default").join(" / ")
 
 type Pick = { variantId: string; label: string; price: number }
@@ -24,18 +26,18 @@ function ProductPick({ orderId, onPick }: { orderId: string; onPick: (p: Pick) =
   }
   return (
     <div>
-      <input className={`${input} w-full`} placeholder="Type a product name or code" value={query} onChange={(e) => search(e.target.value)} />
+      <input className={`${input} w-full`} aria-label="Product name or code" placeholder="Type a product name or code" value={query} onChange={(e) => search(e.target.value)} />
       {found.map((v) => (
         <button
           key={v.variantId} type="button" disabled={v.stock < 1}
-          className="block w-full text-left px-3 py-1.5 rounded-lg hover:bg-slate-50 disabled:opacity-40"
+          className="block w-full text-left px-3 py-1.5 rounded-lg hover:bg-muted disabled:opacity-40"
           onClick={() => {
             onPick({ variantId: v.variantId, label: `${v.name} ${detail(v)}`, price: v.price })
             setQuery("")
             setFound([])
           }}
         >
-          {v.name} <span className="text-slate-500">{detail(v)} · ৳{v.price} · {v.stock} in stock</span>
+          {v.name} <span className="text-muted-foreground">{detail(v)} · ৳{v.price} · {v.stock} in stock</span>
         </button>
       ))}
     </div>
@@ -81,6 +83,10 @@ export default function AfterDelivery({ order }: { order: any }) {
     }
   }
 
+  const ask = async (title: string, confirmLabel: string, then: () => void, description?: string) => {
+    if (await confirmDialog({ title, confirmLabel, description })) then()
+  }
+
   const chosen = Object.entries(back)
   const credit = chosen.reduce((s, [id, b]) => s + Number(items.find((i) => i.id === id)?.price || 0) * b.quantity, 0)
   const going = chosen.reduce((s, [, b]) => s + (b.pick?.price || 0) * b.quantity, 0) + extras.reduce((s, x) => s + x.price, 0)
@@ -103,11 +109,11 @@ export default function AfterDelivery({ order }: { order: any }) {
                 <span className="flex-1">{i.quantity}× {old?.productName || "old item"} comes back → {i.productName} {detail(i)}</span>
                 {i.exchangeReturnStatus === "PENDING_PICKUP" && order.status !== "CANCELLED" ? (
                   <>
-                    <button disabled={busy} className={primary} onClick={() => send("exchange", "PATCH", { action: "received", itemId: i.id, resellable: true }, "Back in stock")}>Received, restock</button>
-                    <button disabled={busy} className={secondary} onClick={() => send("exchange", "PATCH", { action: "received", itemId: i.id, resellable: false }, "Received")}>Received, damaged</button>
+                    <button disabled={busy} className={primary} onClick={() => ask("Received the old item in good condition?", "Restock it", () => send("exchange", "PATCH", { action: "received", itemId: i.id, resellable: true }, "Back in stock"), "It goes back into stock.")}>Received, restock</button>
+                    <button disabled={busy} className={secondary} onClick={() => ask("Received the old item damaged?", "Record as damaged", () => send("exchange", "PATCH", { action: "received", itemId: i.id, resellable: false }, "Received"), "It will not go back into stock.")}>Received, damaged</button>
                   </>
                 ) : (
-                  <span className="text-slate-500">
+                  <span className="text-muted-foreground">
                     {i.exchangeReturnStatus === "RECEIVED_RESTOCKED" ? "Received, restocked" : i.exchangeReturnStatus === "RECEIVED_DAMAGED" ? "Received, damaged" : ""}
                   </span>
                 )}
@@ -116,14 +122,14 @@ export default function AfterDelivery({ order }: { order: any }) {
           })}
           {Number(order.exchangeRefundAmount) > 0 && (
             order.exchangeRefundPaidAt ? (
-              <p className="text-emerald-700">Refund of ৳{Number(order.exchangeRefundAmount)} paid via {order.exchangeRefundMethod}</p>
+              <p className="text-success">Refund of ৳{Number(order.exchangeRefundAmount)} paid via {({ BKASH: "bKash", NAGAD: "Nagad", COD: "Cash on delivery" } as Record<string, string>)[order.exchangeRefundMethod || ""] || statusLabel(order.exchangeRefundMethod || "")}</p>
             ) : (
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-semibold text-amber-700">Refund owed to customer: ৳{Number(order.exchangeRefundAmount)}</span>
+                <span className="font-semibold text-warning">Refund owed to customer: ৳{Number(order.exchangeRefundAmount)}</span>
                 <select className={input} value={via} onChange={(e) => setVia(e.target.value)} aria-label="Refund method">
-                  {["BKASH", "NAGAD", "BANK", "CASH", "OTHER"].map((m) => <option key={m}>{m}</option>)}
+                  {["BKASH", "NAGAD", "BANK", "CASH", "OTHER"].map((m) => <option key={m} value={m}>{({ BKASH: "bKash", NAGAD: "Nagad", COD: "Cash on delivery" } as Record<string, string>)[m] || statusLabel(m)}</option>)}
                 </select>
-                <button disabled={busy} className={primary} onClick={() => send("exchange", "PATCH", { action: "refund_paid", method: via }, "Refund recorded")}>Mark refunded</button>
+                <button disabled={busy} className={primary} onClick={() => ask(`Record a refund of ৳${Number(order.exchangeRefundAmount)} as paid?`, "Mark refunded", () => send("exchange", "PATCH", { action: "refund_paid", method: via }, "Refund recorded"), `Paid by ${({ BKASH: "bKash", NAGAD: "Nagad", COD: "Cash on delivery" } as Record<string, string>)[via] || statusLabel(via)}. Only do this after sending the money.`)}>Mark refunded</button>
               </div>
             )
           )}
@@ -137,14 +143,14 @@ export default function AfterDelivery({ order }: { order: any }) {
             {canPartial && <button className={secondary} onClick={() => setMode(mode === "partial" ? null : "partial")}>Partial delivery</button>}
             {canExchange && <button className={primary} onClick={() => setMode(mode === "exchange" ? null : "exchange")}>Start exchange</button>}
           </div>
-          {settled && <p className="text-orange-700">Partly delivered. Cash collected: ৳{Number(order.partialCollectedAmount || 0)}. Kept: {items.map((i) => `${i.deliveredQuantity ?? i.quantity}/${i.quantity} ${i.productName}`).join(", ")}</p>}
+          {settled && <p className="text-warning">Partly delivered. Cash collected: ৳{Number(order.partialCollectedAmount || 0)}. Kept: {items.map((i) => `${i.deliveredQuantity ?? i.quantity}/${i.quantity} ${i.productName}`).join(", ")}</p>}
           {exchanges.map((e) => (
-            <p key={e.id}><Link className="underline font-semibold" href={`/admin/orders/${e.id}`}>{e.orderNumber}</Link> · {e.status} · ৳{Number(e.total)}</p>
+            <p key={e.id}><Link className="underline font-semibold" href={`/admin/orders/${e.id}`}>{e.orderNumber}</Link> · {statusLabel(e.status)} · ৳{Number(e.total)}</p>
           ))}
 
           {mode === "partial" && canPartial && (
-            <div className="space-y-2 border-t border-slate-100 pt-3">
-              <p className="text-slate-600">How many of each did the customer keep?</p>
+            <div className="space-y-2 border-t border-border pt-3">
+              <p className="text-muted-foreground">How many of each did the customer keep?</p>
               {items.map((i) => (
                 <label key={i.id} className="flex items-center gap-2">
                   <span className="flex-1">{i.productName} {detail(i)} (sent {i.quantity})</span>
@@ -156,14 +162,14 @@ export default function AfterDelivery({ order }: { order: any }) {
                 <input type="number" min={0} className={`${input} w-32`} value={cash} onChange={(e) => setCash(e.target.value)} />
               </label>
               <button disabled={busy || cash === ""} className={primary}
-                onClick={() => send("partial-delivery", "POST", { quantities: Object.fromEntries(items.map((i) => [i.id, kept[i.id] ?? i.quantity])), collected: cash }, "Partial delivery recorded")}>
+                onClick={() => ask("Save this partial delivery?", "Save", () => send("partial-delivery", "POST", { quantities: Object.fromEntries(items.map((i) => [i.id, kept[i.id] ?? i.quantity])), collected: cash }, "Partial delivery recorded"), `Cash collected ৳${cash}. Items not kept go back into stock.`)}>
                 Save, return the rest to stock
               </button>
             </div>
           )}
 
           {mode === "exchange" && canExchange && (
-            <div className="space-y-3 border-t border-slate-100 pt-3">
+            <div className="space-y-3 border-t border-border pt-3">
               {items.filter((i) => (i.deliveredQuantity ?? i.quantity) > 0).map((i) => (
                 <div key={i.id} className="space-y-1">
                   <label className="flex items-center gap-2">
@@ -180,7 +186,7 @@ export default function AfterDelivery({ order }: { order: any }) {
                     )}
                   </label>
                   {back[i.id] && (back[i.id].pick ? (
-                    <p className="pl-6">→ {back[i.id].pick!.label} · ৳{back[i.id].pick!.price} <button type="button" className="underline" onClick={() => setBack({ ...back, [i.id]: { quantity: back[i.id].quantity } })}>change</button></p>
+                    <p className="pl-6">→ {back[i.id].pick!.label} · ৳{back[i.id].pick!.price} <button type="button" className="underline min-h-10 px-1" onClick={() => setBack({ ...back, [i.id]: { quantity: back[i.id].quantity } })}>change</button></p>
                   ) : (
                     <div className="pl-6"><ProductPick orderId={order.id} onPick={(pick) => setBack({ ...back, [i.id]: { ...back[i.id], pick } })} /></div>
                   ))}
@@ -188,9 +194,9 @@ export default function AfterDelivery({ order }: { order: any }) {
               ))}
 
               <div className="space-y-1">
-                <p className="text-slate-600">Extra items in the same parcel (optional)</p>
+                <p className="text-muted-foreground">Extra items in the same parcel (optional)</p>
                 {extras.map((x, n) => (
-                  <p key={n}>{x.label} · ৳{x.price} <button type="button" className="underline" onClick={() => setExtras(extras.filter((_, i) => i !== n))}>remove</button></p>
+                  <p key={n}>{x.label} · ৳{x.price} <button type="button" className="underline min-h-10 px-1" onClick={() => setExtras(extras.filter((_, i) => i !== n))}>remove</button></p>
                 ))}
                 <ProductPick orderId={order.id} onPick={(pick) => setExtras([...extras, pick])} />
               </div>
@@ -199,14 +205,14 @@ export default function AfterDelivery({ order }: { order: any }) {
                 <span className="flex-1">Delivery charge for this parcel (৳)</span>
                 <input type="number" min={0} className={`${input} w-32`} value={delivery} onChange={(e) => setDelivery(Math.max(0, Number(e.target.value) || 0))} />
               </label>
-              <input className={`${input} w-full`} placeholder="Note for the rider (optional)" value={note} onChange={(e) => setNote(e.target.value)} />
+              <input className={`${input} w-full`} aria-label="Note for the rider" placeholder="Note for the rider (optional)" value={note} onChange={(e) => setNote(e.target.value)} />
               <label className="flex items-center gap-2">
                 <input type="checkbox" checked={anyway} onChange={(e) => setAnyway(e.target.checked)} />
                 Allow even if more than {data?.windowDays ?? 7} days since delivery
               </label>
               <p className="font-semibold">
                 Rider collects ৳{Math.max(0, difference) + delivery}
-                {difference < 0 && <span className="text-amber-700"> · you will owe the customer ৳{-difference}</span>}
+                {difference < 0 && <span className="text-warning"> · you will owe the customer ৳{-difference}</span>}
               </p>
               <button disabled={busy || !chosen.length || chosen.some(([, b]) => !b.pick)} className={primary}
                 onClick={() => send("exchange", "POST", {

@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/admin/ui/AdminPageHeader"
 import prisma from "@/lib/prisma"
 import CollectionsClient from "./CollectionsClient"
 
@@ -9,7 +10,7 @@ export default async function SmartCollectionsPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-3xl font-bold tracking-tight">Smart Collections</h1>
+      <PageHeader title="Collections" description="Groups of products filled automatically by rules." />
       <CollectionsClient collections={collections as any} />
     </div>
   )

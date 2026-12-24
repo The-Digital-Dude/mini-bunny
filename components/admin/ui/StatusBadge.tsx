@@ -24,188 +24,104 @@ export type StatusType =
 interface StatusBadgeProps {
   status: StatusType
   label?: string
+  /** overrides the colour for this status */
+  tone?: StatusTone
   className?: string
   dot?: boolean
   size?: "sm" | "md" | "lg"
 }
 
-const statusConfig: Record<
-  string,
-  { label: string; bg: string; text: string; border: string; dot: string }
-> = {
-  // Orders / General
-  PENDING: {
-    label: "Pending",
-    bg: "bg-amber-500/10",
-    text: "text-amber-700 dark:text-amber-400",
-    border: "border-amber-500/20",
-    dot: "bg-amber-500",
-  },
-  CONFIRMED: {
-    label: "Confirmed",
-    bg: "bg-sky-500/10",
-    text: "text-sky-700 dark:text-sky-400",
-    border: "border-sky-500/20",
-    dot: "bg-sky-500",
-  },
-  PROCESSING: {
-    label: "Processing",
-    bg: "bg-purple-500/10",
-    text: "text-purple-700 dark:text-purple-400",
-    border: "border-purple-500/20",
-    dot: "bg-purple-500",
-  },
-  SHIPPED: {
-    label: "Shipped",
-    bg: "bg-indigo-500/10",
-    text: "text-indigo-700 dark:text-indigo-400",
-    border: "border-indigo-500/20",
-    dot: "bg-indigo-500",
-  },
-  DELIVERED: {
-    label: "Delivered",
-    bg: "bg-emerald-500/10",
-    text: "text-emerald-700 dark:text-emerald-400",
-    border: "border-emerald-500/20",
-    dot: "bg-emerald-500",
-  },
-  CANCELLED: {
-    label: "Cancelled",
-    bg: "bg-rose-500/10",
-    text: "text-rose-700 dark:text-rose-400",
-    border: "border-rose-500/20",
-    dot: "bg-rose-500",
-  },
-  PARTIALLY_DELIVERED: {
-    label: "Partly delivered",
-    bg: "bg-orange-500/10",
-    text: "text-orange-700 dark:text-orange-400",
-    border: "border-orange-500/20",
-    dot: "bg-orange-500",
-  },
-  RETURNED: {
-    label: "Returned",
-    bg: "bg-orange-500/10",
-    text: "text-orange-700 dark:text-orange-400",
-    border: "border-orange-500/20",
-    dot: "bg-orange-500",
-  },
+const toneClass = {
+  success: "bg-success-soft text-success border-success-line",
+  warning: "bg-warning-soft text-warning border-warning-line",
+  danger: "bg-danger-soft text-danger border-danger-line",
+  info: "bg-info-soft text-info border-info-line",
+  neutral: "bg-muted text-muted-foreground border-border",
+}
+export type StatusTone = keyof typeof toneClass
 
-  // Payment / Financial
-  PAID: {
-    label: "Paid",
-    bg: "bg-emerald-500/10",
-    text: "text-emerald-700 dark:text-emerald-400",
-    border: "border-emerald-500/20",
-    dot: "bg-emerald-500",
-  },
-  UNPAID: {
-    label: "Unpaid",
-    bg: "bg-amber-500/10",
-    text: "text-amber-700 dark:text-amber-400",
-    border: "border-amber-500/20",
-    dot: "bg-amber-500",
-  },
-  REFUNDED: {
-    label: "Refunded",
-    bg: "bg-slate-500/10",
-    text: "text-slate-700 dark:text-slate-400",
-    border: "border-slate-500/20",
-    dot: "bg-slate-400",
-  },
+/** Plain-language label and colour for every status code in the database. */
+export const STATUS: Record<string, [string, StatusTone]> = {
+  PENDING: ["Pending", "warning"],
+  UNPAID: ["Unpaid", "warning"],
+  LOW_STOCK: ["Low stock", "warning"],
+  PENDING_VERIFICATION: ["Check payment", "warning"],
+  PENDING_PICKUP: ["Waiting for pickup", "warning"],
+  PARTIAL: ["Part paid", "warning"],
+  PAUSED: ["Paused", "warning"],
+  PARTIALLY_DELIVERED: ["Partly delivered", "warning"],
+  OPEN: ["Open", "warning"],
+  CONFIRMED: ["Confirmed", "info"],
+  PROCESSING: ["Processing", "info"],
+  PACKED: ["Packed", "info"],
+  PICKED_UP: ["Picked up", "info"],
+  SHIPPED: ["Shipped", "info"],
+  IN_TRANSIT: ["On the way", "info"],
+  SUBMITTED: ["Sent to courier", "info"],
+  RETURN_APPROVED: ["Return approved", "info"],
+  SCHEDULED: ["Scheduled", "info"],
+  DELIVERED: ["Delivered", "success"],
+  PAID: ["Paid", "success"],
+  ACTIVE: ["Active", "success"],
+  IN_STOCK: ["In stock", "success"],
+  APPROVED: ["Approved", "success"],
+  COMPLETED: ["Completed", "success"],
+  RECEIVED: ["Received", "success"],
+  SUCCESS: ["Done", "success"],
+  SENT: ["Sent", "success"],
+  SUBSCRIBED: ["Subscribed", "success"],
+  CANCELLED: ["Cancelled", "danger"],
+  RETURNED: ["Returned", "danger"],
+  REJECTED: ["Rejected", "danger"],
+  FAILED: ["Failed", "danger"],
+  OUT_OF_STOCK: ["Out of stock", "danger"],
+  EXPIRED: ["Expired", "danger"],
+  INACTIVE: ["Inactive", "neutral"],
+  DRAFT: ["Draft", "neutral"],
+  REFUNDED: ["Refunded", "neutral"],
+  SKIPPED: ["Skipped", "neutral"],
 
-  // Product / Inventory
-  ACTIVE: {
-    label: "Active",
-    bg: "bg-emerald-500/10",
-    text: "text-emerald-700 dark:text-emerald-400",
-    border: "border-emerald-500/20",
-    dot: "bg-emerald-500",
-  },
-  INACTIVE: {
-    label: "Inactive",
-    bg: "bg-slate-500/10",
-    text: "text-slate-600 dark:text-slate-400",
-    border: "border-slate-500/20",
-    dot: "bg-slate-400",
-  },
-  DRAFT: {
-    label: "Draft",
-    bg: "bg-zinc-500/10",
-    text: "text-zinc-600 dark:text-zinc-400",
-    border: "border-zinc-500/20",
-    dot: "bg-zinc-400",
-  },
-  IN_STOCK: {
-    label: "In Stock",
-    bg: "bg-emerald-500/10",
-    text: "text-emerald-700 dark:text-emerald-400",
-    border: "border-emerald-500/20",
-    dot: "bg-emerald-500",
-  },
-  LOW_STOCK: {
-    label: "Low Stock",
-    bg: "bg-amber-500/10",
-    text: "text-amber-700 dark:text-amber-400",
-    border: "border-amber-500/20",
-    dot: "bg-amber-500 animate-pulse",
-  },
-  OUT_OF_STOCK: {
-    label: "Out of Stock",
-    bg: "bg-rose-500/10",
-    text: "text-rose-700 dark:text-rose-400",
-    border: "border-rose-500/20",
-    dot: "bg-rose-500",
-  },
+  // payment methods
+  COD: ["Cash on delivery", "neutral"],
+  BKASH: ["bKash", "neutral"],
+  NAGAD: ["Nagad", "neutral"],
+  SSLCOMMERZ: ["SSLCommerz", "neutral"],
+  UDDOKTAPAY: ["UddoktaPay", "neutral"],
+}
+
+/** "SOME_CODE" to "Some code", for codes with no entry above. */
+export function statusLabel(status: string) {
+  const code = (status || "").toUpperCase()
+  if (STATUS[code]) return STATUS[code][0]
+  const words = code.replace(/_/g, " ").toLowerCase()
+  return words ? words[0].toUpperCase() + words.slice(1) : "Unknown"
 }
 
 export function StatusBadge({
   status,
   label,
+  tone,
   className,
   dot = true,
   size = "md",
 }: StatusBadgeProps) {
-  const normalized = (status || "").toUpperCase()
-  const config = statusConfig[normalized] || {
-    label: label || status || "Unknown",
-    bg: "bg-slate-500/10",
-    text: "text-slate-700 dark:text-slate-300",
-    border: "border-slate-500/20",
-    dot: "bg-slate-400",
-  }
-
-  const displayLabel = label || config.label
-
   const sizeClasses = {
     sm: "px-1.5 py-0.5 text-[11px] gap-1",
     md: "px-2.5 py-1 text-xs gap-1.5",
     lg: "px-3 py-1.5 text-sm gap-2",
   }
 
-  const dotSizes = {
-    sm: "w-1.5 h-1.5",
-    md: "w-1.5 h-1.5",
-    lg: "w-2 h-2",
-  }
-
   return (
     <span
       className={cn(
-        "inline-flex items-center font-semibold rounded-full border shadow-xs transition-colors",
-        config.bg,
-        config.text,
-        config.border,
+        "inline-flex items-center whitespace-nowrap font-semibold rounded-full border",
+        toneClass[tone ?? STATUS[(status || "").toUpperCase()]?.[1] ?? "neutral"],
         sizeClasses[size],
         className
       )}
     >
-      {dot && (
-        <span
-          className={cn("rounded-full shrink-0", config.dot, dotSizes[size])}
-        />
-      )}
-      <span>{displayLabel}</span>
+      {dot && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-current" />}
+      <span>{label || statusLabel(status)}</span>
     </span>
   )
 }

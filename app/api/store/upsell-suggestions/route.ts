@@ -1,3 +1,4 @@
+import { withoutCost } from "@/lib/utils"
 import { NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
 
@@ -11,5 +12,5 @@ export async function GET() {
       variants: { where: { stock: { gt: 0 } }, take: 1 },
     },
   })
-  return NextResponse.json({ products })
+  return NextResponse.json(withoutCost({ products }))
 }

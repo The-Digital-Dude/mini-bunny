@@ -18,7 +18,7 @@ type Product = {
 }
 
 
-export default function HomeAgeFilter({ allProducts, ages }: { allProducts: Product[]; ages: { code: string; label: string; note: string }[] }) {
+export default function HomeAgeFilter({ products, ages, counts, total }: { products: Product[]; ages: { code: string; label: string; note: string }[]; counts: Record<string, number>; total: number }) {
   const AGE_TABS = ages.map((a) => ({ code: a.code, label: a.label, desc: a.note, icon: "" }))
   const [activeCode, setActiveCode] = useState(ages[0]?.code ?? "")
 
@@ -26,11 +26,11 @@ export default function HomeAgeFilter({ allProducts, ages }: { allProducts: Prod
   const currentTab = AGE_TABS.find((t) => t.code === activeCode) || AGE_TABS[0]
 
   // Filter products that have variants matching this size, or fallback to all
-  const filteredProducts = allProducts.filter((p) =>
+  const filteredProducts = products.filter((p) =>
     p.variants.some((v) => v.size === activeCode)
   )
 
-  const displayed = filteredProducts.length > 0 ? filteredProducts.slice(0, 4) : allProducts.slice(0, 4)
+  const displayed = filteredProducts.length > 0 ? filteredProducts.slice(0, 4) : products.slice(0, 4)
 
   return (
     <div className="space-y-8">
@@ -68,7 +68,7 @@ export default function HomeAgeFilter({ allProducts, ages }: { allProducts: Prod
           href={`/shop?size=${activeCode}`}
           className="text-xs font-bold text-[#0D4478] hover:text-[#17639B] flex items-center gap-1 transition-colors shrink-0"
         >
-          <span>View All {currentTab.label} ({filteredProducts.length || allProducts.length} items)</span>
+          <span>View All {currentTab.label} ({counts[activeCode] || total} items)</span>
           <ArrowRight className="w-3.5 h-3.5" />
         </Link>
       </div>

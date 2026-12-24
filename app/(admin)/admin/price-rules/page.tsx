@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/admin/ui/AdminPageHeader"
 import prisma from "@/lib/prisma"
 import { requireAdmin } from "@/lib/auth"
 import { redirect } from "next/navigation"
@@ -11,11 +12,8 @@ export default async function PriceRulesPage() {
     orderBy: { createdAt: "desc" },
   })
   return (
-    <div className="p-6 space-y-6 max-w-4xl mx-auto">
-      <div>
-        <h1 className="text-2xl font-bold">Dynamic Pricing Rules</h1>
-        <p className="text-sm text-muted-foreground mt-1">Tag-based and quantity-tier discounts applied automatically at checkout.</p>
-      </div>
+    <div>
+      <PageHeader title="Price rules" description="Discounts by customer tag or quantity, applied at checkout." />
       <PriceRulesClient data={JSON.parse(JSON.stringify(rules))} />
     </div>
   )

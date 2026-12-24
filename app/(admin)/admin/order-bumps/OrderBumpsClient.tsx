@@ -1,5 +1,9 @@
 "use client"
 
+import { Field } from "@/components/admin/ui/Field"
+import { confirmDialog } from "@/components/admin/ui/ConfirmDialog"
+import { apiAction } from "@/components/admin/ui/apiAction"
+import { controlClass } from "@/components/admin/ui/Field"
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -53,34 +57,31 @@ export default function OrderBumpsClient({ data, products }: { data: OrderBump[]
   }
 
   async function handleDelete(id: string) {
-    if (!confirm("Delete this order bump?")) return
-    await fetch(`/api/admin/order-bumps/${id}`, { method: "DELETE" })
-    toast.success("Deleted")
-    setBumps(bs => bs.filter(b => b.id !== id))
+    if (!(await confirmDialog({ title: "Delete this checkout add-on?", description: "This cannot be undone.", confirmLabel: "Delete", tone: "danger" }))) return
+    const res = await apiAction(`/api/admin/order-bumps/${id}`, { method: "DELETE", success: "Checkout add-on deleted", error: "Could not delete" })
+    if (res.ok) setBumps(xs => xs.filter(x => x.id !== id))
   }
 
   async function toggleActive(b: OrderBump) {
-    await fetch(`/api/admin/order-bumps/${b.id}`, {
-      method: "PATCH", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...b, isActive: !b.isActive }),
-    })
-    setBumps(bs => bs.map(x => x.id === b.id ? { ...x, isActive: !x.isActive } : x))
+    const res = await apiAction(`/api/admin/order-bumps/${b.id}`, { method: "PATCH", body: { ...b, isActive: !b.isActive }, error: "Could not update" })
+    if (res.ok) setBumps(xs => xs.map(x => x.id === b.id ? { ...x, isActive: !x.isActive } : x))
   }
 
   return (
     <div className="space-y-4">
       <div className="flex justify-end">
-        <Button onClick={openCreate}><PlusCircle className="w-4 h-4 mr-2" />New Order Bump</Button>
+        <Button onClick={openCreate}><PlusCircle className="w-4 h-4 mr-2" />New add-on</Button>
       </div>
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
-          <DialogHeader><DialogTitle>{editing ? "Edit Order Bump" : "Create Order Bump"}</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>{editing ? "Edit add-on" : "New checkout add-on"}</DialogTitle></DialogHeader>
           <div className="space-y-3 mt-2">
             <div>
               <label className="text-sm font-medium">Product *</label>
               <select
-                className="w-full border rounded-md px-3 py-2 text-sm mt-1"
+                aria-label="Product"
+                className={controlClass}
                 value={form.productId}
                 onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setForm({ ...form, productId: e.target.value })}
               >
@@ -89,25 +90,29 @@ export default function OrderBumpsClient({ data, products }: { data: OrderBump[]
               </select>
             </div>
             <div>
-              <label className="text-sm font-medium">Headline *</label>
-              <Input value={form.headline} onChange={e => setForm({ ...form, headline: e.target.value })} placeholder="Add matching socks for only ৳150!" />
+              <Field label="Headline" required>
+                <Input value={form.headline} onChange={e => setForm({ ...form, headline: e.target.value })} placeholder="Add matching socks for only ৳150!" />
+              </Field>
             </div>
             <div>
-              <label className="text-sm font-medium">Description</label>
-              <Input value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} placeholder="Optional short description" />
+              <Field label="Description">
+                <Input value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} placeholder="Optional short description" />
+              </Field>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <label className="text-sm font-medium">Discount %</label>
-                <Input type="number" value={form.discountPct} onChange={e => setForm({ ...form, discountPct: e.target.value })} placeholder="0" />
+                <Field label="Discount %">
+                  <Input type="number" value={form.discountPct} onChange={e => setForm({ ...form, discountPct: e.target.value })} placeholder="0" />
+                </Field>
               </div>
               <div>
-                <label className="text-sm font-medium">Min cart total (৳)</label>
-                <Input type="number" value={form.triggerMinTotal} onChange={e => setForm({ ...form, triggerMinTotal: e.target.value })} placeholder="500 (optional)" />
+                <Field label="Min cart total (৳)">
+                  <Input type="number" value={form.triggerMinTotal} onChange={e => setForm({ ...form, triggerMinTotal: e.target.value })} placeholder="500 (optional)" />
+                </Field>
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <Switch checked={form.isActive} onCheckedChange={v => setForm({ ...form, isActive: v })} />
+              <Switch aria-label="Active" checked={form.isActive} onCheckedChange={v => setForm({ ...form, isActive: v })} />
               <label className="text-sm">Active</label>
             </div>
             <Button className="w-full" onClick={handleSave} disabled={saving}>{saving ? "Saving..." : editing ? "Update" : "Create"}</Button>
@@ -115,8 +120,8 @@ export default function OrderBumpsClient({ data, products }: { data: OrderBump[]
         </DialogContent>
       </Dialog>
 
-      <div className="rounded-md border bg-white">
-        <Table>
+      <div className="rounded-md border bg-card">
+        <Table className="admin-table-cards">
           <TableHeader>
             <TableRow>
               <TableHead>Product</TableHead>
@@ -128,18 +133,18 @@ export default function OrderBumpsClient({ data, products }: { data: OrderBump[]
             </TableRow>
           </TableHeader>
           <TableBody>
-            {bumps.length === 0 && <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground py-8">No order bumps yet.</TableCell></TableRow>}
+            {bumps.length === 0 && <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground py-8">No checkout add-ons yet.</TableCell></TableRow>}
             {bumps.map(b => (
               <TableRow key={b.id}>
                 <TableCell className="font-medium text-sm">{b.product.name}</TableCell>
-                <TableCell className="text-sm max-w-[200px] truncate">{b.headline}</TableCell>
-                <TableCell className="text-sm">{b.discountPct > 0 ? `${b.discountPct}% off` : "—"}</TableCell>
-                <TableCell className="text-sm">{b.triggerMinTotal ? `৳${b.triggerMinTotal}` : "—"}</TableCell>
-                <TableCell><Switch checked={b.isActive} onCheckedChange={() => toggleActive(b)} /></TableCell>
+                <TableCell data-label="Headline" className="text-sm max-w-[200px] truncate">{b.headline}</TableCell>
+                <TableCell data-label="Discount" className="text-sm">{b.discountPct > 0 ? `${b.discountPct}% off` : "—"}</TableCell>
+                <TableCell data-label="Min total" className="text-sm">{b.triggerMinTotal ? `৳${b.triggerMinTotal}` : "—"}</TableCell>
+                <TableCell data-label="Active"><Switch aria-label={`${b.headline} is on`} checked={b.isActive} onCheckedChange={() => toggleActive(b)} /></TableCell>
                 <TableCell className="text-right">
                   <div className="flex justify-end gap-1">
-                    <Button size="sm" variant="ghost" onClick={() => openEdit(b)}><Pencil className="w-4 h-4" /></Button>
-                    <Button size="sm" variant="ghost" className="text-destructive" onClick={() => handleDelete(b.id)}><Trash2 className="w-4 h-4" /></Button>
+                    <Button aria-label="Edit" size="sm" variant="ghost" onClick={() => openEdit(b)}><Pencil className="w-4 h-4" /></Button>
+                    <Button aria-label="Delete" size="sm" variant="ghost" className="text-destructive" onClick={() => handleDelete(b.id)}><Trash2 className="w-4 h-4" /></Button>
                   </div>
                 </TableCell>
               </TableRow>

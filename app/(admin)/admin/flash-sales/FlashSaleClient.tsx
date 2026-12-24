@@ -1,5 +1,9 @@
 "use client"
 
+import { Field } from "@/components/admin/ui/Field"
+import { confirmDialog } from "@/components/admin/ui/ConfirmDialog"
+import { apiAction } from "@/components/admin/ui/apiAction"
+import { StatusBadge } from "@/components/admin/ui/StatusBadge"
 import { bdDateTimeInput } from "@/lib/bdTime"
 import { useState } from "react"
 import { useRouter } from "next/navigation"
@@ -9,7 +13,6 @@ import {
 } from "@/components/ui/table"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Badge } from "@/components/ui/badge"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Zap } from "lucide-react"
@@ -68,20 +71,14 @@ export function FlashSaleClient({
   }
 
   async function toggleActive(id: string, current: boolean) {
-    const res = await fetch(`/api/admin/flash-sales/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ isActive: !current }),
-    })
-    if (res.ok) { toast.success("Updated"); router.refresh() }
-    else toast.error("Failed")
+    const res = await apiAction(`/api/admin/flash-sales/${id}`, { method: "PATCH", body: { isActive: !current }, success: current ? "Sale turned off" : "Sale turned on", error: "Could not update the sale" })
+    if (res.ok) router.refresh()
   }
 
   async function handleDelete(id: string) {
-    if (!confirm("Delete this flash sale?")) return
-    const res = await fetch(`/api/admin/flash-sales/${id}`, { method: "DELETE" })
-    if (res.ok) { toast.success("Deleted"); router.refresh() }
-    else toast.error("Failed")
+    if (!(await confirmDialog({ title: "Delete this flash sale?", description: "This cannot be undone.", confirmLabel: "Delete", tone: "danger" }))) return
+    const res = await apiAction(`/api/admin/flash-sales/${id}`, { method: "DELETE", success: "Flash sale deleted", error: "Could not delete the sale" })
+    if (res.ok) router.refresh()
   }
 
   return (
@@ -92,14 +89,15 @@ export function FlashSaleClient({
           <DialogHeader><DialogTitle>Create Flash Sale</DialogTitle></DialogHeader>
           <form onSubmit={handleCreate} className="space-y-4 mt-4">
             <div>
-              <label className="text-sm font-medium">Sale Name</label>
-              <Input required value={name} onChange={(e) => setName(e.target.value)} placeholder="Eid Mega Sale" />
+              <Field label="Sale Name">
+                <Input required value={name} onChange={(e) => setName(e.target.value)} placeholder="Eid Mega Sale" />
+              </Field>
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label className="text-sm font-medium">Discount Type</label>
                 <Select value={discountType} onValueChange={(v) => setDiscountType(v || "PERCENTAGE")}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectTrigger aria-label="Discount Type"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="PERCENTAGE">Percentage (%)</SelectItem>
                     <SelectItem value="FLAT">Flat Amount (৳)</SelectItem>
@@ -115,7 +113,7 @@ export function FlashSaleClient({
             <div>
               <label className="text-sm font-medium">Applies To</label>
               <Select value={scope} onValueChange={(v) => setScope(v || "SITEWIDE")}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger aria-label="Applies To"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="SITEWIDE">Entire Store</SelectItem>
                   <SelectItem value="CATEGORY">Specific Category</SelectItem>
@@ -127,7 +125,7 @@ export function FlashSaleClient({
               <div>
                 <label className="text-sm font-medium">Category</label>
                 <Select value={categoryId} onValueChange={(v) => setCategoryId(v || "")}>
-                  <SelectTrigger><SelectValue placeholder="Select category" /></SelectTrigger>
+                  <SelectTrigger aria-label="Category"><SelectValue placeholder="Choose a category" /></SelectTrigger>
                   <SelectContent>{categories.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
@@ -136,19 +134,21 @@ export function FlashSaleClient({
               <div>
                 <label className="text-sm font-medium">Product</label>
                 <Select value={productId} onValueChange={(v) => setProductId(v || "")}>
-                  <SelectTrigger><SelectValue placeholder="Select product" /></SelectTrigger>
+                  <SelectTrigger aria-label="Product"><SelectValue placeholder="Select product" /></SelectTrigger>
                   <SelectContent>{products.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
             )}
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="text-sm font-medium">Starts At</label>
-                <Input required type="datetime-local" value={startsAt} onChange={(e) => setStartsAt(e.target.value)} />
+                <Field label="Starts At">
+                  <Input required type="datetime-local" value={startsAt} onChange={(e) => setStartsAt(e.target.value)} />
+                </Field>
               </div>
               <div>
-                <label className="text-sm font-medium">Ends At</label>
-                <Input required type="datetime-local" value={endsAt} onChange={(e) => setEndsAt(e.target.value)} />
+                <Field label="Ends At">
+                  <Input required type="datetime-local" value={endsAt} onChange={(e) => setEndsAt(e.target.value)} />
+                </Field>
               </div>
             </div>
             <Button type="submit" className="w-full" disabled={saving}>
@@ -158,13 +158,13 @@ export function FlashSaleClient({
         </DialogContent>
       </Dialog>
 
-      <div className="rounded-md border bg-white dark:bg-neutral-950">
-        <Table>
+      <div className="rounded-md border bg-card">
+        <Table className="admin-table-cards">
           <TableHeader>
             <TableRow>
               <TableHead>Name</TableHead>
               <TableHead>Discount</TableHead>
-              <TableHead>Scope</TableHead>
+              <TableHead>Applies to</TableHead>
               <TableHead>Ends</TableHead>
               <TableHead>Status</TableHead>
               <TableHead className="text-right">Actions</TableHead>
@@ -176,19 +176,21 @@ export function FlashSaleClient({
             ) : data.map((s) => (
               <TableRow key={s.id}>
                 <TableCell className="font-medium">{s.name}</TableCell>
-                <TableCell className="font-mono">
+                <TableCell data-label="Discount" className="font-mono">
                   {s.discountType === "PERCENTAGE" ? `${s.discountValue}%` : `৳${s.discountValue}`} off
                 </TableCell>
-                <TableCell>{s.targetName}</TableCell>
-                <TableCell className="text-sm text-muted-foreground">
+                <TableCell data-label="Applies to">{s.targetName}</TableCell>
+                <TableCell data-label="Ends" className="text-sm text-muted-foreground">
                   {new Date(s.endsAt).toLocaleDateString("en-BD")}
                 </TableCell>
-                <TableCell>
+                <TableCell data-label="Status">
                   {isLive(s)
-                    ? <Badge className="bg-green-100 text-green-800 border-green-200 gap-1"><Zap className="h-3 w-3" /> LIVE</Badge>
+                    ? <StatusBadge status="ACTIVE" label="Live now" />
+                    : new Date(s.endsAt).getTime() < Date.now()
+                    ? <StatusBadge status="EXPIRED" label="Ended" />
                     : s.isActive
-                    ? <Badge variant="secondary">Scheduled</Badge>
-                    : <Badge variant="outline">Inactive</Badge>}
+                    ? <StatusBadge status="SCHEDULED" />
+                    : <StatusBadge status="INACTIVE" label="Off" />}
                 </TableCell>
                 <TableCell className="text-right space-x-2">
                   <Button variant="outline" size="sm" onClick={() => toggleActive(s.id, s.isActive)}>

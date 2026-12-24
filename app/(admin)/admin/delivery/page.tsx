@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/admin/ui/AdminPageHeader"
 import prisma from "@/lib/prisma"
 import { DeliveryClient } from "./DeliveryClient"
 import { startOfMonth, endOfMonth } from "date-fns"
@@ -71,10 +72,8 @@ export default async function DeliveryPage({
   }))
 
   return (
-    <div className="flex-1 space-y-4 p-8 pt-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-3xl font-bold tracking-tight">Delivery Management</h2>
-      </div>
+    <div className="space-y-4">
+      <PageHeader title="Parcels" description="Every parcel sent to a courier and where it is now." />
       <DeliveryClient data={formattedData} stats={stats} />
     </div>
   )

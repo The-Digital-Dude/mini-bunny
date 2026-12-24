@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/admin/ui/AdminPageHeader"
 import prisma from "@/lib/prisma"
 import { requireAdmin } from "@/lib/auth"
 import { redirect } from "next/navigation"
@@ -11,11 +12,8 @@ export default async function BrandsPage() {
     orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
   })
   return (
-    <div className="p-6 space-y-6 max-w-4xl mx-auto">
-      <div>
-        <h1 className="text-2xl font-bold">Brands</h1>
-        <p className="text-sm text-muted-foreground mt-1">Manage product brands. Assign a brand to products for brand landing pages and filtering.</p>
-      </div>
+    <div className="space-y-6">
+      <PageHeader title="Brands" description="Assign a brand to products for brand pages and filtering." />
       <BrandsClient data={JSON.parse(JSON.stringify(brands))} />
     </div>
   )

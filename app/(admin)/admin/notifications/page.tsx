@@ -1,14 +1,17 @@
 "use client"
 
+import { apiAction } from "@/components/admin/ui/apiAction"
+import { PageHeader } from "@/components/admin/ui/AdminPageHeader"
 import { useCallback, useEffect, useState } from "react"
 import Link from "next/link"
 import { toast } from "sonner"
+import { buttonClass } from "@/components/admin/ui/Button"
 import { ALERT_TYPES, type AlertSettings } from "@/lib/alertSettings"
 import { useAdminStore } from "@/store/useAdminStore"
 
-const box = "rounded-2xl border border-slate-200 bg-white p-4 text-sm"
-const input = "h-9 rounded-lg border border-slate-200 px-2.5 text-sm"
-const button = "h-9 rounded-xl border border-slate-200 px-3.5 text-xs font-semibold"
+const box = "rounded-2xl border border-border bg-card p-4 text-sm"
+const input = "h-10 rounded-xl border border-input bg-card px-2.5 text-sm"
+const button = buttonClass("secondary", "sm")
 
 export default function NotificationsPage() {
   const fetchBadges = useAdminStore((s) => s.fetchBadges)
@@ -27,20 +30,21 @@ export default function NotificationsPage() {
   useEffect(() => { load() }, [load])
 
   const mark = async (body: object) => {
-    await fetch("/api/admin/notifications", { method: "PATCH", body: JSON.stringify(body) })
+    const res = await apiAction("/api/admin/notifications", { method: "PATCH", body, error: "Could not mark as read" })
+    if (!res.ok) return
     load()
     fetchBadges()
   }
   const save = async () => {
-    const res = await fetch("/api/admin/notifications", { method: "PUT", body: JSON.stringify(settings) })
-    res.ok ? toast.success("Saved") : toast.error("Could not save")
+    const res = await apiAction("/api/admin/notifications", { method: "PUT", body: settings, success: "Alert settings saved", error: "Could not save" })
+    if (!res.ok) return
     fetchBadges()
   }
   const set = (patch: Partial<AlertSettings>) => setSettings({ ...settings!, ...patch })
 
   return (
     <div className="space-y-5 max-w-3xl">
-      <h1 className="text-2xl font-bold">Notifications</h1>
+      <PageHeader title="Alerts" description="New orders, low stock and things that are stuck." />
 
       {settings && (
         <details className={box}>
@@ -62,7 +66,7 @@ export default function NotificationsPage() {
               </label>
             ))}
             <div className="flex flex-wrap gap-2 pt-1">
-              <button className="h-9 rounded-xl bg-slate-900 px-4 text-xs font-semibold text-white" onClick={save}>Save settings</button>
+              <button className={buttonClass("primary", "sm")} onClick={save}>Save settings</button>
               <button className={button} onClick={async () => {
                 if (!("Notification" in window)) return toast.error("This browser does not support pop-ups")
                 const answer = await Notification.requestPermission()
@@ -82,15 +86,15 @@ export default function NotificationsPage() {
         <button className={`${button} ml-auto`} onClick={() => mark({ all: true })}>Mark all read</button>
       </div>
 
-      <div className="rounded-2xl border border-slate-200 bg-white divide-y divide-slate-100 text-sm">
-        {rows === null && <p className="p-4 text-slate-500">Loading…</p>}
-        {rows?.length === 0 && <p className="p-4 text-slate-500">No alerts.</p>}
+      <div className="rounded-2xl border border-border bg-card divide-y divide-border text-sm">
+        {rows === null && <p className="p-4 text-muted-foreground">Loading…</p>}
+        {rows?.length === 0 && <p className="p-4 text-muted-foreground">No alerts.</p>}
         {rows?.map((n) => (
           <div key={n.id} className="flex items-center gap-3 p-3">
-            <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${n.readAt ? "bg-transparent" : n.severity === "danger" ? "bg-rose-500" : "bg-sky-500"}`} />
+            <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${n.readAt ? "bg-transparent" : n.severity === "danger" ? "bg-danger" : "bg-primary"}`} />
             <Link href={n.href} onClick={() => !n.readAt && mark({ id: n.id })} className="flex-1 min-w-0">
-              <p className={n.readAt ? "text-slate-600" : "font-semibold"}>{n.title}</p>
-              <p className="text-xs text-slate-500">{n.message} · {new Date(n.createdAt).toLocaleString("en-GB", { timeZone: "Asia/Dhaka" })}</p>
+              <p className={n.readAt ? "text-muted-foreground" : "font-semibold"}>{n.title}</p>
+              <p className="text-xs text-muted-foreground">{n.message} · {new Date(n.createdAt).toLocaleString("en-GB", { timeZone: "Asia/Dhaka" })}</p>
             </Link>
             {!n.readAt && <button className={button} onClick={() => mark({ id: n.id })}>Mark read</button>}
           </div>

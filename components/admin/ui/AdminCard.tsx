@@ -27,20 +27,20 @@ export function AdminCard({
   return (
     <div
       className={cn(
-        "rounded-2xl bg-white border border-slate-200/80 shadow-xs overflow-hidden",
+        "rounded-2xl bg-card border border-border shadow-bunny-soft overflow-hidden",
         className
       )}
     >
       {(title || description || actionSlot) && (
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 px-5 py-4 border-b border-slate-100 bg-slate-50/50">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 px-5 py-4 border-b border-border">
           <div>
             {title && (
-              <h3 className="font-heading text-sm sm:text-base font-bold text-slate-900">
+              <h3 className="font-heading text-sm sm:text-base font-bold text-foreground">
                 {title}
               </h3>
             )}
             {description && (
-              <p className="text-xs text-slate-500 mt-0.5">{description}</p>
+              <p className="text-xs text-muted-foreground mt-0.5">{description}</p>
             )}
           </div>
           {actionSlot && <div className="flex items-center gap-2">{actionSlot}</div>}
@@ -52,3 +52,5 @@ export function AdminCard({
     </div>
   )
 }
+
+export const Card = AdminCard

@@ -31,7 +31,7 @@ export async function GET(req: Request) {
     }
 
     const active = { product: { isActive: true } }
-    const [rows, unread, pendingOrders, lowStock, outOfStock, pendingReturns, pendingGiftCards] = await Promise.all([
+    const [rows, unread, pendingOrders, lowStock, outOfStock, pendingReturns, pendingGiftCards, reviews, questions] = await Promise.all([
       prisma.adminNotification.findMany({ where: { readAt: null }, orderBy: { createdAt: "desc" }, take: 30 }),
       prisma.adminNotification.count({ where: { readAt: null } }),
       prisma.order.count({ where: { status: { in: ["PENDING", "CONFIRMED"] } } }),
@@ -39,9 +39,11 @@ export async function GET(req: Request) {
       prisma.productVariant.count({ where: { stock: 0, ...active } }),
       prisma.returnRequest.count({ where: { status: "PENDING" } }),
       prisma.giftCard.count({ where: { paymentStatus: "PENDING_VERIFICATION" } }),
+      prisma.review.count({ where: { isApproved: false } }),
+      prisma.reviewQA.count({ where: { answer: null } }),
     ])
     return NextResponse.json({
-      badges: { pendingOrders, lowStock, outOfStock, stockAlerts: lowStock + outOfStock, pendingReturns, pendingGiftCards, totalAlerts: unread },
+      badges: { pendingOrders, lowStock, outOfStock, stockAlerts: lowStock + outOfStock, pendingReturns, pendingGiftCards, inbox: reviews + questions, totalAlerts: unread },
       notifications: rows.map((n) => ({ ...n, time: n.createdAt })),
       sound: settings.sound,
     })

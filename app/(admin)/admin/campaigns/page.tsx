@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/admin/ui/AdminPageHeader"
 import prisma from "@/lib/prisma"
 import CampaignComposer from "./CampaignComposer"
 
@@ -9,7 +10,7 @@ export default async function CampaignsPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-3xl font-bold tracking-tight">Email Campaigns</h1>
+      <PageHeader title="Email campaigns" description="Write an email and send it to everyone who subscribed." />
       <CampaignComposer campaigns={campaigns as any} subscriberCount={subscriberCount} />
     </div>
   )

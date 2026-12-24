@@ -1,5 +1,8 @@
 "use client"
 
+import { Field } from "@/components/admin/ui/Field"
+import { confirmDialog } from "@/components/admin/ui/ConfirmDialog"
+import { apiAction } from "@/components/admin/ui/apiAction"
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -55,21 +58,17 @@ export default function PriceRulesClient({ data }: { data: PriceRule[] }) {
   }
 
   async function handleDelete(id: string) {
-    if (!confirm("Delete this price rule?")) return
-    await fetch(`/api/admin/price-rules/${id}`, { method: "DELETE" })
-    toast.success("Deleted")
-    setRules(rs => rs.filter(r => r.id !== id))
+    if (!(await confirmDialog({ title: "Delete this price rule?", description: "This cannot be undone.", confirmLabel: "Delete", tone: "danger" }))) return
+    const res = await apiAction(`/api/admin/price-rules/${id}`, { method: "DELETE", success: "Price rule deleted", error: "Could not delete" })
+    if (res.ok) setRules(xs => xs.filter(x => x.id !== id))
   }
 
   async function toggleActive(r: PriceRule) {
-    await fetch(`/api/admin/price-rules/${r.id}`, {
-      method: "PATCH", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...r, isActive: !r.isActive }),
-    })
-    setRules(rs => rs.map(x => x.id === r.id ? { ...x, isActive: !x.isActive } : x))
+    const res = await apiAction(`/api/admin/price-rules/${r.id}`, { method: "PATCH", body: { ...r, isActive: !r.isActive }, error: "Could not update" })
+    if (res.ok) setRules(xs => xs.map(x => x.id === r.id ? { ...x, isActive: !x.isActive } : x))
   }
 
-  const typeLabel = (t: string) => ({ TAG_DISCOUNT: "Tag discount", QTY_TIER: "Qty tier", MEMBER_PRICE: "Member price" }[t] || t)
+  const typeLabel = (t: string) => ({ TAG_DISCOUNT: "Customer tag", QTY_TIER: "Buy more, pay less", MEMBER_PRICE: "Member price" }[t] || t)
 
   return (
     <div className="space-y-4">
@@ -82,37 +81,40 @@ export default function PriceRulesClient({ data }: { data: PriceRule[] }) {
           <DialogHeader><DialogTitle>{editing ? "Edit Price Rule" : "Create Price Rule"}</DialogTitle></DialogHeader>
           <div className="space-y-3 mt-2">
             <div>
-              <label className="text-sm font-medium">Name *</label>
-              <Input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="VIP 15% off" />
+              <Field label="Name" required>
+                <Input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="VIP 15% off" />
+              </Field>
             </div>
             <div>
               <label className="text-sm font-medium">Rule type</label>
               <Select value={form.type} onValueChange={v => setForm({ ...form, type: v ?? form.type })}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger aria-label="Rule type"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="TAG_DISCOUNT">Customer tag discount</SelectItem>
-                  <SelectItem value="QTY_TIER">Quantity tier</SelectItem>
+                  <SelectItem value="QTY_TIER">Buy more, pay less</SelectItem>
                   <SelectItem value="MEMBER_PRICE">Member price</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             {form.type === "TAG_DISCOUNT" && (
               <div>
-                <label className="text-sm font-medium">Customer tag</label>
-                <Input value={form.tagName} onChange={e => setForm({ ...form, tagName: e.target.value })} placeholder="VIP" />
+                <Field label="Customer tag">
+                  <Input value={form.tagName} onChange={e => setForm({ ...form, tagName: e.target.value })} placeholder="VIP" />
+                </Field>
               </div>
             )}
             {form.type === "QTY_TIER" && (
               <div>
-                <label className="text-sm font-medium">Minimum quantity</label>
-                <Input type="number" value={form.minQty} onChange={e => setForm({ ...form, minQty: e.target.value })} placeholder="5" />
+                <Field label="Minimum quantity">
+                  <Input type="number" value={form.minQty} onChange={e => setForm({ ...form, minQty: e.target.value })} placeholder="5" />
+                </Field>
               </div>
             )}
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid gap-3 sm:grid-cols-2">
               <div>
                 <label className="text-sm font-medium">Discount type</label>
                 <Select value={form.discountType} onValueChange={v => setForm({ ...form, discountType: v ?? form.discountType })}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectTrigger aria-label="Discount type"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="PERCENTAGE">Percentage (%)</SelectItem>
                     <SelectItem value="FLAT">Flat amount (৳)</SelectItem>
@@ -120,12 +122,13 @@ export default function PriceRulesClient({ data }: { data: PriceRule[] }) {
                 </Select>
               </div>
               <div>
-                <label className="text-sm font-medium">Discount value *</label>
-                <Input type="number" value={form.discountValue} onChange={e => setForm({ ...form, discountValue: e.target.value })} placeholder="15" />
+                <Field label="Discount value" required>
+                  <Input type="number" value={form.discountValue} onChange={e => setForm({ ...form, discountValue: e.target.value })} placeholder="15" />
+                </Field>
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <Switch checked={form.isActive} onCheckedChange={v => setForm({ ...form, isActive: v })} />
+              <Switch aria-label="Active" checked={form.isActive} onCheckedChange={v => setForm({ ...form, isActive: v })} />
               <label className="text-sm">Active</label>
             </div>
             <Button className="w-full" onClick={handleSave} disabled={saving}>{saving ? "Saving..." : editing ? "Update" : "Create Rule"}</Button>
@@ -133,8 +136,8 @@ export default function PriceRulesClient({ data }: { data: PriceRule[] }) {
         </DialogContent>
       </Dialog>
 
-      <div className="rounded-md border bg-white">
-        <Table>
+      <div className="rounded-md border bg-card">
+        <Table className="admin-table-cards">
           <TableHeader>
             <TableRow>
               <TableHead>Rule</TableHead>
@@ -150,18 +153,18 @@ export default function PriceRulesClient({ data }: { data: PriceRule[] }) {
             {rules.map(r => (
               <TableRow key={r.id}>
                 <TableCell className="font-medium">{r.name}</TableCell>
-                <TableCell><Badge variant="outline" className="text-xs">{typeLabel(r.type)}</Badge></TableCell>
-                <TableCell className="text-sm text-muted-foreground">
-                  {r.tagName ? `Tag: ${r.tagName}` : r.minQty ? `Min qty: ${r.minQty}` : "—"}
+                <TableCell data-label="Type"><Badge variant="outline" className="text-xs">{typeLabel(r.type)}</Badge></TableCell>
+                <TableCell data-label="Condition" className="text-sm text-muted-foreground">
+                  {r.tagName ? `Tag: ${r.tagName}` : r.minQty ? `At least ${r.minQty} items` : "—"}
                 </TableCell>
-                <TableCell className="text-sm font-medium">
+                <TableCell data-label="Discount" className="text-sm font-medium">
                   {r.discountType === "PERCENTAGE" ? `${r.discountValue}%` : `৳${r.discountValue}`}
                 </TableCell>
-                <TableCell><Switch checked={r.isActive} onCheckedChange={() => toggleActive(r)} /></TableCell>
+                <TableCell data-label="Active"><Switch aria-label={`${r.name} is on`} checked={r.isActive} onCheckedChange={() => toggleActive(r)} /></TableCell>
                 <TableCell className="text-right">
                   <div className="flex justify-end gap-1">
-                    <Button size="sm" variant="ghost" onClick={() => openEdit(r)}><Pencil className="w-4 h-4" /></Button>
-                    <Button size="sm" variant="ghost" className="text-destructive" onClick={() => handleDelete(r.id)}><Trash2 className="w-4 h-4" /></Button>
+                    <Button aria-label="Edit" size="sm" variant="ghost" onClick={() => openEdit(r)}><Pencil className="w-4 h-4" /></Button>
+                    <Button aria-label="Delete" size="sm" variant="ghost" className="text-destructive" onClick={() => handleDelete(r.id)}><Trash2 className="w-4 h-4" /></Button>
                   </div>
                 </TableCell>
               </TableRow>

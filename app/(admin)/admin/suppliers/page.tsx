@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/admin/ui/AdminPageHeader"
 import prisma from "@/lib/prisma"
 import { SupplierClient } from "./SupplierClient"
 
@@ -19,10 +20,8 @@ export default async function SuppliersPage() {
   }))
 
   return (
-    <div className="flex-1 space-y-4 p-8 pt-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-3xl font-bold tracking-tight">Suppliers</h2>
-      </div>
+    <div className="space-y-4">
+      <PageHeader title="Suppliers" description="Who you buy stock from." />
       <SupplierClient data={formatted} />
     </div>
   )

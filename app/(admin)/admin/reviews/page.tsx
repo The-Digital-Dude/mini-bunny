@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/admin/ui/AdminPageHeader"
 import prisma from "@/lib/prisma"
 import ReviewsClient from "./ReviewsClient"
 
@@ -15,7 +16,7 @@ export default async function ReviewsPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-3xl font-bold tracking-tight">Product Reviews</h1>
+      <PageHeader title="Reviews" description="Approve or delete customer reviews." />
       <ReviewsClient initialReviews={reviews as any} />
     </div>
   )

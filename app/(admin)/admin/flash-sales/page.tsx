@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/admin/ui/AdminPageHeader"
 import prisma from "@/lib/prisma"
 import { FlashSaleClient } from "./FlashSaleClient"
 
@@ -27,13 +28,8 @@ export default async function FlashSalesPage() {
   }))
 
   return (
-    <div className="flex-1 space-y-4 p-8 pt-6">
-      <div>
-        <h2 className="text-3xl font-bold tracking-tight">Flash Sales</h2>
-        <p className="text-muted-foreground text-sm mt-1">
-          Time-limited discounts with countdown timers. Applied automatically — no coupon code needed.
-        </p>
-      </div>
+    <div>
+      <PageHeader title="Flash sales" description="Time-limited discounts with a countdown. No coupon code needed." />
       <FlashSaleClient
         data={formatted}
         products={products}

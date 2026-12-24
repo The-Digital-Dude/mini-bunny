@@ -3,10 +3,12 @@
 import { useCallback, useEffect, useState } from "react"
 import Link from "next/link"
 import { toast } from "sonner"
+import { PageHeader } from "@/components/admin/ui/AdminPageHeader"
+import { Button } from "@/components/admin/ui/Button"
+import { confirmDialog } from "@/components/admin/ui/ConfirmDialog"
+import { controlClass } from "@/components/admin/ui/Field"
 
-const box = "rounded-2xl border border-slate-200 bg-white p-4 text-sm"
-const button = "h-8 rounded-lg border border-slate-200 px-3 text-xs font-semibold disabled:opacity-40"
-
+const box = "rounded-2xl border border-border bg-card p-4 text-sm"
 export default function CarrybeeHubPage() {
   const [data, setData] = useState<any>(null)
   const [busy, setBusy] = useState(false)
@@ -15,15 +17,15 @@ export default function CarrybeeHubPage() {
   }, [])
   useEffect(load, [load])
 
-  if (!data) return <p className="text-sm text-slate-500">Reading Carrybee parcels…</p>
-  if (data.error) return <p className="text-sm text-rose-700">{data.error}</p>
+  if (!data) return <p className="text-sm text-muted-foreground">Reading Carrybee parcels…</p>
+  if (data.error) return <p className="text-sm text-danger">{data.error}</p>
 
   const send = async (body: object, done: string) => {
     setBusy(true)
-    const res = await fetch("/api/admin/carrybee-hub", { method: "POST", body: JSON.stringify(body) })
-    const out = await res.json().catch(() => ({}))
+    const res = await fetch("/api/admin/carrybee-hub", { method: "POST", body: JSON.stringify(body) }).catch(() => null)
+    const out = await res?.json().catch(() => ({}))
     setBusy(false)
-    if (!res.ok) return toast.error(out.error || "Failed")
+    if (!res?.ok) return toast.error(out?.error || "Failed")
     toast.success(done)
     load()
   }
@@ -31,39 +33,45 @@ export default function CarrybeeHubPage() {
 
   return (
     <div className="space-y-4 max-w-3xl">
-      <div>
-        <h1 className="text-2xl font-bold">Carrybee hub</h1>
-        <p className="text-sm text-slate-500">Your latest 40 Carrybee parcels. Carrybee does not share a balance or payout list, so check those in its merchant panel.</p>
-      </div>
-      <div className="grid grid-cols-3 gap-3">
+      <PageHeader title="Carrybee" description="Your latest 40 Carrybee parcels. Carrybee does not share a balance or payout list, so check those in its merchant panel." />
+      <div className="grid gap-3 sm:grid-cols-3">
         {[["To collect", sum("collectable_amount")], ["Collected", sum("collected_amount")], ["Delivery fees", sum("delivery_fee")]].map(([label, value]) => (
-          <div key={label} className={box}><p className="text-slate-500">{label}</p><p className="text-xl font-bold">৳{Number(value).toLocaleString()}</p></div>
+          <div key={label} className={box}><p className="text-muted-foreground">{label}</p><p className="text-xl font-bold">৳{Number(value).toLocaleString()}</p></div>
         ))}
       </div>
       <div className={box}>
         <p className="font-bold">Pickup stores</p>
-        {data.stores.map((s: any) => <p key={s.id}>{s.name} <span className="text-slate-500">ID {s.id}</span></p>)}
-        {!data.stores.length && <p className="text-slate-500">No stores found.</p>}
+        {data.stores.map((s: any) => <p key={s.id}>{s.name} <span className="text-muted-foreground">ID {s.id}</span></p>)}
+        {!data.stores.length && <p className="text-muted-foreground">No stores found.</p>}
       </div>
-      <div className={`${box} divide-y divide-slate-100`}>
-        {!data.parcels.length && <p className="text-slate-500">No Carrybee parcels booked yet.</p>}
+      <div className={`${box} divide-y divide-border`}>
+        {!data.parcels.length && <p className="text-muted-foreground">No Carrybee parcels booked yet.</p>}
         {data.parcels.map((p: any) => {
           const d = p.details
           const status = String(d?.transfer_status || "")
           return (
             <div key={p.consignmentId} className="space-y-1 py-2">
               <p><Link className="font-semibold underline" href={`/admin/orders/${p.order.id}`}>{p.order.orderNumber}</Link> · {p.order.shippingName} · {p.consignmentId}</p>
-              <p className="text-slate-500">
+              <p className="text-muted-foreground">
                 {d ? `${status} · collect ৳${d.collectable_amount ?? 0} · collected ৳${d.collected_amount ?? 0} · payment ${d.payment_status || "—"}${d.invoice_id ? ` (${d.invoice_id})` : ""}` : "Carrybee did not answer for this parcel"}
               </p>
               <div className="flex gap-2">
-                <button disabled={busy} className={button} onClick={() => {
-                  const reason = prompt("Why cancel this parcel with Carrybee?")
-                  if (reason) send({ action: "cancel", consignmentId: p.consignmentId, reason }, "Cancellation sent")
-                }}>Cancel parcel</button>
-                <button disabled={busy} className={button} onClick={() => {
-                  if (confirm("Ask Carrybee to collect this parcel back from the customer?")) send({ action: "return", consignmentId: p.consignmentId }, "Return pickup requested")
-                }}>Request return pickup</button>
+                <Button size="sm" variant="danger-soft" disabled={busy} onClick={async () => {
+                  let reason = ""
+                  const ok = await confirmDialog({
+                    title: `Cancel parcel ${p.consignmentId}?`,
+                    description: <label className="block">Why are you cancelling it?<input className={`${controlClass} mt-2`} onChange={(e) => (reason = e.target.value)} /></label>,
+                    confirmLabel: "Cancel parcel",
+                    cancelLabel: "Keep it",
+                    tone: "danger",
+                  })
+                  if (!ok) return
+                  if (!reason.trim()) return toast.error("Write a reason to cancel the parcel")
+                  send({ action: "cancel", consignmentId: p.consignmentId, reason }, "Cancellation sent")
+                }}>Cancel parcel</Button>
+                <Button size="sm" variant="secondary" disabled={busy} onClick={async () => {
+                  if (await confirmDialog({ title: "Ask Carrybee to collect this parcel back?", description: `Consignment ${p.consignmentId}, from ${p.order.shippingName}.`, confirmLabel: "Request return" })) send({ action: "return", consignmentId: p.consignmentId }, "Return pickup requested")
+                }}>Request return pickup</Button>
               </div>
             </div>
           )

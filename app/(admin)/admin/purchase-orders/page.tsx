@@ -1,17 +1,12 @@
+import { StatusBadge } from "@/components/admin/ui/StatusBadge"
+import { Button } from "@/components/admin/ui/Button"
+import { PageHeader } from "@/components/admin/ui/AdminPageHeader"
 import prisma from "@/lib/prisma"
 import AdminPagination from "@/components/admin/AdminPagination"
 import Link from "next/link"
 import { Card, CardContent } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
 import { Eye, Plus } from "lucide-react"
-
-const STATUS_COLORS: Record<string, string> = {
-  PENDING: "bg-yellow-100 text-yellow-800 border-yellow-200",
-  RECEIVED: "bg-green-100 text-green-800 border-green-200",
-  CANCELLED: "bg-red-100 text-red-800 border-red-200",
-}
 
 const PAGE_SIZE = 20
 
@@ -30,17 +25,16 @@ export default async function PurchaseOrdersPage({ searchParams }: { searchParam
   const totalPages = Math.ceil(total / PAGE_SIZE)
 
   return (
-    <div className="flex-1 space-y-4 p-8 pt-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-3xl font-bold tracking-tight">Purchase Orders</h2>
-        <Link href="/admin/purchase-orders/new">
-          <Button className="gap-2"><Plus className="h-4 w-4" /> New Purchase Order</Button>
-        </Link>
-      </div>
+    <div className="space-y-4">
+      <PageHeader
+        title="Purchase orders"
+        description="Stock you have ordered from suppliers."
+        actions={<Button href="/admin/purchase-orders/new"><Plus className="h-4 w-4" /> New purchase order</Button>}
+      />
 
       <Card>
         <CardContent className="p-0">
-          <Table>
+          <Table className="admin-table-cards">
             <TableHeader>
               <TableRow>
                 <TableHead>PO Number</TableHead>
@@ -63,17 +57,15 @@ export default async function PurchaseOrdersPage({ searchParams }: { searchParam
                 purchaseOrders.map((po) => (
                   <TableRow key={po.id}>
                     <TableCell className="font-mono text-xs font-medium">{po.poNumber}</TableCell>
-                    <TableCell>{po.supplier.name}</TableCell>
-                    <TableCell>{po.items.length}</TableCell>
-                    <TableCell className="font-mono">৳{Number(po.totalCost).toLocaleString()}</TableCell>
-                    <TableCell>
-                      <Badge variant="outline" className={STATUS_COLORS[po.status]}>{po.status}</Badge>
+                    <TableCell data-label="Supplier">{po.supplier.name}</TableCell>
+                    <TableCell data-label="Items">{po.items.length}</TableCell>
+                    <TableCell data-label="Total Cost" className="font-mono">৳{Number(po.totalCost).toLocaleString()}</TableCell>
+                    <TableCell data-label="Status">
+                      <StatusBadge status={po.status} />
                     </TableCell>
-                    <TableCell>{new Date(po.createdAt).toLocaleDateString("en-BD")}</TableCell>
+                    <TableCell data-label="Date">{new Date(po.createdAt).toLocaleDateString("en-BD")}</TableCell>
                     <TableCell className="text-right">
-                      <Link href={`/admin/purchase-orders/${po.id}`}>
-                        <Button variant="ghost" size="icon"><Eye className="h-4 w-4" /></Button>
-                      </Link>
+                      <Button href={`/admin/purchase-orders/${po.id}`} variant="ghost" size="icon" aria-label={`View ${po.poNumber}`}><Eye className="h-4 w-4" /></Button>
                     </TableCell>
                   </TableRow>
                 ))

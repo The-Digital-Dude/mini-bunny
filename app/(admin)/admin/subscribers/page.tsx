@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/admin/ui/AdminPageHeader"
 import prisma from "@/lib/prisma"
 import LoadOlder, { listLimit } from "@/components/admin/LoadOlder"
 import { requireAdmin } from "@/lib/auth"
@@ -18,10 +19,7 @@ export default async function SubscribersPage({ searchParams }: { searchParams: 
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Marketing Subscribers</h1>
-        <p className="text-sm text-muted-foreground mt-1">Customers subscribed via newsletter signup or account registration. Synced to Brevo.</p>
-      </div>
+      <PageHeader title="Email subscribers" description="People who signed up by newsletter or account. Synced to Brevo." />
       <SubscribersClient data={JSON.parse(JSON.stringify(subscribers))} />
       <LoadOlder shown={subscribers.length} limit={limit} step={500} />
     </div>

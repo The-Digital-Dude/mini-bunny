@@ -1,13 +1,17 @@
 "use client"
 
+import { okToBook } from "@/lib/riskWarning"
+import { confirmDialog } from "@/components/admin/ui/ConfirmDialog"
+import { codAmountFor } from "@/lib/codAmount"
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
-import { StatusBadge } from "@/components/admin/ui/StatusBadge"
+import { StatusBadge, statusLabel } from "@/components/admin/ui/StatusBadge"
 import { EmptyState } from "@/components/admin/ui/EmptyState"
 import { Eye, Printer, AlertTriangle, CheckSquare, Square, ShoppingCart, Sparkles, PanelRightOpen } from "lucide-react"
 import Link from "next/link"
 import OrderPeek from "@/components/admin/OrderPeek"
+import FraudCheckButton from "@/components/admin/FraudCheckButton"
 import { cn } from "@/lib/utils"
 import { CHANNEL_COLOR, CHANNEL_LABEL } from "@/lib/channels"
 
@@ -60,6 +64,13 @@ export default function OrdersBulkClient({
 
   async function applyBulk() {
     if (!bulkStatus || selected.size === 0) return
+    const ok = await confirmDialog({
+      title: `Mark ${selected.size} order(s) as "${statusLabel(bulkStatus)}"?`,
+      description: "Customers may get a message, and stock can change.",
+      confirmLabel: "Change status",
+      tone: bulkStatus === "CANCELLED" ? "danger" : "default",
+    })
+    if (!ok) return
     setLoading(true)
     try {
       const res = await fetch("/api/admin/orders/bulk", {
@@ -74,7 +85,7 @@ export default function OrdersBulkClient({
       const data = await res.json()
       if (!res.ok) throw new Error(data.error)
       toast.success(
-        `${data.updated} order${data.updated !== 1 ? "s" : ""} updated to ${bulkStatus}`
+        `${data.updated} order${data.updated !== 1 ? "s" : ""} updated to ${statusLabel(bulkStatus)}`
       )
       setSelected(new Set())
       setBulkStatus("")
@@ -92,7 +103,24 @@ export default function OrdersBulkClient({
   async function bookSelected() {
     const name = courier === "carrybee" ? "Carrybee" : "Steadfast"
     const ids = Array.from(selected)
-    if (!courier || !ids.length || !confirm(`Book ${ids.length} real parcel(s) with ${name}?`)) return
+    if (!courier || !ids.length) return
+    const ok = await confirmDialog({
+      title: `Book ${ids.length} real parcel(s) with ${name}?`,
+      description: (
+        <ul className="max-h-60 space-y-2 overflow-y-auto">
+          {orders.filter((o: any) => selected.has(o.id)).map((o: any) => (
+            <li key={o.id}>
+              <b className="text-foreground">{o.orderNumber}</b> · {o.shippingName} · COD ৳{codAmountFor(o).toLocaleString()}
+              <br />
+              {[o.shippingAddress, o.shippingArea, o.shippingDistrict].filter(Boolean).join(", ")}
+            </li>
+          ))}
+        </ul>
+      ),
+      confirmLabel: "Book parcels",
+    })
+    if (!ok) return
+    if (!(await okToBook(ids))) return
     setLoading(true)
     const failed: string[] = []
     for (const id of ids) {
@@ -131,14 +159,15 @@ export default function OrdersBulkClient({
     <div>
       {/* Bulk action bar */}
       {someSelected && (
-        <div className="flex items-center gap-3 px-5 py-3 bg-sky-50/80 border-b border-sky-100 animate-in fade-in duration-150">
-          <span className="text-xs font-bold text-sky-900 min-w-[100px]">
+        <div className="flex items-center gap-3 px-5 py-3 bg-secondary border-b border-border animate-in fade-in duration-150">
+          <span className="text-xs font-bold text-primary min-w-[100px]">
             {selected.size} order{selected.size > 1 ? "s" : ""} selected
           </span>
           <select
             value={bulkStatus}
+            aria-label="Bulk action"
             onChange={(e) => setBulkStatus(e.target.value)}
-            className="h-8 rounded-xl border border-sky-200 bg-white px-2.5 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-1 focus:ring-sky-500"
+            className="h-10 rounded-xl border border-border bg-card px-2.5 text-xs font-semibold text-foreground "
           >
             <option value="">Select bulk action…</option>
             <option value="CONFIRMED">Mark Confirmed</option>
@@ -151,7 +180,7 @@ export default function OrdersBulkClient({
           <button
             onClick={applyBulk}
             disabled={!bulkStatus || loading}
-            className="h-8 px-3.5 rounded-xl bg-sky-600 text-xs font-bold text-white hover:bg-sky-700 disabled:opacity-50 transition-colors shadow-2xs"
+            className="h-10 px-3.5 rounded-xl bg-primary text-xs font-bold text-white hover:bg-primary disabled:opacity-50 transition-colors shadow-2xs"
           >
             {loading ? "Updating…" : "Apply"}
           </button>
@@ -159,7 +188,7 @@ export default function OrdersBulkClient({
             value={courier}
             onChange={(e) => setCourier(e.target.value)}
             aria-label="Courier"
-            className="h-8 rounded-xl border border-sky-200 bg-white px-2.5 text-xs font-semibold text-slate-800"
+            className="h-10 rounded-xl border border-border bg-card px-2.5 text-xs font-semibold text-foreground"
           >
             <option value="">Choose courier…</option>
             <option value="steadfast">Steadfast</option>
@@ -168,27 +197,27 @@ export default function OrdersBulkClient({
           <button
             onClick={bookSelected}
             disabled={!courier || loading}
-            className="h-8 px-3.5 rounded-xl bg-slate-900 text-xs font-bold text-white disabled:opacity-50"
+            className="h-10 px-3.5 rounded-xl bg-primary text-xs font-bold text-white disabled:opacity-50"
           >
             {loading ? "Working…" : "Book parcels"}
           </button>
           <button
             onClick={printSelected}
-            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-xl border border-sky-200 bg-white text-xs font-semibold text-slate-700 hover:bg-sky-100 transition-colors"
+            className="inline-flex items-center gap-1.5 h-10 px-3 rounded-xl border border-border bg-card text-xs font-semibold text-foreground hover:bg-secondary transition-colors"
           >
-            <Printer className="h-3.5 w-3.5 text-slate-500" />
+            <Printer className="h-3.5 w-3.5 text-muted-foreground" />
             <span>Packing Slips</span>
           </button>
           <button
             onClick={printInvoices}
-            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-xl border border-sky-200 bg-white text-xs font-semibold text-slate-700 hover:bg-sky-100 transition-colors"
+            className="inline-flex items-center gap-1.5 h-10 px-3 rounded-xl border border-border bg-card text-xs font-semibold text-foreground hover:bg-secondary transition-colors"
           >
-            <Printer className="h-3.5 w-3.5 text-slate-500" />
+            <Printer className="h-3.5 w-3.5 text-muted-foreground" />
             <span>Invoices</span>
           </button>
           <button
             onClick={() => setSelected(new Set())}
-            className="ml-auto text-xs font-semibold text-sky-700 hover:text-sky-900"
+            className="ml-auto text-xs font-semibold text-primary hover:text-primary"
           >
             Deselect
           </button>
@@ -197,15 +226,15 @@ export default function OrdersBulkClient({
 
       {/* Modern Orders Table */}
       <div className="overflow-x-auto">
-        <table className="w-full text-left border-collapse">
+        <table className="admin-table-cards w-full text-left border-collapse">
           <thead>
-            <tr className="border-b border-slate-100 bg-slate-50/75 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            <tr className="border-b border-border bg-muted/75 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
               <th className="py-3.5 pl-4 pr-2 w-10">
                 <input
                   type="checkbox"
                   checked={allSelected}
                   onChange={toggleAll}
-                  className="rounded border-slate-300 text-sky-600 focus:ring-sky-500 h-4 w-4 cursor-pointer"
+                  className="rounded border-border text-primary  h-4 w-4 cursor-pointer"
                   aria-label="Select all"
                 />
               </th>
@@ -219,7 +248,7 @@ export default function OrdersBulkClient({
               <th className="py-3.5 pr-4 pl-3 text-right">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100 bg-white text-xs text-slate-700">
+          <tbody className="divide-y divide-border bg-card text-xs text-foreground">
             {orders.length === 0 ? (
               <tr>
                 <td colSpan={9} className="p-0">
@@ -241,8 +270,8 @@ export default function OrdersBulkClient({
                   <tr
                     key={order.id}
                     className={cn(
-                      "transition-colors duration-150 hover:bg-slate-50/80 group",
-                      isSelected && "bg-sky-50/40"
+                      "transition-colors duration-150 hover:bg-muted/80 group",
+                      isSelected && "bg-secondary"
                     )}
                   >
                     <td className="py-3.5 pl-4 pr-2">
@@ -250,48 +279,50 @@ export default function OrdersBulkClient({
                         type="checkbox"
                         checked={isSelected}
                         onChange={() => toggle(order.id)}
-                        className="rounded border-slate-300 text-sky-600 focus:ring-sky-500 h-4 w-4 cursor-pointer"
+                        aria-label={`Select ${order.orderNumber}`}
+                        className="rounded border-border text-primary  h-4 w-4 cursor-pointer"
                       />
                     </td>
-                    <td className="py-3.5 px-3 font-semibold text-slate-900">
+                    <td className="py-3.5 px-3 font-semibold text-foreground">
                       <Link
                         href={`/admin/orders/${order.id}`}
-                        className="font-mono hover:text-sky-600 transition-colors"
+                        className="font-mono hover:text-primary transition-colors"
                       >
                         {order.orderNumber}
                       </Link>
                       {duplicates[order.id] && (
-                        <span className="ml-2 rounded-full bg-amber-50 text-amber-800 border border-amber-200 px-2 py-0.5 text-[11px] font-semibold" title={`Same item and phone as ${duplicates[order.id]}`}>Duplicate?</span>
+                        <span className="ml-2 rounded-full bg-warning-soft text-warning border border-warning-line px-2 py-0.5 text-[11px] font-semibold" title={`Same item and phone as ${duplicates[order.id]}`}>Duplicate?</span>
                       )}
                       {order.channel && order.channel !== "WEBSITE" && (
                         <span className={cn("ml-2 rounded-full px-2 py-0.5 text-[11px] font-semibold", CHANNEL_COLOR[order.channel] || CHANNEL_COLOR.OTHER)}>{CHANNEL_LABEL[order.channel] || order.channel}</span>
                       )}
                     </td>
-                    <td className="py-3.5 px-3">
-                      <div className="font-semibold text-slate-900 truncate max-w-[180px]">
-                        {order.user?.name || order.shippingName || "Guest Parent"}
+                    <td data-label="Customer" className="py-3.5 px-3">
+                      <div className="ml-auto md:ml-0 font-semibold text-foreground truncate max-w-[180px]">
+                        {order.user?.name || order.shippingName || "Guest"}
                       </div>
                       {phone && (
-                        <div className="text-[11px] text-slate-500 truncate">
+                        <div className="text-[11px] text-muted-foreground truncate">
                           {phone}
                         </div>
                       )}
                     </td>
-                    <td className="py-3.5 px-3 text-slate-500 whitespace-nowrap">
+                    <td data-label="Date" className="py-3.5 px-3 text-muted-foreground whitespace-nowrap">
                       {new Date(order.createdAt).toLocaleDateString("en-US", {
+                        timeZone: "Asia/Dhaka",
                         month: "short",
                         day: "numeric",
                         hour: "2-digit",
                         minute: "2-digit",
                       })}
                     </td>
-                    <td className="py-3.5 px-3 font-heading font-bold text-slate-900 whitespace-nowrap">
+                    <td data-label="Total" className="py-3.5 px-3 font-heading font-bold text-foreground whitespace-nowrap">
                       ৳{Number(order.total).toLocaleString()}
                     </td>
-                    <td className="py-3.5 px-3">
+                    <td data-label="Payment" className="py-3.5 px-3">
                       <div className="flex flex-col gap-0.5">
-                        <span className="font-semibold text-slate-800">
-                          {order.paymentMethod}
+                        <span className="font-semibold text-foreground">
+                          {({ BKASH: "bKash", NAGAD: "Nagad", COD: "Cash on delivery" } as Record<string, string>)[order.paymentMethod] || statusLabel(order.paymentMethod)}
                         </span>
                         <StatusBadge
                           status={order.paymentStatus}
@@ -301,38 +332,17 @@ export default function OrdersBulkClient({
                         />
                       </div>
                     </td>
-                    <td className="py-3.5 px-3">
+                    <td data-label="Status" className="py-3.5 px-3">
                       <StatusBadge status={order.status} size="sm" />
                     </td>
-                    <td className="py-3.5 px-3">
-                      {risk && risk.riskLevel !== "NEW" ? (
-                        <span
-                          className={cn(
-                            "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold border",
-                            risk.riskLevel === "HIGH" &&
-                              "bg-rose-50 text-rose-700 border-rose-200",
-                            risk.riskLevel === "MEDIUM" &&
-                              "bg-amber-50 text-amber-700 border-amber-200",
-                            risk.riskLevel === "LOW" &&
-                              "bg-emerald-50 text-emerald-700 border-emerald-200"
-                          )}
-                        >
-                          {risk.riskLevel === "HIGH" && (
-                            <AlertTriangle className="h-3 w-3" />
-                          )}
-                          {risk.riskLevel} · {Math.round((risk.successRate ?? 0) * 100)}%
-                        </span>
-                      ) : (
-                        <span className="text-[11px] text-slate-500 font-medium">
-                          New Parent
-                        </span>
-                      )}
+                    <td data-label="Risk" className="py-3.5 px-3">
+                      <FraudCheckButton phone={phone} name={order.shippingName || order.user?.name} level={risk?.riskLevel} />
                     </td>
                     <td className="py-3.5 pr-4 pl-3 text-right">
                       <button
                         type="button"
                         onClick={() => setPeek(order.id)}
-                        className="mr-1.5 inline-flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 hover:border-sky-300 hover:text-sky-600"
+                        className="mr-1.5 inline-flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground hover:border-border hover:text-primary"
                         title="Quick look"
                         aria-label={`Quick look at ${order.orderNumber}`}
                       >
@@ -340,8 +350,9 @@ export default function OrdersBulkClient({
                       </button>
                       <Link
                         href={`/admin/orders/${order.id}`}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 hover:border-sky-300 hover:text-sky-600 hover:bg-sky-50 transition-all shadow-2xs"
+                        className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground hover:border-border hover:text-primary hover:bg-secondary transition-all shadow-2xs"
                         title="View details"
+                        aria-label={`Open ${order.orderNumber}`}
                       >
                         <Eye className="h-4 w-4" />
                       </Link>

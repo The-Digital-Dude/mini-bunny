@@ -1,5 +1,5 @@
 import prisma from "@/lib/prisma"
-import { INTEGRATION_FIELDS, INTEGRATION_KEYS } from "@/lib/integrationFields"
+import { INTEGRATION_FIELDS, INTEGRATION_KEYS, SECRET_MASK } from "@/lib/integrationFields"
 
 /**
  * Reads integration credentials: value saved in Admin → Settings first, then the
@@ -29,6 +29,17 @@ export async function getIntegration(key: string): Promise<string> {
   const map = await load()
   const field = INTEGRATION_FIELDS.find((f) => f.key === key)
   return (map[key] || (field ? process.env[field.env] : "") || "").trim()
+}
+
+/** Every field for the settings screen. A saved secret comes back as a mask, never its value. */
+export async function listIntegrationFields() {
+  const map = await load()
+  return Promise.all(
+    INTEGRATION_FIELDS.map(async (f) => {
+      const source = await getIntegrationSource(f.key)
+      return { key: f.key, value: f.secret ? (map[f.key] ? SECRET_MASK : "") : map[f.key] || "", source }
+    })
+  )
 }
 
 /** Where a value currently comes from — shown in the settings screen. */

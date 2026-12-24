@@ -1,46 +1,34 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { toast } from "sonner"
-import { Loader2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { SaveBar } from "@/components/admin/ui/Sections"
 import { INTEGRATION_FIELDS, INTEGRATION_GROUPS, SECRET_MASK, type IntegrationGroup } from "@/lib/integrationFields"
 
 type Loaded = { key: string; value: string; source: "settings" | "env" | "none" }
 
 const SOURCE_TEXT = { settings: "Saved here", env: "From server environment", none: "Not set" } as const
 
-export default function IntegrationsPanel({ groups }: { groups: IntegrationGroup[] }) {
+const byKey = <K extends "value" | "source">(list: Loaded[], field: K) =>
+  Object.fromEntries(list.map((f) => [f.key, f[field]])) as Record<string, Loaded[K]>
+
+export default function IntegrationsPanel({ groups, initial }: { groups: IntegrationGroup[]; initial: Loaded[] }) {
   // each settings tab shows, and saves, only its own services
   const shown = INTEGRATION_FIELDS.filter((f) => groups.includes(f.group))
-  const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
-  const [values, setValues] = useState<Record<string, string>>({})
-  const [sources, setSources] = useState<Record<string, Loaded["source"]>>({})
+  const [values, setValues] = useState<Record<string, string>>(() => byKey(initial, "value"))
+  const [sources, setSources] = useState<Record<string, Loaded["source"]>>(() => byKey(initial, "source"))
   const [testPhone, setTestPhone] = useState("")
   const [testing, setTesting] = useState(false)
 
   async function load() {
     const res = await fetch("/api/admin/integrations", { cache: "no-store" })
     const d = await res.json()
-    const v: Record<string, string> = {}
-    const s: Record<string, Loaded["source"]> = {}
-    for (const f of d.fields as Loaded[]) {
-      v[f.key] = f.value
-      s[f.key] = f.source
-    }
-    setValues(v)
-    setSources(s)
-    setLoading(false)
+    setValues(byKey(d.fields, "value"))
+    setSources(byKey(d.fields, "source"))
   }
-
-  useEffect(() => {
-    load().catch(() => {
-      toast.error("Could not load integrations")
-      setLoading(false)
-    })
-  }, [])
 
   async function save() {
     setSaving(true)
@@ -103,16 +91,14 @@ export default function IntegrationsPanel({ groups }: { groups: IntegrationGroup
     }
   }
 
-  if (loading) return <div className="flex items-center gap-2 py-10 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Loading…</div>
-
   return (
-    <div className="space-y-8">
+    <div className="space-y-4">
       <p className="text-xs text-muted-foreground">
         Saved secrets are never shown again: leave a masked field as it is to keep it, or clear it to remove it.
       </p>
 
       {INTEGRATION_GROUPS.filter((g) => groups.includes(g.id)).map((g) => (
-        <section key={g.id} className="rounded-xl border bg-white p-5 space-y-4">
+        <section key={g.id} className="rounded-xl border bg-card p-5 space-y-4">
           <div>
             <h3 className="font-semibold">{g.title}</h3>
             <p className="text-xs text-muted-foreground">{g.description}</p>
@@ -133,7 +119,7 @@ export default function IntegrationsPanel({ groups }: { groups: IntegrationGroup
                   onFocus={(e) => { if (f.secret && values[f.key] === SECRET_MASK) e.currentTarget.select() }}
                   onChange={(e) => setValues((v) => ({ ...v, [f.key]: e.target.value }))}
                 />
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   {SOURCE_TEXT[sources[f.key] || "none"]}{f.hint ? ` · ${f.hint}` : ""}
                 </p>
               </div>
@@ -143,15 +129,25 @@ export default function IntegrationsPanel({ groups }: { groups: IntegrationGroup
             <div className="space-y-3 border-t pt-4">
               <p className="text-sm font-medium">Courier status updates (webhook)</p>
               <div className="flex flex-wrap items-center gap-2">
-                <code className="min-w-0 flex-1 break-all rounded-md bg-slate-100 px-3 py-2 text-xs">{webhookUrl()}</code>
+                <code className="min-w-0 flex-1 break-all rounded-md bg-muted px-3 py-2 text-xs">{webhookUrl()}</code>
                 <Button type="button" variant="outline" onClick={() => copy(webhookUrl(), "Callback URL")}>Copy URL</Button>
                 <Button type="button" variant="outline" onClick={newToken}>New token</Button>
               </div>
-              <ol className="list-decimal pl-4 text-[11px] text-muted-foreground space-y-0.5">
+              <ol className="list-decimal pl-4 text-xs text-muted-foreground space-y-0.5">
                 <li>Press New token. It fills the Webhook auth token box and copies it.</li>
                 <li>In Steadfast → Webhook, paste it as Auth Token, and paste the URL above as Callback URL. Do not use Steadfast&apos;s Generate button.</li>
                 <li>Press Save keys here, then save in Steadfast.</li>
               </ol>
+            </div>
+          )}
+          {g.id === "fraud" && (
+            <div className="flex flex-wrap items-center gap-2 border-t pt-4">
+              <Button type="button" variant="outline" onClick={async () => {
+                const d = await fetch("/api/admin/fraud-check?quota=1", { cache: "no-store" }).then((r) => r.json())
+                if (d.error) toast.error(d.error)
+                else toast.success(`Key works. ${d.remaining} of ${d.total} lookups left.`)
+              }}>Test key</Button>
+              <p className="text-xs text-muted-foreground">Save first. The test uses no lookups.</p>
             </div>
           )}
           {g.id === "carrybee" && (
@@ -166,10 +162,10 @@ export default function IntegrationsPanel({ groups }: { groups: IntegrationGroup
               </div>
               <p className="text-sm font-medium">Courier status updates (webhook)</p>
               <div className="flex flex-wrap items-center gap-2">
-                <code className="min-w-0 flex-1 break-all rounded-md bg-slate-100 px-3 py-2 text-xs">{webhookUrl("carrybee")}</code>
+                <code className="min-w-0 flex-1 break-all rounded-md bg-muted px-3 py-2 text-xs">{webhookUrl("carrybee")}</code>
                 <Button type="button" variant="outline" onClick={() => copy(webhookUrl("carrybee"), "Webhook URL")}>Copy URL</Button>
               </div>
-              <p className="text-[11px] text-muted-foreground">Save the secret here first, then add this URL on Carrybee → Webhook Integration.</p>
+              <p className="text-xs text-muted-foreground">Save the secret here first, then add this URL on Carrybee → Webhook Integration.</p>
             </div>
           )}
           {g.id === "sms" && (
@@ -181,13 +177,13 @@ export default function IntegrationsPanel({ groups }: { groups: IntegrationGroup
               <Button type="button" variant="outline" onClick={sendTest} disabled={testing || !testPhone}>
                 {testing ? "Sending…" : "Send test"}
               </Button>
-              <p className="text-[11px] text-muted-foreground w-full">Save your changes first, then send the test.</p>
+              <p className="text-xs text-muted-foreground w-full">Save your changes first, then send the test.</p>
             </div>
           )}
         </section>
       ))}
 
-      <Button type="button" onClick={save} disabled={saving}>{saving ? "Saving…" : "Save keys"}</Button>
+      <SaveBar onSave={save} saving={saving} label="Save keys" />
     </div>
   )
 }

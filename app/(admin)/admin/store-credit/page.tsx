@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/admin/ui/AdminPageHeader"
 import prisma from "@/lib/prisma"
 import { requireAdmin } from "@/lib/auth"
 import { redirect } from "next/navigation"
@@ -16,11 +17,8 @@ export default async function StoreCreditPage() {
     orderBy: { name: "asc" },
   })
   return (
-    <div className="p-6 space-y-6 max-w-4xl mx-auto">
-      <div>
-        <h1 className="text-2xl font-bold">Store Credit</h1>
-        <p className="text-sm text-muted-foreground mt-1">Issue or deduct store credit for customers. Credit is applied automatically at checkout.</p>
-      </div>
+    <div>
+      <PageHeader title="Store credit" description="Add or deduct customer store credit. It is used automatically at checkout." />
       <StoreCreditClient data={JSON.parse(JSON.stringify(credits))} customers={JSON.parse(JSON.stringify(customers))} />
     </div>
   )

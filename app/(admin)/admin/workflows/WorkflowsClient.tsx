@@ -1,5 +1,8 @@
 "use client"
 
+import { Field } from "@/components/admin/ui/Field"
+import { confirmDialog } from "@/components/admin/ui/ConfirmDialog"
+import { apiAction } from "@/components/admin/ui/apiAction"
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -76,46 +79,43 @@ export default function WorkflowsClient({ data }: { data: Workflow[] }) {
     const res = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(form) })
     setSaving(false)
     if (!res.ok) { toast.error("Failed to save"); return }
-    toast.success(editing ? "Workflow updated" : "Workflow created")
+    toast.success(editing ? "Automation updated" : "Automation created")
     setOpen(false)
     const listRes = await fetch("/api/admin/workflows")
     setWorkflows(await listRes.json())
   }
 
   async function handleDelete(id: string) {
-    if (!confirm("Delete this workflow?")) return
-    await fetch(`/api/admin/workflows/${id}`, { method: "DELETE" })
-    toast.success("Deleted")
-    setWorkflows(ws => ws.filter(w => w.id !== id))
+    if (!(await confirmDialog({ title: "Delete this automation?", description: "This cannot be undone.", confirmLabel: "Delete", tone: "danger" }))) return
+    const res = await apiAction(`/api/admin/workflows/${id}`, { method: "DELETE", success: "Automation deleted", error: "Could not delete" })
+    if (res.ok) setWorkflows(xs => xs.filter(x => x.id !== id))
   }
 
   async function toggleActive(w: Workflow) {
-    await fetch(`/api/admin/workflows/${w.id}`, {
-      method: "PUT", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...w, isActive: !w.isActive }),
-    })
-    setWorkflows(ws => ws.map(x => x.id === w.id ? { ...x, isActive: !x.isActive } : x))
+    const res = await apiAction(`/api/admin/workflows/${w.id}`, { method: "PUT", body: { ...w, isActive: !w.isActive }, error: "Could not update" })
+    if (res.ok) setWorkflows(xs => xs.map(x => x.id === w.id ? { ...x, isActive: !x.isActive } : x))
   }
 
   return (
     <div className="space-y-4">
       <div className="flex justify-end">
-        <Button onClick={openCreate}><PlusCircle className="w-4 h-4 mr-2" />New Workflow</Button>
+        <Button onClick={openCreate}><PlusCircle className="w-4 h-4 mr-2" />New automation</Button>
       </div>
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader><DialogTitle>{editing ? "Edit Workflow" : "Create Workflow"}</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>{editing ? "Edit automation" : "New automation"}</DialogTitle></DialogHeader>
           <div className="space-y-4 mt-2">
-            <div className="grid grid-cols-2 gap-4">
-              <div className="col-span-2">
-                <label className="text-sm font-medium">Workflow name *</label>
-                <Input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="Send thank-you email after order" />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="sm:col-span-2">
+                <Field label="Name" required>
+                  <Input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="Send thank-you email after order" />
+                </Field>
               </div>
-              <div className="col-span-2">
-                <label className="text-sm font-medium">Trigger</label>
+              <div className="sm:col-span-2">
+                <label className="text-sm font-medium">When</label>
                 <Select value={form.trigger} onValueChange={v => setForm({ ...form, trigger: v ?? form.trigger })}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectTrigger aria-label="When"><SelectValue /></SelectTrigger>
                   <SelectContent>{TRIGGERS.map(t => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
@@ -123,32 +123,32 @@ export default function WorkflowsClient({ data }: { data: Workflow[] }) {
 
             <div>
               <div className="flex items-center justify-between mb-2">
-                <label className="text-sm font-medium">Actions</label>
+                <p className="text-sm font-semibold">What happens</p>
                 <Button size="sm" variant="outline" onClick={addAction}><PlusCircle className="w-3 h-3 mr-1" />Add action</Button>
               </div>
               {form.actions.map((action, idx) => (
                 <div key={idx} className="border rounded-lg p-3 space-y-2 mb-2">
                   <div className="flex items-center gap-2">
                     <Select value={action.type} onValueChange={v => updateAction(idx, "type", v ?? action.type)}>
-                      <SelectTrigger className="flex-1"><SelectValue /></SelectTrigger>
+                      <SelectTrigger aria-label={`Action ${idx + 1}`} className="flex-1"><SelectValue /></SelectTrigger>
                       <SelectContent>{ACTION_TYPES.map(a => <SelectItem key={a.value} value={a.value}>{a.label}</SelectItem>)}</SelectContent>
                     </Select>
-                    <button onClick={() => removeAction(idx)} className="text-destructive"><Trash2 className="w-4 h-4" /></button>
+                    <button type="button" aria-label="Remove action" onClick={() => removeAction(idx)} className="inline-flex h-10 w-10 items-center justify-center text-danger"><Trash2 className="w-4 h-4" /></button>
                   </div>
                   {action.type === "SEND_EMAIL" && (
-                    <Input placeholder="Email message / note" value={action.config.message || ""} onChange={e => updateAction(idx, "message", e.target.value)} />
+                    <Input aria-label="Email message / note" placeholder="Email message / note" value={action.config.message || ""} onChange={e => updateAction(idx, "message", e.target.value)} />
                   )}
                   {(action.type === "ADD_TAG" || action.type === "REMOVE_TAG") && (
-                    <Input placeholder="Tag name (e.g. VIP)" value={action.config.tag || ""} onChange={e => updateAction(idx, "tag", e.target.value)} />
+                    <Input aria-label="Tag name (e.g. VIP)" placeholder="Tag name (e.g. VIP)" value={action.config.tag || ""} onChange={e => updateAction(idx, "tag", e.target.value)} />
                   )}
                   {action.type === "ADD_STORE_CREDIT" && (
                     <div className="grid grid-cols-2 gap-2">
-                      <Input type="number" placeholder="Amount (৳)" value={action.config.amount || ""} onChange={e => updateAction(idx, "amount", e.target.value)} />
-                      <Input placeholder="Reason" value={action.config.reason || ""} onChange={e => updateAction(idx, "reason", e.target.value)} />
+                      <Input type="number" aria-label="Amount (৳)" placeholder="Amount (৳)" value={action.config.amount || ""} onChange={e => updateAction(idx, "amount", e.target.value)} />
+                      <Input aria-label="Reason" placeholder="Reason" value={action.config.reason || ""} onChange={e => updateAction(idx, "reason", e.target.value)} />
                     </div>
                   )}
                   {action.type === "NOTIFY_ADMIN" && (
-                    <Input placeholder="Message to log" value={action.config.message || ""} onChange={e => updateAction(idx, "message", e.target.value)} />
+                    <Input aria-label="Message to log" placeholder="Message to log" value={action.config.message || ""} onChange={e => updateAction(idx, "message", e.target.value)} />
                   )}
                 </div>
               ))}
@@ -156,20 +156,20 @@ export default function WorkflowsClient({ data }: { data: Workflow[] }) {
             </div>
 
             <div className="flex items-center gap-2">
-              <Switch checked={form.isActive} onCheckedChange={v => setForm({ ...form, isActive: v })} />
+              <Switch aria-label="Active" checked={form.isActive} onCheckedChange={v => setForm({ ...form, isActive: v })} />
               <label className="text-sm">Active</label>
             </div>
-            <Button className="w-full" onClick={handleSave} disabled={saving}>{saving ? "Saving..." : editing ? "Update" : "Create Workflow"}</Button>
+            <Button className="w-full" onClick={handleSave} disabled={saving}>{saving ? "Saving..." : editing ? "Update" : "Create"}</Button>
           </div>
         </DialogContent>
       </Dialog>
 
-      <div className="rounded-md border bg-white">
-        <Table>
+      <div className="rounded-md border bg-card">
+        <Table className="admin-table-cards">
           <TableHeader>
             <TableRow>
-              <TableHead>Workflow</TableHead>
-              <TableHead>Trigger</TableHead>
+              <TableHead>Automation</TableHead>
+              <TableHead>When</TableHead>
               <TableHead>Actions</TableHead>
               <TableHead>Runs</TableHead>
               <TableHead>Active</TableHead>
@@ -177,18 +177,18 @@ export default function WorkflowsClient({ data }: { data: Workflow[] }) {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {workflows.length === 0 && <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground py-8">No workflows yet.</TableCell></TableRow>}
+            {workflows.length === 0 && <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground py-8">No automations yet.</TableCell></TableRow>}
             {workflows.map(w => (
               <TableRow key={w.id}>
                 <TableCell className="font-medium">{w.name}</TableCell>
-                <TableCell><Badge variant="outline" className="text-xs">{TRIGGERS.find(t => t.value === w.trigger)?.label || w.trigger}</Badge></TableCell>
+                <TableCell data-label="When"><Badge variant="outline" className="text-xs">{TRIGGERS.find(t => t.value === w.trigger)?.label || w.trigger}</Badge></TableCell>
                 <TableCell className="text-sm text-muted-foreground">{w.actions.length} action{w.actions.length !== 1 ? "s" : ""}</TableCell>
-                <TableCell className="text-sm">{w._count.runs}</TableCell>
-                <TableCell><Switch checked={w.isActive} onCheckedChange={() => toggleActive(w)} /></TableCell>
-                <TableCell className="text-right">
+                <TableCell data-label="Runs" className="text-sm">{w._count.runs}</TableCell>
+                <TableCell data-label="Active"><Switch aria-label={`${w.name} is on`} checked={w.isActive} onCheckedChange={() => toggleActive(w)} /></TableCell>
+                <TableCell data-label="Edit" className="text-right">
                   <div className="flex justify-end gap-1">
-                    <Button size="sm" variant="ghost" onClick={() => openEdit(w)}><Pencil className="w-4 h-4" /></Button>
-                    <Button size="sm" variant="ghost" className="text-destructive" onClick={() => handleDelete(w.id)}><Trash2 className="w-4 h-4" /></Button>
+                    <Button aria-label="Edit" size="sm" variant="ghost" onClick={() => openEdit(w)}><Pencil className="w-4 h-4" /></Button>
+                    <Button aria-label="Delete" size="sm" variant="ghost" className="text-destructive" onClick={() => handleDelete(w.id)}><Trash2 className="w-4 h-4" /></Button>
                   </div>
                 </TableCell>
               </TableRow>

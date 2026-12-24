@@ -1,5 +1,8 @@
 "use client"
 
+import { Field } from "@/components/admin/ui/Field"
+import { confirmDialog } from "@/components/admin/ui/ConfirmDialog"
+import { apiAction } from "@/components/admin/ui/apiAction"
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -22,7 +25,7 @@ function emptyForm() {
 
 const FIELD_TYPES = [
   { value: "TEXT", label: "Text input" },
-  { value: "TEXTAREA", label: "Textarea" },
+  { value: "TEXTAREA", label: "Long text" },
   { value: "SELECT", label: "Dropdown" },
   { value: "CHECKBOX", label: "Checkbox" },
   { value: "DATE", label: "Date picker" },
@@ -65,17 +68,15 @@ export default function CheckoutFieldsClient({ data }: { data: CheckoutField[] }
   }
 
   async function handleDelete(id: string) {
-    if (!confirm("Delete this field?")) return
-    await fetch(`/api/admin/checkout-fields/${id}`, { method: "DELETE" })
-    toast.success("Deleted")
+    if (!(await confirmDialog({ title: "Delete this field?", description: "This cannot be undone.", confirmLabel: "Delete", tone: "danger" }))) return
+    const res = await apiAction(`/api/admin/checkout-fields/${id}`, { method: "DELETE", success: "Field deleted", error: "Could not delete the field" })
+    if (!res.ok) return
     setFields(fs => fs.filter(f => f.id !== id))
   }
 
   async function toggleActive(f: CheckoutField) {
-    await fetch(`/api/admin/checkout-fields/${f.id}`, {
-      method: "PATCH", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...f, isActive: !f.isActive }),
-    })
+    const res = await apiAction(`/api/admin/checkout-fields/${f.id}`, { method: "PATCH", body: { ...f, isActive: !f.isActive }, error: "Could not update the field" })
+    if (!res.ok) return
     setFields(fs => fs.map(x => x.id === f.id ? { ...x, isActive: !x.isActive } : x))
   }
 
@@ -90,39 +91,43 @@ export default function CheckoutFieldsClient({ data }: { data: CheckoutField[] }
           <DialogHeader><DialogTitle>{editing ? "Edit Checkout Field" : "Add Checkout Field"}</DialogTitle></DialogHeader>
           <div className="space-y-3 mt-2">
             <div>
-              <label className="text-sm font-medium">Label *</label>
-              <Input value={form.label} onChange={e => setForm({ ...form, label: e.target.value })} placeholder="Gift message" />
+              <Field label="Label" required>
+                <Input value={form.label} onChange={e => setForm({ ...form, label: e.target.value })} placeholder="Gift message" />
+              </Field>
             </div>
             <div>
-              <label className="text-sm font-medium">Placeholder</label>
-              <Input value={form.placeholder} onChange={e => setForm({ ...form, placeholder: e.target.value })} placeholder="Write your gift message here..." />
+              <Field label="Hint text inside the box">
+                <Input value={form.placeholder} onChange={e => setForm({ ...form, placeholder: e.target.value })} placeholder="Write your gift message here..." />
+              </Field>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid gap-3 sm:grid-cols-2">
               <div>
                 <label className="text-sm font-medium">Field type</label>
                 <Select value={form.type} onValueChange={v => setForm({ ...form, type: v ?? form.type })}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectTrigger aria-label="Field type"><SelectValue /></SelectTrigger>
                   <SelectContent>{FIELD_TYPES.map(t => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
               <div>
-                <label className="text-sm font-medium">Checkout step</label>
-                <Input type="number" min={1} max={3} value={form.step} onChange={e => setForm({ ...form, step: Number(e.target.value) })} />
+                <Field label="Checkout step">
+                  <Input type="number" min={1} max={3} value={form.step} onChange={e => setForm({ ...form, step: Number(e.target.value) })} />
+                </Field>
               </div>
             </div>
             {form.type === "SELECT" && (
               <div>
-                <label className="text-sm font-medium">Options (comma-separated)</label>
-                <Input value={form.options} onChange={e => setForm({ ...form, options: e.target.value })} placeholder="Option A, Option B, Option C" />
+                <Field label="Options (comma-separated)">
+                  <Input value={form.options} onChange={e => setForm({ ...form, options: e.target.value })} placeholder="Option A, Option B, Option C" />
+                </Field>
               </div>
             )}
             <div className="flex items-center gap-4">
               <label className="flex items-center gap-2 text-sm">
-                <Switch checked={form.isRequired} onCheckedChange={v => setForm({ ...form, isRequired: v })} />
+                <Switch aria-label="Required" checked={form.isRequired} onCheckedChange={v => setForm({ ...form, isRequired: v })} />
                 Required
               </label>
               <label className="flex items-center gap-2 text-sm">
-                <Switch checked={form.isActive} onCheckedChange={v => setForm({ ...form, isActive: v })} />
+                <Switch aria-label="Active" checked={form.isActive} onCheckedChange={v => setForm({ ...form, isActive: v })} />
                 Active
               </label>
             </div>
@@ -131,8 +136,8 @@ export default function CheckoutFieldsClient({ data }: { data: CheckoutField[] }
         </DialogContent>
       </Dialog>
 
-      <div className="rounded-md border bg-white">
-        <Table>
+      <div className="rounded-md border bg-card">
+        <Table className="admin-table-cards">
           <TableHeader>
             <TableRow>
               <TableHead>Label</TableHead>
@@ -148,14 +153,14 @@ export default function CheckoutFieldsClient({ data }: { data: CheckoutField[] }
             {fields.map(f => (
               <TableRow key={f.id}>
                 <TableCell className="font-medium">{f.label}</TableCell>
-                <TableCell><Badge variant="outline" className="text-xs">{f.type}</Badge></TableCell>
-                <TableCell className="text-sm">Step {f.step}</TableCell>
-                <TableCell className="text-sm">{f.isRequired ? "Yes" : "No"}</TableCell>
-                <TableCell><Switch checked={f.isActive} onCheckedChange={() => toggleActive(f)} /></TableCell>
+                <TableCell data-label="Type"><Badge variant="outline" className="text-xs">{FIELD_TYPES.find(t => t.value === f.type)?.label ?? f.type}</Badge></TableCell>
+                <TableCell data-label="Step" className="text-sm">Step {f.step}</TableCell>
+                <TableCell data-label="Required" className="text-sm">{f.isRequired ? "Yes" : "No"}</TableCell>
+                <TableCell data-label="Active"><Switch aria-label={`Show ${f.label} at checkout`} checked={f.isActive} onCheckedChange={() => toggleActive(f)} /></TableCell>
                 <TableCell className="text-right">
                   <div className="flex justify-end gap-1">
-                    <Button size="sm" variant="ghost" onClick={() => openEdit(f)}><Pencil className="w-4 h-4" /></Button>
-                    <Button size="sm" variant="ghost" className="text-destructive" onClick={() => handleDelete(f.id)}><Trash2 className="w-4 h-4" /></Button>
+                    <Button aria-label="Edit" size="sm" variant="ghost" onClick={() => openEdit(f)}><Pencil className="w-4 h-4" /></Button>
+                    <Button aria-label="Delete" size="sm" variant="ghost" className="text-destructive" onClick={() => handleDelete(f.id)}><Trash2 className="w-4 h-4" /></Button>
                   </div>
                 </TableCell>
               </TableRow>

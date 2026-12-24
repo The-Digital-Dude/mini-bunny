@@ -1,5 +1,6 @@
 "use client"
 
+import { uploadImage } from "@/lib/uploadImage"
 import { useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Upload, X, Loader2 } from "lucide-react"
@@ -18,23 +19,9 @@ export default function ImagePicker({ value, onChange, bucket }: Props) {
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   async function upload(file: File) {
-    if (!file.type.startsWith("image/")) {
-      toast.error("Only image files are allowed")
-      return
-    }
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error("File must be under 5MB")
-      return
-    }
     setUploading(true)
     try {
-      const fd = new FormData()
-      fd.append("file", file)
-      if (bucket) fd.append("bucket", bucket)
-      const res = await fetch("/api/admin/upload", { method: "POST", body: fd })
-      const data = await res.json()
-      if (!res.ok) throw new Error(data.error)
-      onChange(data.url)
+      onChange(await uploadImage(file, bucket))
       toast.success("Image uploaded")
     } catch (e: any) {
       toast.error(e.message || "Upload failed")
@@ -56,6 +43,7 @@ export default function ImagePicker({ value, onChange, bucket }: Props) {
           </div>
           <button
             type="button"
+            aria-label="Remove image"
             onClick={() => onChange("")}
             className="absolute -top-2 -right-2 rounded-full bg-destructive text-destructive-foreground w-5 h-5 flex items-center justify-center shadow"
           >
@@ -79,7 +67,7 @@ export default function ImagePicker({ value, onChange, bucket }: Props) {
               <Upload className="w-6 h-6 text-muted-foreground" />
               <p className="text-xs text-muted-foreground text-center">
                 Drop image here or click to browse<br />
-                <span className="text-[11px]">JPG, PNG, WEBP up to 5MB</span>
+                <span className="text-[11px]">JPG, PNG or WEBP. Large photos are shrunk for you.</span>
               </p>
             </>
           )}

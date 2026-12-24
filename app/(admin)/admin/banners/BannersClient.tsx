@@ -1,5 +1,8 @@
 "use client"
 
+import { uploadImage } from "@/lib/uploadImage"
+import { confirmDialog } from "@/components/admin/ui/ConfirmDialog"
+import { controlClass } from "@/components/admin/ui/Field"
 import { useState } from "react"
 import { toast } from "sonner"
 import { ArrowDown, ArrowUp, Trash2 } from "lucide-react"
@@ -20,18 +23,8 @@ export default function BannersClient({ initial }: { initial: HeroSlide[] }) {
       return n
     })
 
-  async function upload(file: File): Promise<string | null> {
-    const fd = new FormData()
-    fd.append("file", file)
-    fd.append("bucket", "banner-images")
-    const res = await fetch("/api/admin/upload", { method: "POST", body: fd })
-    const d = await res.json()
-    if (!res.ok || !d.url) {
-      toast.error(d.error || "Upload failed")
-      return null
-    }
-    return d.url
-  }
+  const upload = (file: File) =>
+    uploadImage(file, "banner-images").catch((e) => { toast.error(e.message); return null })
 
   async function addSlides(files: FileList | null) {
     if (!files?.length) return
@@ -48,10 +41,10 @@ export default function BannersClient({ initial }: { initial: HeroSlide[] }) {
     try {
       const res = await fetch("/api/admin/banners", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slides }) })
       const d = await res.json()
-      if (!res.ok) throw new Error(d.error || "Failed to save")
+      if (!res.ok) throw new Error(d.error || "Could not save")
       toast.success("Banners saved")
     } catch (e: any) {
-      toast.error(e.message || "Failed to save")
+      toast.error(e.message || "Could not save")
     } finally {
       setBusy(false)
     }
@@ -59,9 +52,9 @@ export default function BannersClient({ initial }: { initial: HeroSlide[] }) {
 
   return (
     <div className="space-y-4">
-      {slides.length === 0 && <p className="rounded-xl border bg-white p-6 text-sm text-muted-foreground">No banners yet. The homepage shows its standard hero until you add one.</p>}
+      {slides.length === 0 && <p className="rounded-2xl border border-border bg-card shadow-bunny-soft p-6 text-sm text-muted-foreground">No banners yet. The homepage shows its standard hero until you add one.</p>}
       {slides.map((s, i) => (
-        <div key={s.image} className="grid gap-4 rounded-xl border bg-white p-4 md:grid-cols-[240px_1fr]">
+        <div key={s.image} className="grid gap-4 rounded-2xl border border-border bg-card shadow-bunny-soft p-4 md:grid-cols-[240px_1fr]">
           <div className="space-y-2">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={s.image} alt="" className="aspect-video w-full rounded-lg object-cover" />
@@ -89,7 +82,7 @@ export default function BannersClient({ initial }: { initial: HeroSlide[] }) {
             <label className="text-xs font-medium">Opens this page<Input value={s.link} placeholder="/shop?category=toys" onChange={(e) => update(i, { link: e.target.value })} /></label>
             <label className="text-xs font-medium">
               Keep which side on phones
-              <select className="mt-1 h-9 w-full rounded-md border bg-background px-2 text-sm" value={s.focus} onChange={(e) => update(i, { focus: e.target.value as HeroSlide["focus"] })}>
+              <select className={`mt-1 ${controlClass}`} value={s.focus} onChange={(e) => update(i, { focus: e.target.value as HeroSlide["focus"] })}>
                 <option value="left">Left</option>
                 <option value="center">Middle</option>
                 <option value="right">Right</option>
@@ -99,7 +92,9 @@ export default function BannersClient({ initial }: { initial: HeroSlide[] }) {
             <div className="flex justify-end gap-1">
               <Button type="button" variant="outline" size="icon" aria-label="Move up" disabled={i === 0} onClick={() => move(i, -1)}><ArrowUp className="h-4 w-4" /></Button>
               <Button type="button" variant="outline" size="icon" aria-label="Move down" disabled={i === slides.length - 1} onClick={() => move(i, 1)}><ArrowDown className="h-4 w-4" /></Button>
-              <Button type="button" variant="outline" size="icon" aria-label="Remove slide" onClick={() => setSlides((l) => l.filter((_, j) => j !== i))}><Trash2 className="h-4 w-4" /></Button>
+              <Button type="button" variant="outline" size="icon" aria-label="Remove slide" onClick={async () => {
+                if (await confirmDialog({ title: "Remove this slide?", description: "It disappears from the homepage when you save.", confirmLabel: "Remove", tone: "danger" })) setSlides((l) => l.filter((x) => x.image !== s.image))
+              }}><Trash2 className="h-4 w-4" /></Button>
             </div>
           </div>
         </div>

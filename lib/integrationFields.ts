@@ -2,7 +2,7 @@
 // Pure metadata (safe to import in client components). Values live in the `settings` table;
 // the matching environment variable is used only when nothing is saved there.
 
-export type IntegrationGroup = "sms" | "steadfast" | "carrybee" | "pathao" | "whatsapp" | "sslcommerz" | "uddoktapay" | "meta"
+export type IntegrationGroup = "sms" | "steadfast" | "carrybee" | "pathao" | "whatsapp" | "sslcommerz" | "uddoktapay" | "meta" | "fraud"
 
 export type IntegrationField = {
   key: string
@@ -19,6 +19,7 @@ export const INTEGRATION_GROUPS: { id: IntegrationGroup; title: string; descript
   { id: "sms", title: "SMS (BulkSMSBD)", description: "Order status texts to customers (confirmed, shipped, delivered, cancelled)." },
   { id: "steadfast", title: "Steadfast Courier", description: "One-click parcel booking and delivery status sync." },
   { id: "carrybee", title: "Carrybee Courier", description: "Parcel booking and delivery status sync." },
+  { id: "fraud", title: "Courier Fraud Check", description: "A customer's delivery record across Steadfast, Pathao, RedX, Carrybee and Paperfly. Their phone number is sent to this service only when you press Check." },
   { id: "pathao", title: "Pathao Courier", description: "Pathao merchant API credentials." },
   { id: "sslcommerz", title: "SSLCommerz", description: "Card and mobile banking payments. Appears at checkout once store ID and password are saved." },
   { id: "uddoktapay", title: "UddoktaPay", description: "bKash/Nagad/Rocket gateway. Appears at checkout once URL and API key are saved." },
@@ -43,6 +44,10 @@ export const INTEGRATION_FIELDS: IntegrationField[] = [
   { key: "carrybee_store_id", env: "CARRYBEE_STORE_ID", group: "carrybee", label: "Pickup store ID", secret: false, hint: "Save the keys, then press Load stores." },
   { key: "carrybee_base_url", env: "CARRYBEE_BASE_URL", group: "carrybee", label: "API base URL (optional)", secret: false, placeholder: "https://developers.carrybee.com", hint: "For testing use https://sandbox.carrybee.com with sandbox keys." },
   { key: "carrybee_webhook_secret", env: "CARRYBEE_WEBHOOK_SECRET", group: "carrybee", label: "Webhook secret", secret: true, hint: "The secret from Carrybee → Webhook Integration. Without it, courier updates are refused." },
+
+  { key: "fraud_api_key", env: "FRAUD_API_KEY", group: "fraud", label: "API key", secret: true, hint: "From your account at fraudchecker.smartposbd.com." },
+  { key: "fraud_api_domain", env: "FRAUD_API_DOMAIN", group: "fraud", label: "Locked website (only if the key has Domain Lock)", secret: false, placeholder: "minibunnybd.com" },
+  { key: "fraud_api_base_url", env: "FRAUD_API_BASE_URL", group: "fraud", label: "API base URL (optional)", secret: false, placeholder: "https://fraudchecker.smartposbd.com" },
 
   { key: "pathao_client_id", env: "PATHAO_CLIENT_ID", group: "pathao", label: "Client ID", secret: false },
   { key: "pathao_client_secret", env: "PATHAO_CLIENT_SECRET", group: "pathao", label: "Client secret", secret: true },

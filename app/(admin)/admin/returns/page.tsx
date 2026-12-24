@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/admin/ui/AdminPageHeader"
 import prisma from "@/lib/prisma"
 import { requireAdmin } from "@/lib/auth"
 import { redirect } from "next/navigation"
@@ -17,11 +18,8 @@ export default async function ReturnsPage() {
   })
 
   return (
-    <div className="p-6 space-y-6 max-w-6xl mx-auto">
-      <div>
-        <h1 className="text-2xl font-bold">Returns & RMA</h1>
-        <p className="text-sm text-muted-foreground mt-1">Review and approve customer return requests.</p>
-      </div>
+    <div className="space-y-6">
+      <PageHeader title="Returns" description="Review and answer customer return requests." />
       <ReturnsClient data={JSON.parse(JSON.stringify(returns))} />
     </div>
   )

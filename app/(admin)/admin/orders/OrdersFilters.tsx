@@ -11,10 +11,12 @@ const STATUS_TABS = [
   { value: "PENDING", label: "Pending" },
   { value: "CONFIRMED", label: "Confirmed" },
   { value: "PROCESSING", label: "Processing" },
+  { value: "PACKED", label: "Packed" },
   { value: "SHIPPED", label: "Shipped" },
   { value: "PARTIALLY_DELIVERED", label: "Partly delivered" },
   { value: "DELIVERED", label: "Delivered" },
   { value: "CANCELLED", label: "Cancelled" },
+  { value: "RETURNED", label: "Returned" },
 ]
 
 export default function OrdersFilters({
@@ -49,7 +51,7 @@ export default function OrdersFilters({
   const hasActiveFilters = Boolean(currentSearch || currentStatus || currentPayment || currentChannel)
 
   return (
-    <div className="border-b border-slate-100 bg-white p-4 space-y-3.5">
+    <div className="border-b border-border bg-card p-4 space-y-3.5">
       {/* Quick Status Tabs */}
       <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
         {STATUS_TABS.map((tab) => {
@@ -62,8 +64,8 @@ export default function OrdersFilters({
               className={cn(
                 "px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all duration-150",
                 isActive
-                  ? "bg-slate-900 text-white shadow-xs"
-                  : "bg-slate-100 text-slate-600 hover:bg-slate-200/70 hover:text-slate-900"
+                  ? "bg-primary text-white shadow-xs"
+                  : "bg-muted text-muted-foreground hover:bg-muted/70 hover:text-foreground"
               )}
             >
               {tab.label}
@@ -75,11 +77,12 @@ export default function OrdersFilters({
       {/* Search Input & Select Filter Row */}
       <div className="flex flex-col sm:flex-row items-center gap-3">
         <div className="relative w-full sm:max-w-md">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400 pointer-events-none" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
           <input
             type="search"
+            aria-label="Search orders"
             defaultValue={currentSearch}
-            placeholder="Search by order #, parent name, or phone..."
+            placeholder="Search by order #, customer name, or phone..."
             onChange={(e) => {
               const v = e.target.value
               clearTimeout((window as any)._orderSearchTimer)
@@ -88,15 +91,16 @@ export default function OrdersFilters({
                 350
               )
             }}
-            className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50/70 pl-9 pr-3 text-xs text-slate-900 placeholder:text-slate-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition-all"
+            className="h-9 w-full rounded-xl border border-border bg-muted/70 pl-9 pr-3 text-xs text-foreground placeholder:text-muted-foreground focus:bg-card   transition-all"
           />
         </div>
 
         <div className="flex items-center gap-2 w-full sm:w-auto ml-auto">
           <select
             value={currentChannel}
+            aria-label="Sales channel"
             onChange={(e) => update("channel", e.target.value)}
-            className="h-9 rounded-xl border border-slate-200 bg-slate-50/70 px-3 text-xs font-medium text-slate-700 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition-all"
+            className="h-9 rounded-xl border border-border bg-muted/70 px-3 text-xs font-medium text-foreground focus:bg-card   transition-all"
           >
             <option value="">All Channels</option>
             {CHANNELS.map((c) => (
@@ -105,8 +109,9 @@ export default function OrdersFilters({
           </select>
           <select
             value={currentPayment}
+            aria-label="Payment method"
             onChange={(e) => update("paymentMethod", e.target.value)}
-            className="h-9 rounded-xl border border-slate-200 bg-slate-50/70 px-3 text-xs font-medium text-slate-700 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition-all"
+            className="h-9 rounded-xl border border-border bg-muted/70 px-3 text-xs font-medium text-foreground focus:bg-card   transition-all"
           >
             <option value="">All Payment Methods</option>
             <option value="BKASH">bKash</option>
@@ -119,9 +124,9 @@ export default function OrdersFilters({
           {hasActiveFilters && (
             <button
               onClick={clearAll}
-              className="inline-flex items-center gap-1 h-9 px-3 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors"
+              className="inline-flex items-center gap-1 h-9 px-3 rounded-xl border border-border text-xs font-semibold text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
             >
-              <X className="w-3.5 h-3.5 text-slate-500" />
+              <X className="w-3.5 h-3.5 text-muted-foreground" />
               <span>Reset</span>
             </button>
           )}

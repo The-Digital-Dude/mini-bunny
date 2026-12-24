@@ -1,3 +1,4 @@
+import { withoutCost } from "@/lib/utils"
 import { NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
 import { auth } from "@/lib/auth"
@@ -12,7 +13,7 @@ export async function GET(req: Request) {
     include: { product: { include: { images: { take: 1 }, variants: { take: 1 } } } },
     orderBy: { createdAt: "desc" },
   })
-  return NextResponse.json(items)
+  return NextResponse.json(withoutCost(items))
 }
 
 export async function POST(req: Request) {

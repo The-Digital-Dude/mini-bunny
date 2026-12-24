@@ -1,3 +1,5 @@
+import { StatusBadge } from "@/components/admin/ui/StatusBadge"
+import { PageHeader } from "@/components/admin/ui/AdminPageHeader"
 import prisma from "@/lib/prisma"
 import ContactInbox from "./ContactInbox"
 
@@ -11,14 +13,11 @@ export default async function ContactInboxPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-3">
-        <h1 className="text-3xl font-bold tracking-tight">Contact Inbox</h1>
-        {unread > 0 && (
-          <span className="bg-primary text-primary-foreground text-xs px-2 py-0.5 rounded-full">
-            {unread} unread
-          </span>
-        )}
-      </div>
+      <PageHeader
+        title="Messages"
+        description="Messages from the contact form (latest 100)."
+        badge={unread > 0 ? <StatusBadge status="OPEN" label={`${unread} unread`} /> : undefined}
+      />
       <ContactInbox messages={messages as any} />
     </div>
   )

@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/admin/ui/AdminPageHeader"
 import prisma from "@/lib/prisma"
 import { requireAdmin } from "@/lib/auth"
 import { redirect } from "next/navigation"
@@ -30,31 +31,28 @@ export default async function AbandonedCartsPage({ searchParams }: { searchParam
   const recoveredTotal = Number(recoveredAgg._sum.subtotal ?? 0)
 
   return (
-    <div className="p-6 space-y-6 max-w-5xl mx-auto">
-      <div>
-        <h1 className="text-2xl font-bold">Abandoned Carts</h1>
-        <p className="text-sm text-muted-foreground mt-1">Carts abandoned without completing checkout.</p>
-      </div>
+    <div className="space-y-6">
+      <PageHeader title="Abandoned carts" description="Carts left without finishing checkout." />
 
       <div className="grid grid-cols-3 gap-4">
-        <div className="rounded-lg border p-4 bg-white">
+        <div className="rounded-lg border p-4 bg-card">
           <p className="text-sm text-muted-foreground">Total Abandoned</p>
           <p className="text-2xl font-bold mt-1">{cartCount}</p>
           <p className="text-xs text-muted-foreground mt-0.5">৳{total.toLocaleString()} at stake</p>
         </div>
-        <div className="rounded-lg border p-4 bg-white">
+        <div className="rounded-lg border p-4 bg-card">
           <p className="text-sm text-muted-foreground">Recovered</p>
-          <p className="text-2xl font-bold mt-1 text-green-600">{recovered.length}</p>
+          <p className="text-2xl font-bold mt-1 text-success">{recovered.length}</p>
           <p className="text-xs text-muted-foreground mt-0.5">৳{recoveredTotal.toLocaleString()} recovered</p>
         </div>
-        <div className="rounded-lg border p-4 bg-white">
+        <div className="rounded-lg border p-4 bg-card">
           <p className="text-sm text-muted-foreground">Recovery Rate</p>
           <p className="text-2xl font-bold mt-1">{cartCount > 0 ? Math.round(recovered.length / cartCount * 100) : 0}%</p>
         </div>
       </div>
 
-      <div className="rounded-md border bg-white overflow-x-auto">
-        <table className="w-full text-sm">
+      <div className="rounded-md border bg-card overflow-x-auto">
+        <table className="admin-table-cards w-full text-sm">
           <thead className="border-b bg-muted/30">
             <tr>
               <th className="text-left px-4 py-3 font-medium text-muted-foreground">Contact</th>
@@ -78,16 +76,16 @@ export default async function AbandonedCartsPage({ searchParams }: { searchParam
                     <div>{cart.phone || cart.email || <span className="text-muted-foreground">Anonymous</span>}</div>
                     {cart.phone && cart.email && <div className="text-xs text-muted-foreground">{cart.email}</div>}
                   </td>
-                  <td className="px-4 py-3 text-muted-foreground">{items.length} item(s)</td>
-                  <td className="px-4 py-3 font-mono font-medium">৳{Number(cart.subtotal).toLocaleString()}</td>
-                  <td className="px-4 py-3">{emailsSent}/3</td>
-                  <td className="px-4 py-3">
+                  <td data-label="Items" className="px-4 py-3 text-muted-foreground">{items.length} item(s)</td>
+                  <td data-label="Value" className="px-4 py-3 font-mono font-medium">৳{Number(cart.subtotal).toLocaleString()}</td>
+                  <td data-label="Reminders" className="px-4 py-3">{emailsSent}/3</td>
+                  <td data-label="Status" className="px-4 py-3">
                     <Badge variant={cart.recoveredAt ? "default" : "secondary"}>
                       {cart.recoveredAt ? "Recovered" : "Abandoned"}
                     </Badge>
                   </td>
-                  <td className="px-4 py-3 text-muted-foreground">{new Date(cart.createdAt).toLocaleDateString()}</td>
-                  <td className="px-4 py-3">
+                  <td data-label="Date" className="px-4 py-3 text-muted-foreground">{new Date(cart.createdAt).toLocaleDateString()}</td>
+                  <td data-label="Remind" className="px-4 py-3">
                     {cart.phone && !cart.recoveredAt ? (
                       <a
                         href={buildWaLink(cart.phone, fillReminder(text.abandoned_whatsapp_message, {
@@ -98,7 +96,7 @@ export default async function AbandonedCartsPage({ searchParams }: { searchParam
                         }))}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-xs font-semibold text-[#0D4478] underline"
+                        className="text-xs font-semibold text-primary underline"
                       >
                         WhatsApp
                       </a>

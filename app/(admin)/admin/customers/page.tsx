@@ -118,14 +118,10 @@ export default async function CustomersPage({
   return (
     <div className="space-y-6">
       <AdminPageHeader
-        title="Parents & Customers"
+        title="All customers"
         description="View customer profiles, order history, VIP tiers, and account status."
-        breadcrumbs={[
-          { label: "Admin", href: "/admin" },
-          { label: "Customers" },
-        ]}
         badge={
-          <span className="rounded-full bg-slate-200/70 px-2.5 py-0.5 text-xs font-bold text-slate-700">
+          <span className="rounded-full bg-border px-2.5 py-0.5 text-xs font-bold text-foreground">
             {total} Profiles
           </span>
         }

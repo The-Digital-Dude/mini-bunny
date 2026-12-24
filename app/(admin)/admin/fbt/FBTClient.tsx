@@ -1,4 +1,5 @@
 "use client"
+import { confirmDialog } from "@/components/admin/ui/ConfirmDialog"
 import { useState } from "react"
 import Image from "next/image"
 import { Plus, Trash2, Search, ChevronDown, ChevronUp } from "lucide-react"
@@ -37,6 +38,7 @@ export default function FBTClient({ products, initialPairs }: { products: Produc
   }
 
   const removePair = async (pairId: string) => {
+    if (!(await confirmDialog({ title: "Remove this suggestion?", description: "It will no longer show on the product page.", confirmLabel: "Remove", tone: "danger" }))) return
     const res = await fetch("/api/admin/fbt", {
       method: "DELETE",
       headers: { "Content-Type": "application/json" },
@@ -53,14 +55,16 @@ export default function FBTClient({ products, initialPairs }: { products: Produc
 
   return (
     <div className="space-y-4">
+      {products.length >= 500 && <p className="text-sm text-muted-foreground">Only the first 500 products are listed.</p>}
       {/* Global search */}
       <div className="relative max-w-sm">
         <Search className="absolute left-3 top-2.5 w-4 h-4 text-muted-foreground" />
         <input
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
+          aria-label="Filter products"
           placeholder="Filter products…"
-          className="w-full pl-9 pr-3 py-2 text-sm border rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-400"
+          className="w-full pl-9 pr-3 py-2 text-sm border rounded-lg focus:outline-none focus:ring-2 focus:ring-ring"
         />
       </div>
 
@@ -76,7 +80,7 @@ export default function FBTClient({ products, initialPairs }: { products: Produc
           ).slice(0, 6)
 
           return (
-            <div key={primary.id} className="border rounded-xl bg-white overflow-hidden">
+            <div key={primary.id} className="border rounded-xl bg-card overflow-hidden">
               {/* Primary row header */}
               <div className="flex items-center gap-3 px-4 py-3">
                 {primary.images[0] && (
@@ -89,17 +93,18 @@ export default function FBTClient({ products, initialPairs }: { products: Produc
                 {/* Existing pairs inline */}
                 <div className="hidden sm:flex items-center gap-2 flex-wrap">
                   {myPairs.map((pair) => (
-                    <div key={pair.id} className="flex items-center gap-1.5 bg-slate-100 rounded-full pl-1 pr-2 py-0.5">
+                    <div key={pair.id} className="flex items-center gap-1.5 bg-muted rounded-full pl-1 pr-2 py-0.5">
                       {pair.secondary?.images?.[0] && (
                         <div className="relative w-5 h-5 rounded-full overflow-hidden shrink-0">
                           <Image src={pair.secondary.images[0].url} alt={pair.secondary.name} fill sizes="20px" className="object-cover" />
                         </div>
                       )}
-                      <span className="text-xs text-slate-700 max-w-[100px] truncate">{pair.secondary?.name}</span>
+                      <span className="text-xs text-foreground max-w-[100px] truncate">{pair.secondary?.name}</span>
                       <button
                         onClick={() => removePair(pair.id)}
-                        className="text-slate-500 hover:text-red-500 transition-colors ml-0.5"
+                        className="text-muted-foreground hover:text-danger transition-colors ml-0.5"
                         title="Remove"
+                        aria-label={`Remove ${pair.secondary?.name}`}
                       >
                         ×
                       </button>
@@ -112,8 +117,10 @@ export default function FBTClient({ products, initialPairs }: { products: Produc
 
                 <button
                   onClick={() => setExpanded((prev) => ({ ...prev, [primary.id]: !isOpen }))}
-                  className="ml-2 p-1.5 rounded-lg hover:bg-slate-100 text-muted-foreground transition-colors"
-                  title={isOpen ? "Collapse" : "Add / manage"}
+                  className="ml-2 inline-flex h-10 w-10 items-center justify-center rounded-lg hover:bg-muted text-muted-foreground transition-colors"
+                  title={isOpen ? "Close" : "Add or manage"}
+                  aria-label={`${isOpen ? "Close" : "Add suggestions for"} ${primary.name}`}
+                  aria-expanded={isOpen}
                 >
                   {isOpen ? <ChevronUp className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
                 </button>
@@ -121,15 +128,15 @@ export default function FBTClient({ products, initialPairs }: { products: Produc
 
               {/* Expanded: add new pair + full list on mobile */}
               {isOpen && (
-                <div className="border-t bg-slate-50 px-4 py-3 space-y-3">
+                <div className="border-t bg-muted px-4 py-3 space-y-3">
                   {/* Mobile pairs list */}
                   {myPairs.length > 0 && (
                     <div className="sm:hidden space-y-1">
                       {myPairs.map((pair) => (
                         <div key={pair.id} className="flex items-center gap-2">
                           <span className="text-sm flex-1 truncate">{pair.secondary?.name}</span>
-                          <span className="text-xs text-muted-foreground">score {pair.score}</span>
-                          <button onClick={() => removePair(pair.id)} className="p-1 text-red-400 hover:text-red-600">
+                          <span className="text-xs text-muted-foreground">order {pair.score}</span>
+                          <button aria-label={`Remove ${pair.secondary?.name}`} onClick={() => removePair(pair.id)} className="inline-flex h-10 w-10 items-center justify-center text-danger hover:text-danger">
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         </div>
@@ -144,11 +151,12 @@ export default function FBTClient({ products, initialPairs }: { products: Produc
                       <input
                         value={q}
                         onChange={(e) => { setSearch((p) => ({ ...p, [primary.id]: e.target.value })); setSelected((p) => ({ ...p, [primary.id]: "" })) }}
-                        placeholder="Search product to suggest…"
-                        className="w-full pl-8 pr-3 py-2 text-sm border rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-400 bg-white"
+                        aria-label="Search product to suggest"
+                      placeholder="Search product to suggest…"
+                        className="w-full pl-8 pr-3 py-2 text-sm border rounded-lg focus:outline-none focus:ring-2 focus:ring-ring bg-card"
                       />
                       {q && !selected[primary.id] && (
-                        <div className="absolute z-10 top-full mt-1 w-full bg-white border rounded-lg shadow-md divide-y max-h-40 overflow-y-auto">
+                        <div className="absolute z-10 top-full mt-1 w-full bg-card border rounded-lg shadow-md divide-y max-h-40 overflow-y-auto">
                           {suggestions.length === 0 ? (
                             <p className="text-xs text-muted-foreground px-3 py-2">
                               {pairedIds.size >= products.length - 1 ? "All products already paired." : "No matches."}
@@ -157,7 +165,7 @@ export default function FBTClient({ products, initialPairs }: { products: Produc
                             <button
                               key={p.id}
                               onClick={() => { setSelected((prev) => ({ ...prev, [primary.id]: p.id })); setSearch((prev) => ({ ...prev, [primary.id]: p.name })) }}
-                              className="w-full flex items-center gap-2 px-3 py-2 hover:bg-slate-50 text-left"
+                              className="w-full flex items-center gap-2 px-3 py-2 hover:bg-muted text-left"
                             >
                               {p.images[0] && (
                                 <div className="relative w-7 h-7 rounded overflow-hidden shrink-0">
@@ -176,20 +184,21 @@ export default function FBTClient({ products, initialPairs }: { products: Produc
                       max="100"
                       value={score[primary.id] || "1"}
                       onChange={(e) => setScore((prev) => ({ ...prev, [primary.id]: e.target.value }))}
-                      className="w-14 border rounded-lg px-2 py-2 text-sm text-center focus:outline-none focus:ring-2 focus:ring-amber-400"
-                      title="Score (higher = shown first)"
+                      className="w-14 border rounded-lg px-2 py-2 text-sm text-center focus:outline-none focus:ring-2 focus:ring-ring"
+                      aria-label="Display order (higher shows first)"
+                    title="Higher shows first"
                     />
                     <button
                       onClick={() => addPair(primary.id)}
                       disabled={!selected[primary.id]}
-                      className="flex items-center gap-1.5 px-3 py-2 bg-amber-500 text-white rounded-lg text-sm font-medium hover:bg-amber-600 disabled:opacity-40 transition-colors whitespace-nowrap"
+                      className="flex items-center gap-1.5 px-3 py-2 bg-primary text-white rounded-xl text-sm font-medium hover:bg-primary/90 disabled:opacity-40 transition-colors whitespace-nowrap"
                     >
                       <Plus className="w-4 h-4" /> Add
                     </button>
                   </div>
 
                   {/* Desktop score legend */}
-                  <p className="text-xs text-muted-foreground">Score = display priority (higher shown first). You can add as many suggestions as you like.</p>
+                  <p className="text-xs text-muted-foreground">The number sets the order: higher shows first. Add as many suggestions as you like.</p>
                 </div>
               )}
             </div>

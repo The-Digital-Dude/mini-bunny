@@ -134,7 +134,8 @@ async function call(path: string, body?: unknown) {
     signal: AbortSignal.timeout(20_000),
   })
   const data = await res.json().catch(() => null)
-  if (!res.ok || !data || (data.status && Number(data.status) !== 200)) {
+  // success is 200 on some endpoints and 1 on others, so only an error code counts as failure
+  if (!res.ok || !data || Number(data.status) >= 400) {
     throw new Error(data?.message || data?.error || `Steadfast answered ${res.status}`)
   }
   return data

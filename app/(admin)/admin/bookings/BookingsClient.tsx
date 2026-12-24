@@ -1,12 +1,15 @@
 "use client"
 
+import { Field } from "@/components/admin/ui/Field"
+import { confirmDialog } from "@/components/admin/ui/ConfirmDialog"
+import { apiAction } from "@/components/admin/ui/apiAction"
+import { StatusBadge, statusLabel } from "@/components/admin/ui/StatusBadge"
 import { useState } from "react"
 import { usePagination, Pager } from "@/components/admin/Pager"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { Badge } from "@/components/ui/badge"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { PlusCircle, Pencil, Trash2, Calendar } from "lucide-react"
@@ -17,13 +20,6 @@ type Booking = {
   id: string; serviceId: string; guestName: string | null; guestEmail: string | null
   guestPhone: string | null; bookingDate: string; status: string; note: string | null
   adminNote: string | null; service: { name: string; price: number; durationMins: number }
-}
-
-const STATUS_COLORS: Record<string, string> = {
-  PENDING: "bg-yellow-100 text-yellow-800",
-  CONFIRMED: "bg-blue-100 text-blue-800",
-  COMPLETED: "bg-green-100 text-green-800",
-  CANCELLED: "bg-red-100 text-red-800",
 }
 
 function ServiceForm({ editing, onSave, onClose }: { editing: Service | null; onSave: () => void; onClose: () => void }) {
@@ -46,10 +42,16 @@ function ServiceForm({ editing, onSave, onClose }: { editing: Service | null; on
 
   return (
     <div className="space-y-3">
-      <div><label className="text-sm font-medium">Service name *</label><Input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="Personal Styling Session" /></div>
-      <div className="grid grid-cols-2 gap-3">
-        <div><label className="text-sm font-medium">Price (৳)</label><Input type="number" value={form.price} onChange={e => setForm({ ...form, price: e.target.value })} /></div>
-        <div><label className="text-sm font-medium">Duration (mins)</label><Input type="number" value={form.durationMins} onChange={e => setForm({ ...form, durationMins: e.target.value })} /></div>
+      <div><Field label="Service name" required>
+  <Input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="Personal Styling Session" />
+</Field></div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div><Field label="Price (৳)">
+  <Input type="number" value={form.price} onChange={e => setForm({ ...form, price: e.target.value })} />
+</Field></div>
+        <div><Field label="Duration (mins)">
+  <Input type="number" value={form.durationMins} onChange={e => setForm({ ...form, durationMins: e.target.value })} />
+</Field></div>
       </div>
       <Button className="w-full" onClick={save} disabled={saving}>{saving ? "Saving..." : editing ? "Update" : "Create"}</Button>
     </div>
@@ -72,24 +74,22 @@ export default function BookingsClient({ bookings: initialBookings, services: in
   }
 
   async function deleteService(id: string) {
-    if (!confirm("Delete service?")) return
-    await fetch(`/api/admin/booking-services/${id}`, { method: "DELETE" })
-    toast.success("Deleted"); refreshData()
+    if (!(await confirmDialog({ title: "Delete this service?", description: "This cannot be undone.", confirmLabel: "Delete", tone: "danger" }))) return
+    const res = await apiAction(`/api/admin/booking-services/${id}`, { method: "DELETE", success: "Service deleted", error: "Could not delete" })
+    if (res.ok) refreshData()
   }
 
   async function updateBooking() {
     if (!editingBooking) return
-    await fetch(`/api/admin/bookings/${editingBooking.id}`, {
-      method: "PATCH", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status: newStatus || editingBooking.status, adminNote }),
-    })
-    toast.success("Updated"); setEditingBooking(null); refreshData()
+    const res = await apiAction(`/api/admin/bookings/${editingBooking.id}`, { method: "PATCH", body: { status: newStatus || editingBooking.status, adminNote }, success: "Booking updated", error: "Could not update the booking" })
+    if (!res.ok) return
+    setEditingBooking(null); refreshData()
   }
 
   async function deleteBooking(id: string) {
-    if (!confirm("Delete booking?")) return
-    await fetch(`/api/admin/bookings/${id}`, { method: "DELETE" })
-    toast.success("Deleted"); refreshData()
+    if (!(await confirmDialog({ title: "Delete this booking?", description: "This cannot be undone.", confirmLabel: "Delete", tone: "danger" }))) return
+    const res = await apiAction(`/api/admin/bookings/${id}`, { method: "DELETE", success: "Booking deleted", error: "Could not delete" })
+    if (res.ok) refreshData()
   }
 
   return (
@@ -100,8 +100,8 @@ export default function BookingsClient({ bookings: initialBookings, services: in
       </TabsList>
 
       <TabsContent value="bookings" className="space-y-4 mt-4">
-        <div className="rounded-md border bg-white">
-          <Table>
+        <div className="rounded-md border bg-card">
+          <Table className="admin-table-cards">
             <TableHeader>
               <TableRow>
                 <TableHead>Date & Time</TableHead>
@@ -116,13 +116,13 @@ export default function BookingsClient({ bookings: initialBookings, services: in
               {pg.pageItems.map(b => (
                 <TableRow key={b.id}>
                   <TableCell className="text-sm font-medium">{new Date(b.bookingDate).toLocaleString("en-BD", { dateStyle: "medium", timeStyle: "short" })}</TableCell>
-                  <TableCell className="text-sm">{b.service.name}<br /><span className="text-xs text-muted-foreground">{b.service.durationMins}min · ৳{Number(b.service.price).toLocaleString()}</span></TableCell>
-                  <TableCell className="text-sm">{b.guestName || "—"}<br /><span className="text-xs text-muted-foreground">{b.guestEmail || ""}</span></TableCell>
-                  <TableCell><span className={`text-xs font-medium px-2 py-0.5 rounded-full ${STATUS_COLORS[b.status] || ""}`}>{b.status}</span></TableCell>
+                  <TableCell data-label="Service" className="text-sm">{b.service.name}<br /><span className="text-xs text-muted-foreground">{b.service.durationMins}min · ৳{Number(b.service.price).toLocaleString()}</span></TableCell>
+                  <TableCell data-label="Customer" className="text-sm">{b.guestName || "—"}<br /><span className="text-xs text-muted-foreground">{[b.guestPhone, b.guestEmail].filter(Boolean).join(" · ")}</span></TableCell>
+                  <TableCell data-label="Status"><StatusBadge status={b.status} /></TableCell>
                   <TableCell className="text-right">
                     <div className="flex justify-end gap-1">
-                      <Button size="sm" variant="ghost" onClick={() => { setEditingBooking(b); setNewStatus(b.status); setAdminNote(b.adminNote || "") }}><Pencil className="w-4 h-4" /></Button>
-                      <Button size="sm" variant="ghost" className="text-destructive" onClick={() => deleteBooking(b.id)}><Trash2 className="w-4 h-4" /></Button>
+                      <Button aria-label="Edit" size="sm" variant="ghost" onClick={() => { setEditingBooking(b); setNewStatus(b.status); setAdminNote(b.adminNote || "") }}><Pencil className="w-4 h-4" /></Button>
+                      <Button aria-label="Delete" size="sm" variant="ghost" className="text-destructive" onClick={() => deleteBooking(b.id)}><Trash2 className="w-4 h-4" /></Button>
                     </div>
                   </TableCell>
                 </TableRow>
@@ -139,16 +139,16 @@ export default function BookingsClient({ bookings: initialBookings, services: in
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {services.map(s => (
-            <div key={s.id} className="border rounded-xl p-4 bg-white space-y-2">
+            <div key={s.id} className="rounded-2xl border border-border bg-card p-4 shadow-bunny-soft space-y-2">
               <div className="flex items-start justify-between">
                 <h3 className="font-semibold">{s.name}</h3>
-                <Badge variant={s.isActive ? "default" : "secondary"}>{s.isActive ? "Active" : "Off"}</Badge>
+                <StatusBadge status={s.isActive ? "ACTIVE" : "INACTIVE"} />
               </div>
               <p className="text-xl font-bold">৳{Number(s.price).toLocaleString()}</p>
               <p className="text-sm text-muted-foreground">{s.durationMins} minutes per session</p>
               <div className="flex gap-2">
                 <Button size="sm" variant="outline" className="flex-1" onClick={() => { setEditingService(s); setServiceDialog(true) }}><Pencil className="w-3 h-3 mr-1" />Edit</Button>
-                <Button size="sm" variant="ghost" className="text-destructive" onClick={() => deleteService(s.id)}><Trash2 className="w-4 h-4" /></Button>
+                <Button aria-label="Delete" size="sm" variant="ghost" className="text-destructive" onClick={() => deleteService(s.id)}><Trash2 className="w-4 h-4" /></Button>
               </div>
             </div>
           ))}
@@ -168,12 +168,12 @@ export default function BookingsClient({ bookings: initialBookings, services: in
           <DialogHeader><DialogTitle>Update Booking</DialogTitle></DialogHeader>
           <div className="space-y-3 mt-2">
             <Select value={newStatus} onValueChange={v => setNewStatus(v ?? newStatus)}>
-              <SelectTrigger><SelectValue placeholder="Status" /></SelectTrigger>
+              <SelectTrigger aria-label="Booking status"><SelectValue placeholder="Status" /></SelectTrigger>
               <SelectContent>
-                {["PENDING", "CONFIRMED", "COMPLETED", "CANCELLED"].map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                {["PENDING", "CONFIRMED", "COMPLETED", "CANCELLED"].map(s => <SelectItem key={s} value={s}>{statusLabel(s)}</SelectItem>)}
               </SelectContent>
             </Select>
-            <Input placeholder="Admin note (optional)" value={adminNote} onChange={e => setAdminNote(e.target.value)} />
+            <Input aria-label="Your note" placeholder="Your note (optional)" value={adminNote} onChange={e => setAdminNote(e.target.value)} />
             <Button className="w-full" onClick={updateBooking}>Save changes</Button>
           </div>
         </DialogContent>

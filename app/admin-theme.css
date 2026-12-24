@@ -1,0 +1,97 @@
+/*
+  Calm light theme for /admin and /staff only. Every rule is scoped to a page that
+  contains .admin-theme, so the storefront is untouched. body:has() (not the wrapper
+  itself) so that dialogs, sheets and toasts portalled into <body> get the same tokens.
+*/
+body:has(.admin-theme) {
+  --background: #fbf9f6;
+  --foreground: #24303e;
+  --card: #ffffff;
+  --card-foreground: #24303e;
+  --popover: #ffffff;
+  --popover-foreground: #24303e;
+  --primary: #0d4478;
+  --primary-foreground: #ffffff;
+  --secondary: #e3f3fe;
+  --secondary-foreground: #0d4478;
+  --muted: #f5f2ed;
+  --muted-foreground: #5b6673;
+  --accent: #eef6fc;
+  --accent-foreground: #0d4478;
+  --destructive: #b4234d;
+  --destructive-foreground: #ffffff;
+  --border: #e9e4dc;
+  --input: #dcd5ca;
+  --ring: #1f74b2;
+
+  --success: #1b7447;
+  --success-soft: #e8f5ee;
+  --success-line: #bfe2ce;
+  --warning: #8a5800;
+  --warning-soft: #fff3d9;
+  --warning-line: #f0d595;
+  --danger: #b4234d;
+  --danger-soft: #fdecef;
+  --danger-line: #f5c2ce;
+  --info: #17639b;
+  --info-soft: #e9f4fc;
+  --info-line: #c2def2;
+
+  background-color: var(--background);
+  color: var(--foreground);
+}
+
+body:has(.admin-theme) :focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* 40px touch targets on phones and tablets */
+@media (pointer: coarse) {
+  body:has(.admin-theme) :is([data-slot="button"], [data-slot="input"], [data-slot="select-trigger"]),
+  body:has(.admin-theme) :is(select, input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"])) {
+    min-height: 40px;
+  }
+  body:has(.admin-theme) [data-slot="button"] {
+    min-width: 40px;
+  }
+}
+
+/* Hand-written tables: add className="admin-table-cards" to <table> and data-label to each <td> */
+@media (max-width: 767px) {
+  .admin-theme table.admin-table-cards,
+  .admin-theme table.admin-table-cards :is(tbody, tr, td) {
+    display: block;
+    width: 100%;
+  }
+  .admin-theme table.admin-table-cards thead {
+    display: none;
+  }
+  .admin-theme table.admin-table-cards tr {
+    margin-bottom: 0.75rem;
+    padding: 0.5rem 0.875rem;
+    border: 1px solid var(--border);
+    border-radius: 1rem;
+    background: var(--card);
+  }
+  .admin-theme table.admin-table-cards td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.375rem 0;
+    border: 0;
+    text-align: right;
+    white-space: normal;
+  }
+  .admin-theme table.admin-table-cards td[data-label]::before {
+    content: attr(data-label);
+    text-align: left;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--muted-foreground);
+  }
+  .admin-theme table.admin-table-cards td:empty {
+    display: none;
+  }
+}

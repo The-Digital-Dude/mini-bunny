@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/admin/ui/AdminPageHeader"
 import prisma from "@/lib/prisma"
 import NewPurchaseOrderForm from "@/components/admin/NewPurchaseOrderForm"
 
@@ -6,10 +7,7 @@ export default async function NewPurchaseOrderPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">New Purchase Order</h1>
-        <p className="text-muted-foreground text-sm mt-1">Record inventory you're buying from a supplier.</p>
-      </div>
+      <PageHeader title="New purchase order" description="Record stock you are buying from a supplier." backHref="/admin/purchase-orders" />
       <NewPurchaseOrderForm suppliers={suppliers.map((s) => ({ id: s.id, name: s.name }))} />
     </div>
   )

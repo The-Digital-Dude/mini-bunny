@@ -1,5 +1,8 @@
 "use client"
 
+import { statusLabel } from "@/components/admin/ui/StatusBadge"
+import { confirmDialog } from "@/components/admin/ui/ConfirmDialog"
+import { apiAction } from "@/components/admin/ui/apiAction"
 import { useState } from "react"
 import { usePagination, Pager } from "@/components/admin/Pager"
 import { useRouter, useSearchParams } from "next/navigation"
@@ -56,14 +59,19 @@ export function CustomerClient({ data }: { data: Customer[] }) {
 
   const toggleLock = async (customer: Customer) => {
     if (!customer.id.startsWith("guest:")) {
+      if (!customer.isLocked && !(await confirmDialog({ title: `Lock ${customer.name}'s account?`, description: "They will not be able to use their account until you unlock it.", confirmLabel: "Lock account", tone: "danger" }))) return
       setLockLoading(true)
       try {
-        await fetch(`/api/admin/customers/${customer.id}/lock`, {
+        const res = await apiAction(`/api/admin/customers/${customer.id}/lock`, {
           method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ locked: !customer.isLocked }),
+          body: { locked: !customer.isLocked },
+          success: customer.isLocked ? "Account unlocked" : "Account locked",
+          error: "Could not update the account",
         })
-        router.refresh()
+        if (res.ok) {
+          setSelectedCustomer({ ...customer, isLocked: !customer.isLocked })
+          router.refresh()
+        }
       } finally {
         setLockLoading(false)
       }
@@ -91,7 +99,7 @@ export function CustomerClient({ data }: { data: Customer[] }) {
   return (
     <div>
       {/* Search & Filter Header Bar */}
-      <div className="p-4 border-b border-slate-100 bg-white space-y-3.5">
+      <div className="p-4 border-b border-border bg-card space-y-3.5">
         {/* Quick Role / Segment Tabs */}
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
           {[
@@ -109,8 +117,8 @@ export function CustomerClient({ data }: { data: Customer[] }) {
                 className={cn(
                   "px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all duration-150",
                   isActive
-                    ? "bg-slate-900 text-white shadow-xs"
-                    : "bg-slate-100 text-slate-600 hover:bg-slate-200/70 hover:text-slate-900"
+                    ? "bg-primary text-white shadow-xs"
+                    : "bg-muted text-muted-foreground hover:bg-border hover:text-foreground"
                 )}
               >
                 {tab.label}
@@ -122,18 +130,18 @@ export function CustomerClient({ data }: { data: Customer[] }) {
         {/* Live Search Input */}
         <form onSubmit={handleSearch} className="flex items-center gap-3">
           <div className="relative w-full sm:max-w-md">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400 pointer-events-none" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
             <input
               type="search"
-              placeholder="Search parent name, email address, or phone..."
+              placeholder="Search parent name, email address, or phone..." aria-label="Search parent name, email address, or phone"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50/70 pl-9 pr-3 text-xs text-slate-900 placeholder:text-slate-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition-all"
+              className="h-9 w-full rounded-xl border border-border bg-muted/70 pl-9 pr-3 text-xs text-foreground placeholder:text-muted-foreground focus:bg-card focus:outline-none focus:ring-2 focus:ring-ring/20 focus:border-ring transition-all"
             />
           </div>
           <button
             type="submit"
-            className="h-9 px-4 rounded-xl bg-slate-900 text-xs font-semibold text-white hover:bg-slate-800 transition-colors shadow-2xs shrink-0"
+            className="h-9 px-4 rounded-xl bg-primary text-xs font-semibold text-white hover:bg-primary transition-colors shadow-2xs shrink-0"
           >
             Search
           </button>
@@ -144,9 +152,9 @@ export function CustomerClient({ data }: { data: Customer[] }) {
                 setSearchTerm("")
                 router.push("/admin/customers")
               }}
-              className="inline-flex items-center gap-1 h-9 px-3 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-100 transition-colors"
+              className="inline-flex items-center gap-1 h-9 px-3 rounded-xl border border-border text-xs font-semibold text-muted-foreground hover:bg-muted transition-colors"
             >
-              <X className="w-3.5 h-3.5 text-slate-400" />
+              <X className="w-3.5 h-3.5 text-muted-foreground" />
               <span>Clear</span>
             </button>
           )}
@@ -155,9 +163,9 @@ export function CustomerClient({ data }: { data: Customer[] }) {
 
       {/* Modern Customers Table */}
       <div className="overflow-x-auto">
-        <table className="w-full text-left border-collapse">
+        <table className="admin-table-cards w-full text-left border-collapse">
           <thead>
-            <tr className="border-b border-slate-100 bg-slate-50/75 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            <tr className="border-b border-border bg-muted/75 text-xs font-bold uppercase tracking-wider text-muted-foreground">
               <th className="py-3.5 pl-5 pr-3">Parent / Customer</th>
               <th className="py-3.5 px-3">Contact</th>
               <th className="py-3.5 px-3">Type</th>
@@ -167,7 +175,7 @@ export function CustomerClient({ data }: { data: Customer[] }) {
               <th className="py-3.5 pr-5 pl-3 text-right">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100 bg-white text-xs text-slate-700">
+          <tbody className="divide-y divide-border bg-card text-xs text-foreground">
             {filteredData.length === 0 ? (
               <tr>
                 <td colSpan={7} className="p-0">
@@ -188,7 +196,7 @@ export function CustomerClient({ data }: { data: Customer[] }) {
                   <tr
                     key={customer.id}
                     onClick={() => setSelectedCustomer(customer)}
-                    className="cursor-pointer transition-colors duration-150 hover:bg-slate-50/80 group"
+                    className="cursor-pointer transition-colors duration-150 hover:bg-muted/80 group"
                   >
                     {/* Name & Avatar */}
                     <td className="py-3.5 pl-5 pr-3">
@@ -197,31 +205,31 @@ export function CustomerClient({ data }: { data: Customer[] }) {
                           className={cn(
                             "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-xs font-bold uppercase shadow-2xs",
                             isGuest
-                              ? "bg-slate-100 text-slate-600"
+                              ? "bg-muted text-muted-foreground"
                               : isVip
-                              ? "bg-gradient-to-br from-amber-400 to-amber-600 text-white"
-                              : "bg-gradient-to-br from-sky-400 to-indigo-600 text-white"
+                              ? "bg-warning text-white"
+                              : "bg-secondary text-primary"
                           )}
                         >
                           {customer.name?.[0] || "P"}
                         </div>
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-1.5">
-                            <span className="font-semibold text-slate-900 group-hover:text-sky-600 transition-colors truncate max-w-[160px]">
+                            <span className="font-semibold text-foreground group-hover:text-bunny-blue transition-colors truncate max-w-[160px]">
                               {customer.name}
                             </span>
                             {isVip && (
-                              <span className="rounded bg-amber-100 px-1.5 py-0.2 text-[11px] font-extrabold text-amber-800">
+                              <span className="rounded bg-warning-soft px-1.5 py-0.2 text-xs font-extrabold text-warning">
                                 VIP
                               </span>
                             )}
                             {customer.isLocked && (
-                              <span className="rounded bg-rose-100 px-1.5 py-0.2 text-[11px] font-bold text-rose-700">
+                              <span className="rounded bg-danger-soft px-1.5 py-0.2 text-xs font-bold text-danger">
                                 Locked
                               </span>
                             )}
                           </div>
-                          <p className="text-[11px] text-slate-500 truncate">
+                          <p className="text-xs text-muted-foreground truncate">
                             {customer.email || "No email on record"}
                           </p>
                         </div>
@@ -229,44 +237,44 @@ export function CustomerClient({ data }: { data: Customer[] }) {
                     </td>
 
                     {/* Phone */}
-                    <td className="py-3.5 px-3">
-                      <span className="font-mono text-xs text-slate-700">
+                    <td data-label="Contact" className="py-3.5 px-3">
+                      <span className="font-mono text-xs text-foreground">
                         {customer.phone || "—"}
                       </span>
                     </td>
 
                     {/* Role Pill */}
-                    <td className="py-3.5 px-3">
+                    <td data-label="Type" className="py-3.5 px-3">
                       <span
                         className={cn(
-                          "inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider border",
+                          "inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider border",
                           customer.role === "ADMIN"
-                            ? "bg-rose-50 text-rose-700 border-rose-200"
+                            ? "bg-danger-soft text-danger border-danger-line"
                             : customer.role === "STAFF"
-                            ? "bg-purple-50 text-purple-700 border-purple-200"
+                            ? "bg-secondary text-primary border-border"
                             : isGuest
-                            ? "bg-slate-100 text-slate-600 border-slate-200"
-                            : "bg-sky-50 text-sky-700 border-sky-200"
+                            ? "bg-muted text-muted-foreground border-border"
+                            : "bg-secondary text-primary border-border"
                         )}
                       >
-                        {customer.role}
+                        {statusLabel(customer.role)}
                       </span>
                     </td>
 
                     {/* Joined Date */}
-                    <td className="py-3.5 px-3 text-slate-500 whitespace-nowrap">
+                    <td data-label="First Seen" className="py-3.5 px-3 text-muted-foreground whitespace-nowrap">
                       {format(new Date(customer.joinedDate), "MMM d, yyyy")}
                     </td>
 
                     {/* Orders Count */}
-                    <td className="py-3.5 px-3">
-                      <span className="inline-flex items-center rounded-lg bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-800">
+                    <td data-label="Orders" className="py-3.5 px-3">
+                      <span className="inline-flex items-center rounded-lg bg-muted px-2.5 py-0.5 text-xs font-bold text-foreground">
                         {customer.totalOrders}
                       </span>
                     </td>
 
                     {/* Total Spent */}
-                    <td className="py-3.5 px-3 font-heading font-bold text-slate-900 whitespace-nowrap">
+                    <td data-label="Total Spent" className="py-3.5 px-3 font-heading font-bold text-foreground whitespace-nowrap">
                       ৳{customer.totalSpent.toLocaleString()}
                     </td>
 
@@ -277,7 +285,8 @@ export function CustomerClient({ data }: { data: Customer[] }) {
                           e.stopPropagation()
                           setSelectedCustomer(customer)
                         }}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 hover:border-sky-300 hover:text-sky-600 hover:bg-sky-50 transition-all shadow-2xs"
+                        aria-label={`View ${customer.name}`}
+                        className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground hover:border-border hover:text-bunny-blue hover:bg-secondary transition-all shadow-2xs"
                         title="View orders history"
                       >
                         <Eye className="h-4 w-4" />
@@ -294,19 +303,19 @@ export function CustomerClient({ data }: { data: Customer[] }) {
 
       {/* Customer Order History Modal Drawer */}
       {selectedCustomer && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-150">
-          <div className="w-full max-w-2xl overflow-hidden rounded-2xl bg-white shadow-2xl border border-slate-200 animate-in zoom-in-95 duration-150">
+        <div role="dialog" aria-modal="true" aria-label="Customer details" onKeyDown={(e) => e.key === "Escape" && setSelectedCustomer(null)} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-foreground/40 backdrop-blur-sm animate-in fade-in duration-150">
+          <div className="w-full max-w-2xl overflow-hidden rounded-2xl bg-card shadow-2xl border border-border animate-in zoom-in-95 duration-150">
             {/* Modal Header */}
-            <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4 bg-slate-50/75">
+            <div className="flex items-center justify-between border-b border-border px-6 py-4 bg-muted/75">
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-600 font-extrabold text-white">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary font-extrabold text-white">
                   {selectedCustomer.name?.[0] || "P"}
                 </div>
                 <div>
-                  <h3 className="font-heading text-base font-bold text-slate-900">
+                  <h3 className="font-heading text-base font-bold text-foreground">
                     {selectedCustomer.name}
                   </h3>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-muted-foreground">
                     {selectedCustomer.email || "No email"} · {selectedCustomer.phone || "No phone"}
                   </p>
                   {selectedCustomer.phone && (
@@ -323,8 +332,8 @@ export function CustomerClient({ data }: { data: Customer[] }) {
                     className={cn(
                       "inline-flex items-center gap-1.5 h-8 px-3 rounded-xl text-xs font-semibold border transition-all",
                       selectedCustomer.isLocked
-                        ? "bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100"
-                        : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+                        ? "bg-danger-soft text-danger border-danger-line hover:bg-danger-soft"
+                        : "bg-card text-foreground border-border hover:bg-muted"
                     )}
                   >
                     {selectedCustomer.isLocked ? (
@@ -342,7 +351,7 @@ export function CustomerClient({ data }: { data: Customer[] }) {
                 )}
                 <button
                   onClick={() => setSelectedCustomer(null)}
-                  className="rounded-xl p-1.5 text-slate-500 hover:bg-slate-200/60 hover:text-slate-600 transition-colors"
+                  className="rounded-xl p-1.5 text-muted-foreground hover:bg-border hover:text-muted-foreground transition-colors"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -352,47 +361,47 @@ export function CustomerClient({ data }: { data: Customer[] }) {
             {/* Modal Body: Order List */}
             <div className="max-h-[55vh] overflow-y-auto p-5">
               <div className="flex items-center justify-between mb-3 px-1">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                   Past Orders ({selectedCustomer.orders.length})
                 </h4>
-                <span className="text-xs font-bold text-slate-900">
+                <span className="text-xs font-bold text-foreground">
                   Total Spent: ৳{selectedCustomer.totalSpent.toLocaleString()}
                 </span>
               </div>
 
               {selectedCustomer.orders.length === 0 ? (
-                <div className="py-8 text-center text-xs text-slate-500">
+                <div className="py-8 text-center text-xs text-muted-foreground">
                   No orders recorded for this customer.
                 </div>
               ) : (
-                <div className="divide-y divide-slate-100 border border-slate-100 rounded-xl overflow-hidden">
+                <div className="divide-y divide-border border border-border rounded-xl overflow-hidden">
                   {selectedCustomer.orders.map((order) => (
                     <div
                       key={order.id}
-                      className="flex items-center justify-between p-3.5 hover:bg-slate-50 transition-colors"
+                      className="flex items-center justify-between p-3.5 hover:bg-muted transition-colors"
                     >
                       <div>
                         <div className="flex items-center gap-2">
                           <Link
                             href={`/admin/orders/${order.id}`}
-                            className="font-mono text-xs font-bold text-slate-900 hover:text-sky-600"
+                            className="font-mono text-xs font-bold text-foreground hover:text-bunny-blue"
                           >
                             {order.orderNumber}
                           </Link>
                           <StatusBadge status={order.status} size="sm" />
                         </div>
-                        <p className="text-[11px] text-slate-500 mt-0.5">
+                        <p className="text-xs text-muted-foreground mt-0.5">
                           {format(new Date(order.createdAt), "MMM d, yyyy · h:mm a")}
                         </p>
                       </div>
 
                       <div className="flex items-center gap-3">
-                        <span className="font-heading text-xs font-bold text-slate-900">
+                        <span className="font-heading text-xs font-bold text-foreground">
                           ৳{Number(order.total).toLocaleString()}
                         </span>
                         <Link
                           href={`/admin/orders/${order.id}`}
-                          className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:text-sky-600 hover:border-sky-300 transition-all"
+                          className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-border text-muted-foreground hover:text-bunny-blue hover:border-border transition-all"
                         >
                           <ExternalLink className="w-3.5 h-3.5" />
                         </Link>
@@ -404,10 +413,11 @@ export function CustomerClient({ data }: { data: Customer[] }) {
             </div>
 
             {/* Modal Footer */}
-            <div className="border-t border-slate-100 bg-slate-50 px-5 py-3 text-right">
+            <div className="border-t border-border bg-muted px-5 py-3 text-right">
               <button
+                autoFocus
                 onClick={() => setSelectedCustomer(null)}
-                className="h-8.5 px-4 rounded-xl bg-slate-900 text-xs font-semibold text-white hover:bg-slate-800 transition-colors"
+                className="h-10 px-4 rounded-xl bg-primary text-xs font-semibold text-white hover:bg-primary transition-colors"
               >
                 Close
               </button>

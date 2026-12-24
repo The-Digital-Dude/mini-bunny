@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/admin/ui/AdminPageHeader"
 import Link from "next/link"
 import prisma from "@/lib/prisma"
 import { requireAdmin } from "@/lib/adminAuth"
@@ -50,31 +51,25 @@ export default async function ChannelReport({ searchParams }: { searchParams: Pr
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Sales and profit by channel</h1>
-          <p className="text-sm text-muted-foreground">Where your orders come from, last {days} days (cancelled excluded).</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-1.5">
+      <PageHeader title="Sales channels" description={`Where your orders come from, last ${days} days (cancelled excluded).`} actions={<div className="flex flex-wrap items-center gap-1.5">
           <SendSummaryButton />
           {Object.entries(RANGES).map(([k, v]) => (
-            <Link key={k} href={`/admin/reports/channels?range=${k}`} className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${k === String(days) ? "bg-[#0D4478] text-white" : "bg-white"}`}>
+            <Link key={k} href={`/admin/reports/channels?range=${k}`} aria-current={k === String(days) ? "page" : undefined} className={`inline-flex min-h-10 items-center rounded-full border border-border px-3 text-xs font-semibold ${k === String(days) ? "bg-primary text-white" : "bg-card"}`}>
               {v.label}
             </Link>
           ))}
-        </div>
+        </div>} />
+
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:max-w-2xl">
+        <div className="rounded-2xl border border-border bg-card shadow-bunny-soft p-4"><p className="text-xs text-muted-foreground">Total sales</p><p className="text-2xl font-extrabold">{money(totalAll)}</p></div>
+        <div className="rounded-2xl border border-border bg-card shadow-bunny-soft p-4"><p className="text-xs text-muted-foreground">Unpaid / due</p><p className="text-2xl font-extrabold text-warning">{money(dueAll)}</p></div>
+        <div className="rounded-2xl border border-border bg-card shadow-bunny-soft p-4"><p className="text-xs text-muted-foreground">Profit (after cost)</p><p className={`text-2xl font-extrabold ${profitAll < 0 ? "text-danger" : "text-success"}`}>{money(profitAll)}</p></div>
       </div>
 
-      <div className="grid grid-cols-3 gap-3 sm:max-w-2xl">
-        <div className="rounded-xl border bg-white p-4"><p className="text-xs text-muted-foreground">Total sales</p><p className="text-2xl font-extrabold">{money(totalAll)}</p></div>
-        <div className="rounded-xl border bg-white p-4"><p className="text-xs text-muted-foreground">Unpaid / due</p><p className="text-2xl font-extrabold text-amber-700">{money(dueAll)}</p></div>
-        <div className="rounded-xl border bg-white p-4"><p className="text-xs text-muted-foreground">Profit (after cost)</p><p className={`text-2xl font-extrabold ${profitAll < 0 ? "text-red-600" : "text-green-700"}`}>{money(profitAll)}</p></div>
-      </div>
-
-      <div className="overflow-x-auto rounded-xl border bg-white">
-        <table className="w-full min-w-[680px] text-sm">
-          <thead className="bg-slate-50 text-left text-xs text-muted-foreground">
-            <tr><th className="p-3">Channel</th><th className="p-3 text-right">Orders</th><th className="p-3 text-right">Sales</th><th className="p-3 text-right">Profit</th><th className="p-3 text-right">Margin</th><th className="p-3 text-right">Avg order</th><th className="p-3 text-right">Share</th></tr>
+      <div className="overflow-x-auto rounded-2xl border border-border bg-card">
+        <table className="admin-table-cards w-full text-sm">
+          <thead className="bg-muted text-left text-xs text-muted-foreground">
+            <tr><th className="p-3">Channel</th><th className="p-3 text-right">Orders</th><th className="p-3 text-right">Sales</th><th className="p-3 text-right">Profit</th><th className="p-3 text-right">Margin</th><th className="p-3 text-right">Average order</th><th className="p-3 text-right">Share</th></tr>
           </thead>
           <tbody>
             {rows.length === 0 && <tr><td colSpan={7} className="p-6 text-center text-muted-foreground">No orders in this period.</td></tr>}
@@ -85,12 +80,12 @@ export default async function ChannelReport({ searchParams }: { searchParams: Pr
               return (
                 <tr key={r.channel} className="border-t">
                   <td className="p-3"><span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${CHANNEL_COLOR[r.channel] || CHANNEL_COLOR.OTHER}`}>{CHANNEL_LABEL[r.channel] || r.channel}</span></td>
-                  <td className="p-3 text-right">{r._count._all}</td>
-                  <td className="p-3 text-right font-bold">{money(sales)}</td>
-                  <td className={`p-3 text-right font-semibold ${profit < 0 ? "text-red-600" : "text-green-700"}`}>{money(profit)}</td>
-                  <td className="p-3 text-right">{net > 0 ? Math.round((profit / net) * 100) : 0}%</td>
-                  <td className="p-3 text-right">{money(sales / r._count._all)}</td>
-                  <td className="p-3 text-right">{totalAll ? Math.round((sales / totalAll) * 100) : 0}%</td>
+                  <td data-label="Orders" className="p-3 text-right">{r._count._all}</td>
+                  <td data-label="Sales" className="p-3 text-right font-bold">{money(sales)}</td>
+                  <td data-label="Profit" className={`p-3 text-right font-semibold ${profit < 0 ? "text-danger" : "text-success"}`}>{money(profit)}</td>
+                  <td data-label="Margin" className="p-3 text-right">{net > 0 ? Math.round((profit / net) * 100) : 0}%</td>
+                  <td data-label="Average order" className="p-3 text-right">{money(sales / r._count._all)}</td>
+                  <td data-label="Share" className="p-3 text-right">{totalAll ? Math.round((sales / totalAll) * 100) : 0}%</td>
                 </tr>
               )
             })}

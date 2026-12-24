@@ -2,7 +2,7 @@
 // under `content_<key>` and edited in Admin → Site Content. Safe to import on the client.
 
 export type Field =
-  | { key: string; label: string; type: "text" | "textarea" | "image" | "product" | "category" }
+  | { key: string; label: string; type: "text" | "textarea" | "image" | "product" | "category" | "datetime" }
   | { key: string; label: string; type: "select"; options: string[] }
   | { key: string; label: string; type: "list"; item: Field[] }
 

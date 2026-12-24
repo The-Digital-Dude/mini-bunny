@@ -1,5 +1,7 @@
 "use client"
 
+import { confirmDialog } from "@/components/admin/ui/ConfirmDialog"
+import { apiAction } from "@/components/admin/ui/apiAction"
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -54,18 +56,14 @@ export default function BrandsClient({ data }: { data: Brand[] }) {
   }
 
   async function handleDelete(id: string) {
-    if (!confirm("Delete this brand?")) return
-    await fetch(`/api/admin/brands/${id}`, { method: "DELETE" })
-    toast.success("Deleted")
-    setBrands(bs => bs.filter(b => b.id !== id))
+    if (!(await confirmDialog({ title: "Delete this brand?", description: "This cannot be undone.", confirmLabel: "Delete", tone: "danger" }))) return
+    const res = await apiAction(`/api/admin/brands/${id}`, { method: "DELETE", success: "Brand deleted", error: "Could not delete" })
+    if (res.ok) setBrands(bs => bs.filter(b => b.id !== id))
   }
 
   async function toggleActive(b: Brand) {
-    await fetch(`/api/admin/brands/${b.id}`, {
-      method: "PATCH", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...b, isActive: !b.isActive }),
-    })
-    setBrands(bs => bs.map(x => x.id === b.id ? { ...x, isActive: !x.isActive } : x))
+    const res = await apiAction(`/api/admin/brands/${b.id}`, { method: "PATCH", body: { ...b, isActive: !b.isActive }, error: "Could not update" })
+    if (res.ok) setBrands(bs => bs.map(x => x.id === b.id ? { ...x, isActive: !x.isActive } : x))
   }
 
   return (
@@ -83,11 +81,11 @@ export default function BrandsClient({ data }: { data: Brand[] }) {
               <Input value={form.name} onChange={e => {
                 const name = e.target.value
                 setForm(f => ({ ...f, name, slug: f.slug || autoSlug(name) }))
-              }} placeholder="PUMA" />
+              }} placeholder="PUMA" aria-label="PUMA" />
             </div>
             <div>
               <label className="text-sm font-medium">Slug</label>
-              <Input value={form.slug} onChange={e => setForm({ ...form, slug: e.target.value })} placeholder="puma" />
+              <Input value={form.slug} onChange={e => setForm({ ...form, slug: e.target.value })} placeholder="puma" aria-label="puma" />
             </div>
             <div>
               <label className="text-sm font-medium">Logo</label>
@@ -101,7 +99,7 @@ export default function BrandsClient({ data }: { data: Brand[] }) {
             </div>
             <div>
               <label className="text-sm font-medium">Website</label>
-              <Input value={form.website} onChange={e => setForm({ ...form, website: e.target.value })} placeholder="https://puma.com" />
+              <Input value={form.website} onChange={e => setForm({ ...form, website: e.target.value })} placeholder="https://puma.com" aria-label="https://puma.com" />
             </div>
             <div>
               <label className="text-sm font-medium">Sort order</label>
@@ -116,8 +114,8 @@ export default function BrandsClient({ data }: { data: Brand[] }) {
         </DialogContent>
       </Dialog>
 
-      <div className="rounded-md border bg-white">
-        <Table>
+      <div className="rounded-md border bg-card">
+        <Table className="admin-table-cards">
           <TableHeader>
             <TableRow>
               <TableHead>Brand</TableHead>
@@ -135,13 +133,13 @@ export default function BrandsClient({ data }: { data: Brand[] }) {
                   {b.logo && <img src={b.logo} alt={b.name} className="w-6 h-6 object-contain rounded" />}
                   {b.name}
                 </TableCell>
-                <TableCell><Badge variant="outline" className="text-xs font-mono">{b.slug}</Badge></TableCell>
-                <TableCell className="text-sm text-muted-foreground">{b._count?.products ?? "—"}</TableCell>
-                <TableCell><Switch checked={b.isActive} onCheckedChange={() => toggleActive(b)} /></TableCell>
+                <TableCell data-label="Slug"><Badge variant="outline" className="text-xs font-mono">{b.slug}</Badge></TableCell>
+                <TableCell data-label="Products" className="text-sm text-muted-foreground">{b._count?.products ?? "—"}</TableCell>
+                <TableCell data-label="Active"><Switch aria-label={`${b.name} active`} checked={b.isActive} onCheckedChange={() => toggleActive(b)} /></TableCell>
                 <TableCell className="text-right">
                   <div className="flex justify-end gap-1">
-                    <Button size="sm" variant="ghost" onClick={() => openEdit(b)}><Pencil className="w-4 h-4" /></Button>
-                    <Button size="sm" variant="ghost" className="text-destructive" onClick={() => handleDelete(b.id)}><Trash2 className="w-4 h-4" /></Button>
+                    <Button size="sm" variant="ghost" aria-label={`Edit ${b.name}`} onClick={() => openEdit(b)}><Pencil className="w-4 h-4" /></Button>
+                    <Button size="sm" variant="ghost" className="text-destructive" aria-label={`Delete ${b.name}`} onClick={() => handleDelete(b.id)}><Trash2 className="w-4 h-4" /></Button>
                   </div>
                 </TableCell>
               </TableRow>

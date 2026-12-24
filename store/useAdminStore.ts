@@ -7,6 +7,7 @@ export interface AdminBadges {
   lowStock: number
   pendingReturns: number
   pendingGiftCards: number
+  inbox: number
   totalAlerts: number
 }
 
@@ -53,6 +54,7 @@ export const useAdminStore = create<AdminStore>((set) => ({
     lowStock: 0,
     pendingReturns: 0,
     pendingGiftCards: 0,
+    inbox: 0,
     totalAlerts: 0,
   },
   notifications: [],

@@ -26,17 +26,17 @@ export default function GiftWrapSettings({ enabled, charge }: { enabled: boolean
   }
 
   return (
-    <div className="flex flex-wrap items-end gap-4 bg-white p-5 rounded-2xl border border-gray-200">
+    <div className="flex flex-wrap items-end gap-4 bg-card p-5 rounded-2xl border border-border">
       <label className="flex items-center gap-2 text-sm font-medium h-9">
         <input type="checkbox" checked={on} onChange={(e) => setOn(e.target.checked)} />
         Offer gift wrap
       </label>
       <label className="text-xs font-medium space-y-1">
         Fee (৳)
-        <Input type="number" min="0" value={fee} onChange={(e) => setFee(e.target.value)} className="w-32" />
+        <Input type="number" aria-label="Gift wrap fee" min="0" value={fee} onChange={(e) => setFee(e.target.value)} className="w-32" />
       </label>
       <Button onClick={save} disabled={busy}>{busy ? "Saving…" : "Save"}</Button>
-      <p className="text-xs text-gray-500 basis-full">The description and suggested messages are in Site Content → Gifts &amp; hampers.</p>
+      <p className="text-xs text-muted-foreground basis-full">The description and suggested messages are in Site Content → Gifts &amp; hampers.</p>
     </div>
   )
 }

@@ -4,16 +4,13 @@ import { useState } from "react"
 import { usePagination, Pager } from "@/components/admin/Pager"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
-import { Badge } from "@/components/ui/badge"
+import { confirmDialog } from "@/components/admin/ui/ConfirmDialog"
+import { StatusBadge, statusLabel } from "@/components/admin/ui/StatusBadge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-
-const STATUS_COLORS: Record<string, string> = {
-  PENDING: "secondary", APPROVED: "default", REJECTED: "destructive", REFUNDED: "default", RECEIVED: "outline"
-}
 
 type ReturnReq = {
   id: string; orderId: string; reason: string; status: string; note: string | null
@@ -37,6 +34,15 @@ export default function ReturnsClient({ data }: { data: ReturnReq[] }) {
 
   async function handleSave() {
     if (!selected) return
+    if (newStatus !== selected.status && ["REFUNDED", "REJECTED"].includes(newStatus)) {
+      const ok = await confirmDialog({
+        title: `Mark this return as "${statusLabel(newStatus)}"?`,
+        description: `Order ${selected.order.orderNumber}${newStatus === "REFUNDED" && refundAmount ? `, refund ৳${refundAmount}` : ""}.`,
+        confirmLabel: statusLabel(newStatus),
+        tone: newStatus === "REJECTED" ? "danger" : "default",
+      })
+      if (!ok) return
+    }
     setSaving(true)
     try {
       const res = await fetch(`/api/admin/returns/${selected.id}`, {
@@ -59,7 +65,7 @@ export default function ReturnsClient({ data }: { data: ReturnReq[] }) {
     <div className="space-y-4">
       <div className="flex gap-2 flex-wrap">
         {["ALL", "PENDING", "APPROVED", "REJECTED", "REFUNDED", "RECEIVED"].map(s => (
-          <Button key={s} variant={filter === s ? "default" : "outline"} size="sm" onClick={() => setFilter(s)}>{s}</Button>
+          <Button key={s} variant={filter === s ? "default" : "outline"} size="sm" onClick={() => setFilter(s)}>{s === "ALL" ? "All" : statusLabel(s)}</Button>
         ))}
       </div>
 
@@ -70,7 +76,7 @@ export default function ReturnsClient({ data }: { data: ReturnReq[] }) {
             <div className="space-y-4">
               <div className="text-sm space-y-1">
                 <p><span className="font-medium">Customer:</span> {selected.order.shippingName} ({selected.order.shippingPhone})</p>
-                <p><span className="font-medium">Reason:</span> {selected.reason.replace("_", " ")}</p>
+                <p><span className="font-medium">Reason:</span> {statusLabel(selected.reason)}</p>
                 {selected.note && <p><span className="font-medium">Note:</span> {selected.note}</p>}
               </div>
               <div className="rounded border divide-y text-sm">
@@ -83,21 +89,21 @@ export default function ReturnsClient({ data }: { data: ReturnReq[] }) {
               </div>
               <div className="space-y-3">
                 <div>
-                  <label className="text-sm font-medium">Status</label>
+                  <label htmlFor="ret-status" className="text-sm font-medium">Status</label>
                   <Select value={newStatus} onValueChange={v => { if (v) setNewStatus(v) }}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectTrigger id="ret-status"><SelectValue>{(v: string) => statusLabel(v)}</SelectValue></SelectTrigger>
                     <SelectContent>
-                      {["PENDING","APPROVED","REJECTED","RECEIVED","REFUNDED"].map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                      {["PENDING","APPROVED","REJECTED","RECEIVED","REFUNDED"].map(s => <SelectItem key={s} value={s}>{statusLabel(s)}</SelectItem>)}
                     </SelectContent>
                   </Select>
                 </div>
                 <div>
-                  <label className="text-sm font-medium">Refund Amount (৳)</label>
-                  <Input type="number" value={refundAmount} onChange={e => setRefundAmount(e.target.value)} placeholder="0" />
+                  <label htmlFor="ret-refund" className="text-sm font-medium">Refund Amount (৳)</label>
+                  <Input id="ret-refund" type="number" value={refundAmount} onChange={e => setRefundAmount(e.target.value)} placeholder="0" />
                 </div>
                 <div>
-                  <label className="text-sm font-medium">Admin Note</label>
-                  <Input value={adminNote} onChange={e => setAdminNote(e.target.value)} placeholder="Internal note..." />
+                  <label htmlFor="ret-note" className="text-sm font-medium">Private note</label>
+                  <Input id="ret-note" value={adminNote} onChange={e => setAdminNote(e.target.value)} placeholder="Internal note..." />
                 </div>
                 <Button className="w-full" onClick={handleSave} disabled={saving}>{saving ? "Saving..." : "Update Return"}</Button>
               </div>
@@ -106,8 +112,8 @@ export default function ReturnsClient({ data }: { data: ReturnReq[] }) {
         </DialogContent>
       </Dialog>
 
-      <div className="rounded-md border bg-white">
-        <Table>
+      <div className="md:rounded-2xl md:border md:border-border md:bg-card">
+        <Table className="admin-table-cards">
           <TableHeader>
             <TableRow>
               <TableHead>Order</TableHead>
@@ -124,11 +130,11 @@ export default function ReturnsClient({ data }: { data: ReturnReq[] }) {
             {pg.pageItems.map(r => (
               <TableRow key={r.id}>
                 <TableCell className="font-mono text-sm">{r.order.orderNumber}</TableCell>
-                <TableCell>{r.order.shippingName}</TableCell>
-                <TableCell className="text-sm">{r.reason.replace(/_/g, " ")}</TableCell>
-                <TableCell className="text-sm text-muted-foreground">{r.items.length} item(s)</TableCell>
-                <TableCell><Badge variant={STATUS_COLORS[r.status] as any}>{r.status}</Badge></TableCell>
-                <TableCell className="text-sm text-muted-foreground">{new Date(r.createdAt).toLocaleDateString()}</TableCell>
+                <TableCell data-label="Customer">{r.order.shippingName}</TableCell>
+                <TableCell data-label="Reason" className="text-sm">{statusLabel(r.reason)}</TableCell>
+                <TableCell data-label="Items" className="text-sm text-muted-foreground">{r.items.length} item(s)</TableCell>
+                <TableCell data-label="Status"><StatusBadge status={r.status} size="sm" /></TableCell>
+                <TableCell data-label="Date" className="text-sm text-muted-foreground">{new Date(r.createdAt).toLocaleDateString()}</TableCell>
                 <TableCell><Button size="sm" variant="outline" onClick={() => openDetail(r)}>Review</Button></TableCell>
               </TableRow>
             ))}

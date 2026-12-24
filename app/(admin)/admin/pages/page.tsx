@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/admin/ui/AdminPageHeader"
 import prisma from "@/lib/prisma"
 import { PageClient } from "./PageClient"
 
@@ -14,15 +15,8 @@ export default async function PagesAdminPage() {
   }))
 
   return (
-    <div className="flex-1 space-y-4 p-8 pt-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-3xl font-bold tracking-tight">Content Pages</h2>
-          <p className="text-muted-foreground text-sm mt-1">
-            Publish a page with the address faq, about, returns, warranty, size-guide or contact to replace the built-in text.
-          </p>
-        </div>
-      </div>
+    <div className="space-y-4">
+      <PageHeader title="Pages & policies" description="Publish a page with the address faq, about, returns, warranty, size-guide or contact to replace the built-in text." />
       <PageClient data={formatted} />
     </div>
   )

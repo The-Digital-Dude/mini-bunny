@@ -1,5 +1,6 @@
 "use client"
 
+import { confirmDialog } from "@/components/admin/ui/ConfirmDialog"
 import { useState } from "react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
@@ -48,7 +49,7 @@ export default function BulkPriceClient({ categories }: { categories: { id: stri
 
   return (
     <div className="space-y-5">
-      <div className="rounded-xl border bg-white p-5 grid gap-4 sm:grid-cols-2">
+      <div className="rounded-xl border bg-card p-5 grid gap-4 sm:grid-cols-2">
         <div className="space-y-1 sm:col-span-2">
           <label className="text-sm font-medium" htmlFor="bp-cat">Apply to</label>
           <select id="bp-cat" className="h-9 w-full rounded-md border bg-background px-2 text-sm" value={categoryId} onChange={(e) => { setCategoryId(e.target.value); setPreview(null) }}>
@@ -84,31 +85,31 @@ export default function BulkPriceClient({ categories }: { categories: { id: stri
       </div>
 
       {preview && (
-        <div className="rounded-xl border bg-white p-5 space-y-3">
+        <div className="rounded-xl border bg-card p-5 space-y-3">
           <p className="text-sm">
             <strong>{preview.count}</strong> of {preview.totalProducts} products in <strong>{scopeName}</strong> will change.
           </p>
           {preview.withVariantOverrides > 0 && (
-            <p className="text-xs text-amber-700">{preview.withVariantOverrides} of them have size-specific prices set in Inventory; those size prices stay as they are.</p>
+            <p className="text-xs text-warning">{preview.withVariantOverrides} of them have size-specific prices set in Inventory; those size prices stay as they are.</p>
           )}
           {preview.count === 0 ? (
             <p className="text-sm text-muted-foreground">No product price would change.</p>
           ) : (
             <>
-              <table className="w-full text-sm">
+              <table className="admin-table-cards w-full text-sm">
                 <thead className="text-left text-xs text-muted-foreground"><tr><th className="py-1">Product</th><th className="py-1 text-right">Now</th><th className="py-1 text-right">After</th></tr></thead>
                 <tbody>
                   {preview.sample.map((s) => (
                     <tr key={s.id} className="border-t">
                       <td className="py-1.5 pr-2">{s.name}</td>
-                      <td className="py-1.5 text-right text-muted-foreground">{money(s.old)}</td>
-                      <td className={`py-1.5 text-right font-semibold ${s.next < s.old ? "text-green-700" : "text-red-600"}`}>{money(s.next)}</td>
+                      <td data-label="Now" className="py-1.5 text-right text-muted-foreground">{money(s.old)}</td>
+                      <td data-label="After" className={`py-1.5 text-right font-semibold ${s.next < s.old ? "text-success" : "text-danger"}`}>{money(s.next)}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
               {preview.count > preview.sample.length && <p className="text-xs text-muted-foreground">…and {preview.count - preview.sample.length} more.</p>}
-              <Button type="button" onClick={() => { if (confirm(`Change ${preview.count} product prices now? This updates the live store.`)) run(true) }} disabled={busy}>
+              <Button type="button" onClick={async () => { if (await confirmDialog({ title: `Change ${preview.count} product prices?`, description: "This updates the live store right away.", confirmLabel: "Change prices" })) run(true) }} disabled={busy}>
                 {busy ? "Applying…" : `Apply to ${preview.count} products`}
               </Button>
             </>

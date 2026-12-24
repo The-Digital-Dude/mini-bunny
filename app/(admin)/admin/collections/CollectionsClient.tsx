@@ -1,5 +1,8 @@
 "use client"
 
+import { StatusBadge } from "@/components/admin/ui/StatusBadge"
+import { confirmDialog } from "@/components/admin/ui/ConfirmDialog"
+import { apiAction } from "@/components/admin/ui/apiAction"
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -51,7 +54,7 @@ function RuleBuilder({ rules, onChange }: { rules: Rule[]; onChange: (r: Rule[])
           <select value={r.operator} onChange={(e) => update(i, { operator: e.target.value })} className="border rounded px-2 py-1 text-sm bg-background">
             {(OPERATOR_OPTIONS[r.field] ?? ["equals"]).map((o) => <option key={o} value={o}>{o}</option>)}
           </select>
-          <Input value={r.value} onChange={(e) => update(i, { value: e.target.value })} placeholder="value" className="flex-1 h-8 text-sm" />
+          <Input value={r.value} onChange={(e) => update(i, { value: e.target.value })} placeholder="value" aria-label="value" className="flex-1 h-8 text-sm" />
           <Button size="sm" variant="ghost" onClick={() => remove(i)}><X className="h-3 w-3" /></Button>
         </div>
       ))}
@@ -70,12 +73,8 @@ export default function CollectionsClient({ collections: initial }: { collection
   async function create() {
     if (!form.name || !form.slug) return toast.error("Name and slug required")
     setSaving(true)
-    const res = await fetch("/api/admin/collections", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(form),
-    })
-    const data = await res.json()
+    const res = await apiAction("/api/admin/collections", { body: form, error: "Could not create the collection" })
+    const data = res.ok ? res.data : {}
     if (data.collection) {
       setCollections((prev) => [...prev, { ...data.collection, _count: { products: 0 } }])
       setCreating(false)
@@ -87,21 +86,19 @@ export default function CollectionsClient({ collections: initial }: { collection
 
   async function sync(id: string) {
     setSyncing(id)
-    const res = await fetch(`/api/admin/collections/${id}/sync`, { method: "POST" })
-    const data = await res.json()
+    const res = await apiAction(`/api/admin/collections/${id}/sync`, { error: "Sync failed" })
+    const data = res.ok ? res.data : {}
     if (data.matched !== undefined) {
       setCollections((prev) => prev.map((c) => c.id === id ? { ...c, _count: { products: data.matched } } : c))
       toast.success(`Synced — ${data.matched} products matched`)
-    } else {
-      toast.error("Sync failed")
     }
     setSyncing(null)
   }
 
   async function deleteCollection(id: string) {
-    if (!confirm("Delete this collection?")) return
-    await fetch(`/api/admin/collections/${id}`, { method: "DELETE" })
-    setCollections((prev) => prev.filter((c) => c.id !== id))
+    if (!(await confirmDialog({ title: "Delete this collection?", description: "The products stay; only the collection is removed.", confirmLabel: "Delete", tone: "danger" }))) return
+    const res = await apiAction(`/api/admin/collections/${id}`, { method: "DELETE", success: "Collection deleted", error: "Could not delete" })
+    if (res.ok) setCollections((prev) => prev.filter((c) => c.id !== id))
   }
 
   return (
@@ -121,11 +118,11 @@ export default function CollectionsClient({ collections: initial }: { collection
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1.5">
               <Label>Name</Label>
-              <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Summer Sale" />
+              <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Summer Sale" aria-label="Summer Sale" />
             </div>
             <div className="space-y-1.5">
               <Label>Slug</Label>
-              <Input value={form.slug} onChange={(e) => setForm({ ...form, slug: e.target.value })} placeholder="summer-sale" />
+              <Input value={form.slug} onChange={(e) => setForm({ ...form, slug: e.target.value })} placeholder="summer-sale" aria-label="summer-sale" />
             </div>
           </div>
           <div className="space-y-1.5">
@@ -142,11 +139,11 @@ export default function CollectionsClient({ collections: initial }: { collection
 
       <div className="space-y-3">
         {collections.map((c) => (
-          <div key={c.id} className="border rounded-lg p-4 flex items-center justify-between gap-4">
+          <div key={c.id} className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-card p-4 shadow-bunny-soft">
             <div className="space-y-1">
               <div className="flex items-center gap-2">
                 <span className="font-medium">{c.name}</span>
-                <Badge variant={c.isActive ? "default" : "secondary"}>{c.isActive ? "Active" : "Inactive"}</Badge>
+                <StatusBadge status={c.isActive ? "ACTIVE" : "INACTIVE"} />
               </div>
               <p className="text-xs text-muted-foreground">/{c.slug} · {c._count.products} products</p>
             </div>
@@ -155,8 +152,8 @@ export default function CollectionsClient({ collections: initial }: { collection
                 <RefreshCw className={`h-4 w-4 mr-1 ${syncing === c.id ? "animate-spin" : ""}`} />
                 {syncing === c.id ? "Syncing..." : "Sync"}
               </Button>
-              <Button size="sm" variant="outline" onClick={() => deleteCollection(c.id)}>
-                <Trash2 className="h-4 w-4 text-red-500" />
+              <Button size="sm" variant="outline" aria-label={`Delete ${c.name}`} onClick={() => deleteCollection(c.id)}>
+                <Trash2 className="h-4 w-4 text-danger" />
               </Button>
             </div>
           </div>

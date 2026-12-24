@@ -1,5 +1,6 @@
 "use client"
 
+import { confirmDialog } from "@/components/admin/ui/ConfirmDialog"
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
@@ -15,7 +16,7 @@ export default function ProductsTable({ products }: { products: any[] }) {
   const [deleting, setDeleting] = useState<string | null>(null)
 
   const handleDelete = async (id: string, name: string) => {
-    if (!confirm(`Delete product "${name}"? This cannot be undone.`)) return
+    if (!(await confirmDialog({ title: `Delete ${name}?`, description: "This cannot be undone. A product with past orders is archived instead.", confirmLabel: "Delete product", tone: "danger" }))) return
     setDeleting(id)
     try {
       const res = await fetch(`/api/admin/products/${id}`, { method: "DELETE" })
@@ -44,7 +45,7 @@ export default function ProductsTable({ products }: { products: any[] }) {
         action={
           <Link
             href="/admin/products/new"
-            className="inline-flex items-center gap-1.5 h-9 px-4 rounded-xl bg-amber-500 text-xs font-semibold text-white hover:bg-amber-600 transition-colors shadow-2xs"
+            className="inline-flex items-center gap-1.5 h-9 px-4 rounded-xl bg-warning text-xs font-semibold text-white hover:bg-warning transition-colors shadow-2xs"
           >
             <span>Add New Product</span>
           </Link>
@@ -55,9 +56,9 @@ export default function ProductsTable({ products }: { products: any[] }) {
 
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-left border-collapse">
+      <table className="admin-table-cards w-full text-left border-collapse">
         <thead>
-          <tr className="border-b border-slate-100 bg-slate-50/75 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+          <tr className="border-b border-border bg-muted/75 text-xs font-bold uppercase tracking-wider text-muted-foreground">
             <th className="py-3.5 pl-5 pr-3">Product</th>
             <th className="py-3.5 px-3">Category</th>
             <th className="py-3.5 px-3">Price</th>
@@ -66,7 +67,7 @@ export default function ProductsTable({ products }: { products: any[] }) {
             <th className="py-3.5 pr-5 pl-3 text-right">Actions</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-100 bg-white text-xs text-slate-700">
+        <tbody className="divide-y divide-border bg-card text-xs text-foreground">
           {products.map((product) => {
             const totalStock = (product.variants || []).reduce(
               (acc: number, v: any) => acc + (v.stock || 0),
@@ -78,12 +79,12 @@ export default function ProductsTable({ products }: { products: any[] }) {
             return (
               <tr
                 key={product.id}
-                className="transition-colors duration-150 hover:bg-slate-50/80 group"
+                className="transition-colors duration-150 hover:bg-muted/80 group"
               >
                 {/* Product Name & Image */}
                 <td className="py-3.5 pl-5 pr-3">
                   <div className="flex items-center gap-3">
-                    <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-xl border border-slate-200/80 bg-slate-100">
+                    <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-xl border border-border bg-muted">
                       {product.images?.[0] ? (
                         <Image
                           src={product.images[0]}
@@ -93,7 +94,7 @@ export default function ProductsTable({ products }: { products: any[] }) {
                           sizes="44px"
                         />
                       ) : (
-                        <div className="flex h-full w-full items-center justify-center text-slate-500">
+                        <div className="flex h-full w-full items-center justify-center text-muted-foreground">
                           <ShoppingBag className="h-5 w-5" />
                         </div>
                       )}
@@ -101,13 +102,13 @@ export default function ProductsTable({ products }: { products: any[] }) {
                     <div className="min-w-0 flex-1">
                       <Link
                         href={`/admin/products/${product.id}`}
-                        className="font-semibold text-slate-900 hover:text-sky-600 transition-colors line-clamp-1"
+                        className="font-semibold text-foreground hover:text-bunny-blue transition-colors line-clamp-1"
                       >
                         {product.name}
                       </Link>
-                      <div className="flex items-center gap-1.5 text-[11px] text-slate-500 mt-0.5">
+                      <div className="flex items-center gap-1.5 text-xs text-muted-foreground mt-0.5">
                         {product.brand?.name && (
-                          <span className="font-medium text-slate-500">
+                          <span className="font-medium text-muted-foreground">
                             {product.brand.name} ·
                           </span>
                         )}
@@ -118,28 +119,28 @@ export default function ProductsTable({ products }: { products: any[] }) {
                 </td>
 
                 {/* Category */}
-                <td className="py-3.5 px-3">
-                  <span className="inline-flex items-center rounded-lg bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-700">
+                <td data-label="Category" className="py-3.5 px-3">
+                  <span className="inline-flex items-center rounded-lg bg-muted px-2.5 py-1 text-xs font-semibold text-foreground">
                     {product.category?.name || "Uncategorized"}
                   </span>
                 </td>
 
                 {/* Price */}
-                <td className="py-3.5 px-3 font-heading font-bold text-slate-900 whitespace-nowrap">
+                <td data-label="Price" className="py-3.5 px-3 font-heading font-bold text-foreground whitespace-nowrap">
                   ৳{Number(product.price).toLocaleString()}
                 </td>
 
                 {/* Inventory / Stock */}
-                <td className="py-3.5 px-3">
+                <td data-label="Inventory" className="py-3.5 px-3">
                   <div className="flex items-center gap-2">
                     <span
                       className={cn(
                         "inline-flex items-center gap-1 font-heading font-bold text-xs",
                         totalStock === 0
-                          ? "text-rose-600"
+                          ? "text-danger"
                           : totalStock <= 5
-                          ? "text-amber-600"
-                          : "text-slate-800"
+                          ? "text-warning"
+                          : "text-foreground"
                       )}
                     >
                       {totalStock} in stock
@@ -148,7 +149,7 @@ export default function ProductsTable({ products }: { products: any[] }) {
                 </td>
 
                 {/* Visibility Status */}
-                <td className="py-3.5 px-3">
+                <td data-label="Status" className="py-3.5 px-3">
                   <StatusBadge
                     status={
                       product.isActive
@@ -167,23 +168,23 @@ export default function ProductsTable({ products }: { products: any[] }) {
                     <Link
                       href={`/shop/${product.slug}`}
                       target="_blank"
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 hover:border-slate-300 hover:text-slate-700 transition-all shadow-2xs"
-                      title="View on storefront"
+                      className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground hover:border-border hover:text-foreground transition-all shadow-2xs"
+                      title="View on storefront" aria-label={`View ${product.name} in the shop`}
                     >
                       <ExternalLink className="h-3.5 w-3.5" />
                     </Link>
                     <Link
                       href={`/admin/products/${product.id}`}
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:border-sky-300 hover:text-sky-600 hover:bg-sky-50 transition-all shadow-2xs"
-                      title="Edit product"
+                      className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground hover:border-border hover:text-bunny-blue hover:bg-secondary transition-all shadow-2xs"
+                      title="Edit product" aria-label={`Edit ${product.name}`}
                     >
                       <Edit className="h-3.5 w-3.5" />
                     </Link>
                     <button
                       onClick={() => handleDelete(product.id, product.name)}
                       disabled={deleting === product.id}
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 bg-white text-rose-500 hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 transition-all shadow-2xs disabled:opacity-50"
-                      title="Delete product"
+                      className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-card text-danger hover:border-danger-line hover:bg-danger-soft hover:text-danger transition-all shadow-2xs disabled:opacity-50"
+                      title="Delete product" aria-label={`Delete ${product.name}`}
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>

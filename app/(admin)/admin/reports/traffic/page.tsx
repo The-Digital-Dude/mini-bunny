@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/admin/ui/AdminPageHeader"
 import Link from "next/link"
 import prisma from "@/lib/prisma"
 import { requireAdmin } from "@/lib/adminAuth"
@@ -10,14 +11,14 @@ const RANGES: Record<string, number> = { "7": 7, "30": 30, "90": 90 }
 const MAX_ROWS = 50000
 
 const COLOR: Record<TrafficSource, string> = {
-  FACEBOOK_ADS: "bg-blue-100 text-blue-800",
-  GOOGLE_ADS: "bg-red-100 text-red-800",
-  OTHER_ADS: "bg-orange-100 text-orange-800",
-  ORGANIC_SEARCH: "bg-green-100 text-green-800",
-  FACEBOOK: "bg-indigo-100 text-indigo-800",
-  OTHER_SOCIAL: "bg-purple-100 text-purple-800",
-  REFERRAL: "bg-amber-100 text-amber-800",
-  DIRECT: "bg-slate-100 text-slate-700",
+  FACEBOOK_ADS: "bg-secondary text-primary",
+  GOOGLE_ADS: "bg-danger-soft text-danger",
+  OTHER_ADS: "bg-warning-soft text-warning",
+  ORGANIC_SEARCH: "bg-success-soft text-success",
+  FACEBOOK: "bg-secondary text-primary",
+  OTHER_SOCIAL: "bg-secondary text-primary",
+  REFERRAL: "bg-warning-soft text-warning",
+  DIRECT: "bg-muted text-foreground",
 }
 
 function parse(json: string | null): any {
@@ -71,31 +72,25 @@ export default async function TrafficReport({ searchParams }: { searchParams: Pr
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Traffic analysis</h1>
-          <p className="text-sm text-muted-foreground">Where visitors come from and which sources bring orders, last {days} days.</p>
-        </div>
-        <div className="flex gap-1.5">
+      <PageHeader title="Traffic" description={`Where visitors come from and which sources bring orders, last ${days} days.`} actions={<div className="flex gap-1.5">
           {Object.keys(RANGES).map((k) => (
-            <Link key={k} href={`/admin/reports/traffic?range=${k}`} className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${k === String(days) ? "bg-[#0D4478] text-white" : "bg-white"}`}>
+            <Link key={k} href={`/admin/reports/traffic?range=${k}`} aria-current={k === String(days) ? "page" : undefined} className={`inline-flex min-h-10 items-center rounded-full border border-border px-3 text-xs font-semibold ${k === String(days) ? "bg-primary text-white" : "bg-card"}`}>
               {k} days
             </Link>
           ))}
-        </div>
-      </div>
+        </div>} />
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="rounded-xl border bg-white p-4"><p className="text-xs text-muted-foreground">Visits (sessions)</p><p className="text-2xl font-extrabold">{totalSessions.toLocaleString()}</p></div>
-        <div className="rounded-xl border bg-white p-4"><p className="text-xs text-muted-foreground">From ads</p><p className="text-2xl font-extrabold text-blue-700">{paidSessions.toLocaleString()}</p></div>
-        <div className="rounded-xl border bg-white p-4"><p className="text-xs text-muted-foreground">Organic (search + Facebook)</p><p className="text-2xl font-extrabold text-green-700">{organicSessions.toLocaleString()}</p></div>
-        <div className="rounded-xl border bg-white p-4"><p className="text-xs text-muted-foreground">Online orders / revenue</p><p className="text-2xl font-extrabold">{totalOrders} · {money(totalRevenue)}</p></div>
+        <div className="rounded-2xl border border-border bg-card shadow-bunny-soft p-4"><p className="text-xs text-muted-foreground">Visits (sessions)</p><p className="text-2xl font-extrabold">{totalSessions.toLocaleString()}</p></div>
+        <div className="rounded-2xl border border-border bg-card shadow-bunny-soft p-4"><p className="text-xs text-muted-foreground">From ads</p><p className="text-2xl font-extrabold text-primary">{paidSessions.toLocaleString()}</p></div>
+        <div className="rounded-2xl border border-border bg-card shadow-bunny-soft p-4"><p className="text-xs text-muted-foreground">Organic (search + Facebook)</p><p className="text-2xl font-extrabold text-success">{organicSessions.toLocaleString()}</p></div>
+        <div className="rounded-2xl border border-border bg-card shadow-bunny-soft p-4"><p className="text-xs text-muted-foreground">Online orders / revenue</p><p className="text-2xl font-extrabold">{totalOrders} · {money(totalRevenue)}</p></div>
       </div>
 
-      <div className="overflow-x-auto rounded-xl border bg-white">
-        <table className="w-full min-w-[620px] text-sm">
-          <thead className="bg-slate-50 text-left text-xs text-muted-foreground">
-            <tr><th className="p-3">Source</th><th className="p-3 text-right">Visits</th><th className="p-3 text-right">Share</th><th className="p-3 text-right">Orders</th><th className="p-3 text-right">Revenue</th><th className="p-3 text-right">Conversion</th></tr>
+      <div className="overflow-x-auto rounded-2xl border border-border bg-card">
+        <table className="admin-table-cards w-full text-sm">
+          <thead className="bg-muted text-left text-xs text-muted-foreground">
+            <tr><th className="p-3">Source</th><th className="p-3 text-right">Visits</th><th className="p-3 text-right">Share</th><th className="p-3 text-right">Orders</th><th className="p-3 text-right">Revenue</th><th className="p-3 text-right">Orders per visit</th></tr>
           </thead>
           <tbody>
             {keys.length === 0 && <tr><td colSpan={6} className="p-6 text-center text-muted-foreground">No visits recorded yet. Tracking starts as soon as customers open the store.</td></tr>}
@@ -103,12 +98,12 @@ export default async function TrafficReport({ searchParams }: { searchParams: Pr
               const r = bySource[k]
               return (
                 <tr key={k} className="border-t">
-                  <td className="p-3"><span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${COLOR[k as TrafficSource] || "bg-slate-100 text-slate-700"}`}>{SOURCE_LABEL[k as TrafficSource] || (k === "UNATTRIBUTED" ? "Unknown source" : k)}</span></td>
-                  <td className="p-3 text-right">{r.sessions.toLocaleString()}</td>
-                  <td className="p-3 text-right">{totalSessions ? Math.round((r.sessions / totalSessions) * 100) : 0}%</td>
-                  <td className="p-3 text-right">{r.orders}</td>
-                  <td className="p-3 text-right font-bold">{money(r.revenue)}</td>
-                  <td className="p-3 text-right">{r.sessions ? `${((r.orders / r.sessions) * 100).toFixed(1)}%` : "—"}</td>
+                  <td className="p-3"><span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${COLOR[k as TrafficSource] || "bg-muted text-foreground"}`}>{SOURCE_LABEL[k as TrafficSource] || (k === "UNATTRIBUTED" ? "Unknown source" : k)}</span></td>
+                  <td data-label="Visits" className="p-3 text-right">{r.sessions.toLocaleString()}</td>
+                  <td data-label="Share" className="p-3 text-right">{totalSessions ? Math.round((r.sessions / totalSessions) * 100) : 0}%</td>
+                  <td data-label="Orders" className="p-3 text-right">{r.orders}</td>
+                  <td data-label="Revenue" className="p-3 text-right font-bold">{money(r.revenue)}</td>
+                  <td data-label="Orders per visit" className="p-3 text-right">{r.sessions ? `${((r.orders / r.sessions) * 100).toFixed(1)}%` : "—"}</td>
                 </tr>
               )
             })}
@@ -122,7 +117,7 @@ export default async function TrafficReport({ searchParams }: { searchParams: Pr
           { title: "Top referring sites", data: top(referrers), empty: "No referrers yet" },
           { title: "Top landing pages", data: top(landings), empty: "No visits yet" },
         ].map((b) => (
-          <div key={b.title} className="rounded-xl border bg-white p-4">
+          <div key={b.title} className="rounded-2xl border border-border bg-card shadow-bunny-soft p-4">
             <h2 className="text-sm font-bold mb-2">{b.title}</h2>
             {b.data.length === 0 ? (
               <p className="text-xs text-muted-foreground">{b.empty}</p>
@@ -137,13 +132,13 @@ export default async function TrafficReport({ searchParams }: { searchParams: Pr
         ))}
       </div>
 
-      <div className="rounded-xl border bg-amber-50 border-amber-200 p-4 text-xs text-amber-900 space-y-1">
+      <div className="rounded-xl border bg-warning-soft border-warning-line p-4 text-xs text-warning space-y-1">
         <p className="font-bold">To count Facebook / Instagram ads as ads</p>
         <p>
           Facebook adds a click ID to every link click, including organic ones, so it can&apos;t tell ads apart on its own.
           In Ads Manager, add this to each ad&apos;s URL parameters:
         </p>
-        <code className="block bg-white rounded px-2 py-1 border">utm_source=facebook&amp;utm_medium=paid&amp;utm_campaign=&#123;&#123;campaign.name&#125;&#125;</code>
+        <code className="block bg-card rounded px-2 py-1 border">utm_source=facebook&amp;utm_medium=paid&amp;utm_campaign=&#123;&#123;campaign.name&#125;&#125;</code>
         <p>Google Ads clicks are detected automatically. Visits and orders are counted from when this tracking was installed, and online orders only (not POS).</p>
       </div>
     </div>

@@ -1,5 +1,10 @@
 "use client"
 
+import { Field } from "@/components/admin/ui/Field"
+import { confirmDialog } from "@/components/admin/ui/ConfirmDialog"
+import { apiAction } from "@/components/admin/ui/apiAction"
+import { StatusBadge } from "@/components/admin/ui/StatusBadge"
+import { controlClass } from "@/components/admin/ui/Field"
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
@@ -8,7 +13,6 @@ import {
 } from "@/components/ui/table"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Badge } from "@/components/ui/badge"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import Link from "next/link"
 import { ExternalLink } from "lucide-react"
@@ -67,33 +71,25 @@ export function PageClient({ data }: { data: Page[] }) {
   }
 
   async function handleDelete(id: string, title: string) {
-    if (!confirm(`Delete page "${title}"?`)) return
-    try {
-      const res = await fetch(`/api/admin/pages/${id}`, { method: "DELETE" })
-      if (res.ok) {
-        toast.success("Page deleted")
-        router.refresh()
-      } else {
-        toast.error("Failed to delete page")
-      }
-    } catch {
-      toast.error("Error deleting page")
-    }
+    if (!(await confirmDialog({ title: `Delete page "${title}"?`, description: "This cannot be undone.", confirmLabel: "Delete", tone: "danger" }))) return
+    const res = await apiAction(`/api/admin/pages/${id}`, { method: "DELETE", success: "Page deleted", error: "Could not delete the page" })
+    if (res.ok) router.refresh()
   }
 
   return (
     <div className="space-y-4">
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogTrigger render={<Button onClick={openCreate}>New Page</Button>} />
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{editing ? "Edit Page" : "New Page"}</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleSubmit} className="space-y-4 mt-4">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="text-sm font-medium text-neutral-700">Slug (URL)</label>
+                <label className="text-sm font-medium text-foreground">Web address (slug)</label>
                 <Input
+                  aria-label="Web address (slug)"
                   required
                   value={slug}
                   onChange={(e) => setSlug(e.target.value)}
@@ -103,17 +99,19 @@ export function PageClient({ data }: { data: Page[] }) {
                 <p className="text-xs text-muted-foreground mt-1">/pages/{slug || "your-slug"}</p>
               </div>
               <div>
-                <label className="text-sm font-medium text-neutral-700">Title</label>
-                <Input required value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Frequently Asked Questions" />
+                <Field label="Title">
+                  <Input required value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Frequently Asked Questions" />
+                </Field>
               </div>
             </div>
             <div>
-              <label className="text-sm font-medium text-neutral-700">Content (HTML)</label>
+              <label className="text-sm font-medium text-foreground">Content (HTML)</label>
               <textarea
+                aria-label="Content (HTML)"
                 value={content}
                 onChange={(e) => setContent(e.target.value)}
                 rows={12}
-                className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-ring"
+                className={`${controlClass} font-mono`}
                 placeholder="<h2>Question</h2><p>Answer</p>"
               />
             </div>
@@ -126,8 +124,8 @@ export function PageClient({ data }: { data: Page[] }) {
         </DialogContent>
       </Dialog>
 
-      <div className="rounded-md border bg-white dark:bg-neutral-950">
-        <Table>
+      <div className="rounded-md border bg-card">
+        <Table className="admin-table-cards">
           <TableHeader>
             <TableRow>
               <TableHead>Title</TableHead>
@@ -146,17 +144,15 @@ export function PageClient({ data }: { data: Page[] }) {
               data.map((p) => (
                 <TableRow key={p.id}>
                   <TableCell className="font-medium">{p.title}</TableCell>
-                  <TableCell>
+                  <TableCell data-label="URL">
                     <Link href={`/pages/${p.slug}`} target="_blank" className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
                       /pages/{p.slug} <ExternalLink className="h-3 w-3" />
                     </Link>
                   </TableCell>
-                  <TableCell>
-                    <Badge variant={p.isPublished ? "default" : "secondary"}>
-                      {p.isPublished ? "Published" : "Draft"}
-                    </Badge>
+                  <TableCell data-label="Status">
+                    <StatusBadge status={p.isPublished ? "ACTIVE" : "DRAFT"} label={p.isPublished ? "Published" : "Draft"} />
                   </TableCell>
-                  <TableCell>{new Date(p.updatedAt).toLocaleDateString("en-BD")}</TableCell>
+                  <TableCell data-label="Updated">{new Date(p.updatedAt).toLocaleDateString("en-BD")}</TableCell>
                   <TableCell className="text-right space-x-2">
                     <Button variant="outline" size="sm" onClick={() => openEdit(p)}>Edit</Button>
                     <Button variant="destructive" size="sm" onClick={() => handleDelete(p.id, p.title)}>Delete</Button>

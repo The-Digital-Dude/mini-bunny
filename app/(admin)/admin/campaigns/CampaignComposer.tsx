@@ -1,11 +1,13 @@
 "use client"
 
+import { confirmDialog } from "@/components/admin/ui/ConfirmDialog"
+import { apiAction } from "@/components/admin/ui/apiAction"
+import { StatusBadge } from "@/components/admin/ui/StatusBadge"
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import { Badge } from "@/components/ui/badge"
 import { Send, Trash2, Edit, Plus, X } from "lucide-react"
 import { toast } from "sonner"
 
@@ -25,12 +27,6 @@ interface Props {
   subscriberCount: number
 }
 
-const statusColor: Record<string, string> = {
-  DRAFT: "secondary",
-  SCHEDULED: "outline",
-  SENT: "default",
-}
-
 export default function CampaignComposer({ campaigns: initial, subscriberCount }: Props) {
   const [campaigns, setCampaigns] = useState(initial)
   const [composing, setComposing] = useState(false)
@@ -41,42 +37,29 @@ export default function CampaignComposer({ campaigns: initial, subscriberCount }
   async function saveDraft() {
     if (!form.name || !form.subject || !form.body) return toast.error("All fields required")
     setSaving(true)
-    const res = await fetch("/api/admin/campaigns", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(form),
-    })
-    const data = await res.json()
-    if (data.campaign) {
-      setCampaigns((prev) => [data.campaign, ...prev])
-      setComposing(false)
-      setForm({ name: "", subject: "", body: "" })
-      toast.success("Draft saved")
-    }
+    const res = await apiAction("/api/admin/campaigns", { body: form, error: "Could not save the draft" })
     setSaving(false)
+    if (!res.ok || !res.data?.campaign) return
+    setCampaigns((prev) => [res.data.campaign, ...prev])
+    setComposing(false)
+    setForm({ name: "", subject: "", body: "" })
+    toast.success("Draft saved")
   }
 
   async function sendCampaign(id: string) {
-    if (!confirm(`Send this campaign to ${subscriberCount} subscribers?`)) return
+    if (!(await confirmDialog({ title: `Send this campaign to ${subscriberCount} subscribers?`, description: "Emails cannot be taken back once sent.", confirmLabel: "Send" }))) return
     setSending(id)
-    const res = await fetch(`/api/admin/campaigns/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "send" }),
-    })
-    const data = await res.json()
-    if (data.campaign) {
-      setCampaigns((prev) => prev.map((c) => c.id === id ? data.campaign : c))
-      toast.success("Campaign sent!")
-    } else {
-      toast.error("Failed to send")
-    }
+    const res = await apiAction(`/api/admin/campaigns/${id}`, { method: "PATCH", body: { action: "send" }, error: "Could not send the campaign" })
     setSending(null)
+    if (!res.ok || !res.data?.campaign) return
+    setCampaigns((prev) => prev.map((c) => c.id === id ? res.data.campaign : c))
+    toast.success("Campaign sent")
   }
 
   async function deleteCampaign(id: string) {
-    if (!confirm("Delete this campaign?")) return
-    await fetch(`/api/admin/campaigns/${id}`, { method: "DELETE" })
+    if (!(await confirmDialog({ title: "Delete this campaign?", description: "This cannot be undone.", confirmLabel: "Delete", tone: "danger" }))) return
+    const res = await apiAction(`/api/admin/campaigns/${id}`, { method: "DELETE", success: "Campaign deleted", error: "Could not delete" })
+    if (!res.ok) return
     setCampaigns((prev) => prev.filter((c) => c.id !== id))
   }
 
@@ -90,22 +73,22 @@ export default function CampaignComposer({ campaigns: initial, subscriberCount }
       </div>
 
       {composing && (
-        <div className="border rounded-lg p-6 space-y-4 bg-muted/30">
+        <div className="rounded-2xl border border-border bg-card p-5 space-y-4 shadow-bunny-soft">
           <div className="flex items-center justify-between">
             <h3 className="font-semibold">New Campaign</h3>
-            <Button variant="ghost" size="sm" onClick={() => setComposing(false)}><X className="h-4 w-4" /></Button>
+            <Button aria-label="Close" variant="ghost" size="sm" onClick={() => setComposing(false)}><X className="h-4 w-4" /></Button>
           </div>
           <div className="space-y-1.5">
-            <Label>Campaign Name</Label>
-            <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Black Friday Sale" />
+            <Label htmlFor="cn">Campaign Name</Label>
+            <Input id="cn" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Black Friday Sale" />
           </div>
           <div className="space-y-1.5">
-            <Label>Subject Line</Label>
-            <Input value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })} placeholder="50% off everything — today only!" />
+            <Label htmlFor="cs">Subject Line</Label>
+            <Input id="cs" value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })} placeholder="50% off everything — today only!" />
           </div>
           <div className="space-y-1.5">
-            <Label>Body (HTML)</Label>
-            <Textarea value={form.body} onChange={(e) => setForm({ ...form, body: e.target.value })} rows={8} placeholder="<h1>Hello!</h1><p>Your offer here...</p>" className="font-mono text-sm" />
+            <Label htmlFor="cb">Body (HTML)</Label>
+            <Textarea id="cb" value={form.body} onChange={(e) => setForm({ ...form, body: e.target.value })} rows={8} placeholder="<h1>Hello!</h1><p>Your offer here...</p>" className="font-mono text-sm" />
           </div>
           <div className="flex gap-2">
             <Button onClick={saveDraft} disabled={saving}>
@@ -120,11 +103,11 @@ export default function CampaignComposer({ campaigns: initial, subscriberCount }
           <p className="text-center text-muted-foreground py-12 text-sm">No campaigns yet</p>
         )}
         {campaigns.map((c) => (
-          <div key={c.id} className="border rounded-lg p-4 flex items-center justify-between gap-4">
+          <div key={c.id} className="rounded-2xl border border-border bg-card p-4 flex flex-wrap items-center justify-between gap-4">
             <div className="space-y-1 flex-1">
               <div className="flex items-center gap-2">
                 <span className="font-medium">{c.name}</span>
-                <Badge variant={statusColor[c.status] as any}>{c.status}</Badge>
+                <StatusBadge status={c.status} />
               </div>
               <p className="text-sm text-muted-foreground">{c.subject}</p>
               <p className="text-xs text-muted-foreground">
@@ -139,8 +122,8 @@ export default function CampaignComposer({ campaigns: initial, subscriberCount }
                   <Send className="h-4 w-4 mr-1" /> {sending === c.id ? "Sending..." : "Send"}
                 </Button>
               )}
-              <Button size="sm" variant="outline" onClick={() => deleteCampaign(c.id)}>
-                <Trash2 className="h-4 w-4 text-red-500" />
+              <Button aria-label={`Delete ${c.name}`} size="sm" variant="outline" onClick={() => deleteCampaign(c.id)}>
+                <Trash2 className="h-4 w-4 text-danger" />
               </Button>
             </div>
           </div>

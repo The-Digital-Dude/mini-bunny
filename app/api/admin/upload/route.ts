@@ -8,16 +8,13 @@ const MAX_WIDTH = 1200
 const WEBP_QUALITY = 82
 
 async function compressToWebP(buffer: ArrayBuffer, maxWidth = MAX_WIDTH, quality = WEBP_QUALITY): Promise<{ data: Buffer; contentType: string; ext: string }> {
-  try {
-    const sharp = (await import("sharp")).default
-    const data = await sharp(Buffer.from(buffer))
-      .resize({ width: maxWidth, withoutEnlargement: true })
-      .webp({ quality })
-      .toBuffer()
-    return { data, contentType: "image/webp", ext: "webp" }
-  } catch {
-    return { data: Buffer.from(buffer), contentType: "image/jpeg", ext: "jpg" }
-  }
+  const sharp = (await import("sharp")).default
+  const data = await sharp(Buffer.from(buffer))
+    .rotate() // phone photos carry their rotation as a tag
+    .resize({ width: maxWidth, withoutEnlargement: true })
+    .webp({ quality })
+    .toBuffer()
+  return { data, contentType: "image/webp", ext: "webp" }
 }
 
 export async function POST(req: NextRequest) {

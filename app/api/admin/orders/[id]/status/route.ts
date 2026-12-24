@@ -24,8 +24,8 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     // staff move an open order forward; money, cancelling and returns stay with the admin
     if (session!.user.role !== "ADMIN") {
       const current = await prisma.order.findUnique({ where: { id }, select: { status: true } })
-      const forward = ["PENDING", "CONFIRMED", "PROCESSING", "SHIPPED", "DELIVERED"]
-      if (paymentStatus || !current || !forward.slice(0, 4).includes(current.status) || forward.indexOf(status) <= forward.indexOf(current.status)) {
+      const forward = ["PENDING", "CONFIRMED", "PROCESSING", "PACKED", "SHIPPED", "DELIVERED"]
+      if (paymentStatus || !current || !forward.slice(0, 5).includes(current.status) || forward.indexOf(status) <= forward.indexOf(current.status)) {
         return NextResponse.json({ error: "Only an admin can make this change" }, { status: 403 })
       }
     }

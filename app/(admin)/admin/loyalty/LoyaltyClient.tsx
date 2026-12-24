@@ -1,5 +1,7 @@
 "use client"
 
+import { Field } from "@/components/admin/ui/Field"
+import { Sections } from "@/components/admin/ui/Sections"
 import { useState } from "react"
 import { usePagination, Pager } from "@/components/admin/Pager"
 import { useRouter } from "next/navigation"
@@ -93,37 +95,16 @@ export function LoyaltyClient({
   }
 
   return (
-    <div className="space-y-6">
+    <Sections layout="tabs" sections={[
+      { id: "customers", label: "Customers", content: (
       <Card>
         <CardHeader>
-          <CardTitle>Loyalty Settings</CardTitle>
-          <CardDescription>Configure how points are earned and redeemed.</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex flex-col sm:flex-row gap-4">
-            <div className="flex-1 space-y-2">
-              <label className="text-sm font-medium">Points earned per ৳10 spent</label>
-              <Input type="number" value={pointsPerTaka} onChange={(e) => setPointsPerTaka(e.target.value)} />
-            </div>
-            <div className="flex-1 space-y-2">
-              <label className="text-sm font-medium">Redemption Rate (Points = ৳1)</label>
-              <Input type="number" value={pointsRedemptionRate} onChange={(e) => setPointsRedemptionRate(e.target.value)} />
-            </div>
-          </div>
-          <Button onClick={handleSaveSettings} disabled={isSaving}>
-            {isSaving ? "Saving..." : "Save Settings"}
-          </Button>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Customers by Points</CardTitle>
+          <CardTitle>Customers by points</CardTitle>
           <CardDescription>{customers.length} customers shown, sorted by balance</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="rounded-md border bg-white dark:bg-neutral-950">
-            <Table>
+          <div className="rounded-2xl border border-border bg-card">
+            <Table className="admin-table-cards">
               <TableHeader>
                 <TableRow>
                   <TableHead>Name</TableHead>
@@ -143,13 +124,13 @@ export function LoyaltyClient({
                   pg.pageItems.map((customer) => (
                     <TableRow key={customer.id}>
                       <TableCell className="font-medium">{customer.name}</TableCell>
-                      <TableCell>{customer.email}</TableCell>
-                      <TableCell className="text-right font-bold text-green-600 dark:text-green-400">
+                      <TableCell data-label="Email">{customer.email}</TableCell>
+                      <TableCell data-label="Balance" className="text-right font-bold text-success">
                         {customer.currentBalance.toLocaleString()}
                       </TableCell>
-                      <TableCell className="text-right">{customer.totalEarned.toLocaleString()}</TableCell>
-                      <TableCell className="text-right">{customer.totalRedeemed.toLocaleString()}</TableCell>
-                      <TableCell className="text-right">
+                      <TableCell data-label="Earned" className="text-right">{customer.totalEarned.toLocaleString()}</TableCell>
+                      <TableCell data-label="Redeemed" className="text-right">{customer.totalRedeemed.toLocaleString()}</TableCell>
+                      <TableCell data-label="Action" className="text-right">
                         <Dialog open={selectedUser === customer.id} onOpenChange={(open) => !open && setSelectedUser(null)}>
                           <DialogTrigger render={
                             <Button variant="outline" size="sm" onClick={() => setSelectedUser(customer.id)}>
@@ -162,14 +143,16 @@ export function LoyaltyClient({
                             </DialogHeader>
                             <form onSubmit={handleAdjustPoints} className="space-y-4 mt-4">
                               <div>
-                                <label className="text-sm font-medium">Points (+ to add, − to deduct)</label>
-                                <Input required type="number" value={adjustPoints} onChange={(e) => setAdjustPoints(e.target.value)} />
+                                <Field label="Points (+ to add, − to deduct)">
+                                  <Input required type="number" value={adjustPoints} onChange={(e) => setAdjustPoints(e.target.value)} />
+                                </Field>
                               </div>
                               <div>
-                                <label className="text-sm font-medium">Reason / Note</label>
-                                <Input required value={adjustNote} onChange={(e) => setAdjustNote(e.target.value)} placeholder="e.g. Compensation for delayed order" />
+                                <Field label="Reason">
+                                  <Input required value={adjustNote} onChange={(e) => setAdjustNote(e.target.value)} placeholder="e.g. Compensation for delayed order" />
+                                </Field>
                               </div>
-                              <Button type="submit" className="w-full">Apply Adjustment</Button>
+                              <Button type="submit" className="w-full">Apply</Button>
                             </form>
                           </DialogContent>
                         </Dialog>
@@ -183,6 +166,32 @@ export function LoyaltyClient({
             <Pager {...pg} onPage={pg.setPage} />
         </CardContent>
       </Card>
-    </div>
+      ) },
+      { id: "settings", label: "Points settings", content: (
+      <Card>
+        <CardHeader>
+          <CardTitle>Points settings</CardTitle>
+          <CardDescription>Configure how points are earned and redeemed.</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex flex-col sm:flex-row gap-4">
+            <div className="flex-1 space-y-2">
+              <Field label="Taka spent to earn 1 point">
+                <Input aria-label="Taka spent to earn 1 point" type="number" value={pointsPerTaka} onChange={(e) => setPointsPerTaka(e.target.value)} />
+              </Field>
+            </div>
+            <div className="flex-1 space-y-2">
+              <Field label="Points needed for ৳1">
+                <Input aria-label="Points needed for ৳1" type="number" value={pointsRedemptionRate} onChange={(e) => setPointsRedemptionRate(e.target.value)} />
+              </Field>
+            </div>
+          </div>
+          <Button onClick={handleSaveSettings} disabled={isSaving}>
+            {isSaving ? "Saving..." : "Save settings"}
+          </Button>
+        </CardContent>
+      </Card>
+      ) },
+    ]} />
   )
 }

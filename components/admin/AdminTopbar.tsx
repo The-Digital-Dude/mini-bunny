@@ -3,12 +3,13 @@
 import { useState, useEffect, useRef } from "react"
 import { toast } from "sonner"
 import Link from "next/link"
-import { usePathname } from "next/navigation"
+import { usePathname, useSearchParams } from "next/navigation"
 import {
   Search,
   ShoppingCart,
   Bell,
   Menu,
+  Plus,
   ChevronDown,
   LogOut,
   Settings,
@@ -18,12 +19,9 @@ import {
   RotateCcw,
   CreditCard,
   CheckCircle2,
-  Sparkles,
 } from "lucide-react"
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
-import { Sidebar } from "@/components/admin/Sidebar"
 import { useAdminStore } from "@/store/useAdminStore"
-import { BunnyIcon } from "@/components/store/BunnyLogo"
+import { crumbsFor } from "@/components/admin/nav"
 import { cn } from "@/lib/utils"
 
 function beep() {
@@ -42,15 +40,25 @@ function beep() {
   }
 }
 
-export default function AdminTopbar({ email }: { email: string }) {
+export default function AdminTopbar({ email, onMenu }: { email: string; onMenu: () => void }) {
   const pathname = usePathname()
   const { setCommandPaletteOpen, badges, fetchBadges, notifications, sound } = useAdminStore()
   const [notificationsOpen, setNotificationsOpen] = useState(false)
   const [userMenuOpen, setUserMenuOpen] = useState(false)
-  const [mobileOpen, setMobileOpen] = useState(false)
 
   const notifRef = useRef<HTMLDivElement>(null)
   const userRef = useRef<HTMLDivElement>(null)
+
+  // Escape closes the dropdowns
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return
+      setNotificationsOpen(false)
+      setUserMenuOpen(false)
+    }
+    document.addEventListener("keydown", onKey)
+    return () => document.removeEventListener("keydown", onKey)
+  }, [])
 
   // the sidebar refreshes every 30 seconds; announce what arrived
   const seen = useRef<Set<string> | null>(null)
@@ -84,96 +92,62 @@ export default function AdminTopbar({ email }: { email: string }) {
     return () => document.removeEventListener("mousedown", handler)
   }, [])
 
-  // Dynamic breadcrumb generation
-  const segments = pathname.split("/").filter(Boolean)
-  const breadcrumbs = segments.map((seg, idx) => {
-    const href = "/" + segments.slice(0, idx + 1).join("/")
-    let label = seg
-      .replace(/-/g, " ")
-      .replace(/\b\w/g, (c) => c.toUpperCase())
-    if (seg === "admin") label = "Admin"
-    return { label, href, isLast: idx === segments.length - 1 }
-  })
+  const crumbs = crumbsFor(pathname, useSearchParams().toString())
+  const [isMac, setIsMac] = useState(false)
+  useEffect(() => setIsMac(/Mac|iPhone|iPad/.test(navigator.platform)), [])
+  const shortcut = isMac ? "⌘K" : "Ctrl K"
 
   return (
-    <header className="sticky top-0 z-30 flex h-14 w-full items-center justify-between border-b border-slate-200/80 bg-white/85 px-4 lg:px-6 backdrop-blur-md transition-all">
-      {/* Left Area: Mobile Trigger & Breadcrumbs */}
-      <div className="flex items-center gap-3 min-w-0">
-        {/* Mobile menu sheet */}
-        <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-          <SheetTrigger render={
-            <button className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 transition-colors md:hidden">
-              <Menu className="w-5 h-5" />
-            </button>
-          } />
-          <SheetContent side="left" className="p-0 w-[260px] bg-[#0F1E36] text-white border-r border-white/10">
-            <div className="flex h-14 items-center gap-2.5 border-b border-white/10 px-4">
-              <BunnyIcon className="w-7 h-7" />
-              <span className="font-heading font-extrabold text-sm tracking-tight text-white">
-                Mini<span className="text-sky-400">Bunny</span>
-              </span>
-              <span className="ml-auto rounded bg-sky-500/20 px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-widest text-sky-300">
-                Admin
-              </span>
-            </div>
-            <div className="flex-1 overflow-y-auto py-3">
-              <Sidebar isMobile onClose={() => setMobileOpen(false)} />
-            </div>
-          </SheetContent>
-        </Sheet>
+    <header className="sticky top-0 z-30 flex h-14 w-full items-center justify-between gap-2 border-b border-border bg-card px-3 lg:px-6">
+      <div className="flex min-w-0 items-center gap-2">
+        <button type="button" onClick={onMenu} aria-label="Open menu" className="flex h-10 w-10 items-center justify-center rounded-xl text-muted-foreground hover:bg-muted md:hidden">
+          <Menu className="h-5 w-5" />
+        </button>
 
-        {/* Dynamic Breadcrumbs */}
-        <nav aria-label="Breadcrumb" className="hidden sm:flex items-center gap-1.5 text-xs text-slate-500">
-          {breadcrumbs.map((bc, idx) => (
-            <div key={bc.href} className="flex items-center gap-1.5">
-              {idx > 0 && <ChevronRight className="w-3.5 h-3.5 text-slate-500 shrink-0" />}
-              {bc.isLast ? (
-                <span className="font-semibold text-slate-900 truncate max-w-[150px] lg:max-w-[200px]">
-                  {bc.label}
-                </span>
-              ) : (
-                <Link
-                  href={bc.href}
-                  className="hover:text-slate-900 transition-colors truncate max-w-[100px]"
-                >
-                  {bc.label}
-                </Link>
-              )}
-            </div>
-          ))}
+        <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
+          {crumbs.map((c, idx) => {
+            const last = idx === crumbs.length - 1
+            return (
+              <div key={idx} className={cn("min-w-0 items-center gap-1.5", last ? "flex" : "hidden lg:flex")}>
+                {idx > 0 && <ChevronRight className="hidden h-3.5 w-3.5 shrink-0 lg:block" aria-hidden="true" />}
+                {last ? (
+                  <span aria-current="page" className="truncate font-semibold text-foreground">{c.label}</span>
+                ) : c.href ? (
+                  <Link href={c.href} prefetch={false} className="truncate hover:text-foreground">{c.label}</Link>
+                ) : (
+                  <span className="truncate">{c.label}</span>
+                )}
+              </div>
+            )
+          })}
         </nav>
       </div>
 
       {/* Center/Right Area: Command Bar & Actions */}
       <div className="flex items-center gap-2 sm:gap-3">
-        {/* Global Search Button (triggers Command Palette) */}
         <button
+          type="button"
           onClick={() => setCommandPaletteOpen(true)}
-          className="group flex h-9 w-44 sm:w-64 lg:w-80 items-center justify-between rounded-xl border border-slate-200/90 bg-slate-50/90 px-3 text-xs text-slate-500 hover:border-slate-300 hover:bg-white hover:text-slate-600 transition-all shadow-2xs"
+          aria-label="Search pages, orders, products and customers"
+          className="flex h-10 w-10 items-center justify-center gap-2 rounded-xl border border-border bg-background text-sm text-muted-foreground hover:bg-muted sm:w-64 sm:justify-between sm:px-3 lg:w-80"
         >
-          <div className="flex items-center gap-2 min-w-0">
-            <Search className="w-3.5 h-3.5 text-slate-500 group-hover:text-slate-600 transition-colors shrink-0" />
-            <span className="truncate">Search or type ⌘K...</span>
-          </div>
-          <kbd className="hidden sm:inline-flex items-center rounded-md border border-slate-200 bg-white px-1.5 py-0.5 font-mono text-[11px] font-semibold text-slate-500 shadow-2xs">
-            ⌘K
-          </kbd>
+          <span className="flex min-w-0 items-center gap-2">
+            <Search className="h-4 w-4 shrink-0" />
+            <span className="hidden truncate sm:inline">Search or jump to…</span>
+          </span>
+          <kbd className="hidden rounded-md border border-border bg-card px-1.5 py-0.5 font-mono text-[11px] sm:inline">{shortcut}</kbd>
         </button>
 
-        {/* Quick New Order */}
-        <Link
-          href="/admin/orders/new"
-          className="hidden md:flex items-center gap-1.5 h-8.5 px-3 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-slate-900 hover:border-slate-300 transition-all shadow-2xs"
-        >
-          <ShoppingCart className="w-3.5 h-3.5 text-sky-600" />
-          <span>New Order</span>
+        <Link href="/admin/orders/new" className="hidden h-10 items-center gap-1.5 rounded-xl bg-primary px-3.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90 lg:flex">
+          <Plus className="h-4 w-4" />
+          New order
         </Link>
 
         {/* View Live Store */}
         <Link
           href="/"
           target="_blank"
-          className="hidden lg:flex items-center gap-1.5 h-8.5 px-3 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-all shadow-2xs"
+          className="hidden lg:flex items-center gap-1.5 h-10 px-3 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-all shadow-2xs"
         >
           <ExternalLink className="w-3.5 h-3.5 text-slate-500" />
           <span>Live Store</span>
@@ -183,8 +157,9 @@ export default function AdminTopbar({ email }: { email: string }) {
         <div ref={notifRef} className="relative">
           <button
             onClick={() => setNotificationsOpen((v) => !v)}
-            className="relative flex h-8.5 w-8.5 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-800 transition-all shadow-2xs"
-            title="Notifications & Alerts"
+            className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-800 transition-all shadow-2xs"
+            aria-label="Notifications"
+              aria-expanded={notificationsOpen}
           >
             <Bell className="w-4 h-4" />
             {badges.totalAlerts > 0 && (
@@ -195,7 +170,7 @@ export default function AdminTopbar({ email }: { email: string }) {
           </button>
 
           {notificationsOpen && (
-            <div className="absolute right-0 top-full mt-2 w-80 sm:w-96 rounded-2xl border border-slate-200/90 bg-white shadow-xl shadow-slate-200/60 overflow-hidden z-50 animate-in fade-in-50 zoom-in-95 duration-100">
+            <div className="fixed inset-x-3 top-14 sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-96 rounded-2xl border border-slate-200/90 bg-white shadow-xl shadow-slate-200/60 overflow-hidden z-50 animate-in fade-in-50 zoom-in-95 duration-100">
               <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3 bg-slate-50/70">
                 <div className="flex items-center gap-2">
                   <span className="font-heading text-sm font-bold text-slate-900">
@@ -287,9 +262,11 @@ export default function AdminTopbar({ email }: { email: string }) {
         <div ref={userRef} className="relative">
           <button
             onClick={() => setUserMenuOpen((v) => !v)}
-            className="flex items-center gap-2 h-8.5 pl-1 pr-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 transition-all shadow-2xs"
+            aria-label="Account menu"
+            aria-expanded={userMenuOpen}
+            className="flex items-center gap-2 h-10 pl-1 pr-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 transition-all shadow-2xs"
           >
-            <div className="flex h-6.5 w-6.5 items-center justify-center rounded-lg bg-gradient-to-tr from-sky-600 to-indigo-600 text-[11px] font-extrabold text-white uppercase shadow-2xs">
+            <div className="flex h-6.5 w-6.5 items-center justify-center rounded-lg bg-primary text-[11px] font-extrabold text-white uppercase shadow-2xs">
               {email?.[0] ?? "A"}
             </div>
             <span className="hidden lg:block text-xs font-semibold text-slate-700 max-w-[110px] truncate">

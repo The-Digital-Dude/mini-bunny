@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/admin/ui/AdminPageHeader"
 import prisma from "@/lib/prisma"
 import LoadOlder, { listLimit } from "@/components/admin/LoadOlder"
 import { requireAdmin } from "@/lib/auth"
@@ -19,10 +20,7 @@ export default async function QAPage({ searchParams }: { searchParams: Promise<{
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Product Q&A</h1>
-        <p className="text-sm text-muted-foreground mt-1">Answer customer questions and manage published Q&A.</p>
-      </div>
+      <PageHeader title="Questions" description="Answer customer questions and manage published answers." />
       <QAClient data={JSON.parse(JSON.stringify(qas))} />
       <LoadOlder shown={qas.length} limit={limit} step={200} />
     </div>

@@ -1,4 +1,5 @@
 "use client"
+import { confirmDialog } from "@/components/admin/ui/ConfirmDialog"
 import { useState } from "react"
 import { usePagination, Pager } from "@/components/admin/Pager"
 import { CheckCircle, Trash2, Eye, EyeOff } from "lucide-react"
@@ -44,12 +45,11 @@ export default function QAClient({ data }: { data: any[] }) {
   }
 
   const togglePublished = async (q: any) => {
-    await patch(q.id, { answer: q.answer, isPublished: !q.isPublished })
-    toast.success(q.isPublished ? "Unpublished" : "Published")
+    if (await patch(q.id, { answer: q.answer, isPublished: !q.isPublished })) toast.success(q.isPublished ? "Unpublished" : "Published")
   }
 
   const remove = async (id: string) => {
-    if (!confirm("Delete this Q&A?")) return
+    if (!(await confirmDialog({ title: "Delete this question?", description: "This cannot be undone.", confirmLabel: "Delete", tone: "danger" }))) return
     const res = await fetch(`/api/admin/qa/${id}`, { method: "DELETE" })
     if (res.ok) setItems((prev) => prev.filter((q) => q.id !== id))
     else toast.error("Failed to delete")
@@ -63,10 +63,10 @@ export default function QAClient({ data }: { data: any[] }) {
           <button
             key={f}
             onClick={() => setFilter(f)}
-            className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors capitalize ${filter === f ? "bg-amber-500 text-white" : "bg-white border text-muted-foreground hover:border-gray-300"}`}
+            className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors capitalize ${filter === f ? "bg-warning text-white" : "bg-card border text-muted-foreground hover:border-border"}`}
           >
             {f} {f === "unanswered" && unansweredCount > 0 && (
-              <span className="ml-1 bg-red-500 text-white text-xs px-1.5 py-0.5 rounded-full">{unansweredCount}</span>
+              <span className="ml-1 bg-danger text-white text-xs px-1.5 py-0.5 rounded-full">{unansweredCount}</span>
             )}
           </button>
         ))}
@@ -75,10 +75,10 @@ export default function QAClient({ data }: { data: any[] }) {
       {/* Q&A list */}
       <div className="space-y-3">
         {visible.length === 0 && (
-          <div className="rounded-xl border bg-white px-6 py-12 text-center text-muted-foreground">No questions found.</div>
+          <div className="rounded-xl border bg-card px-6 py-12 text-center text-muted-foreground">No questions found.</div>
         )}
         {pg.pageItems.map((q) => (
-          <div key={q.id} className="rounded-xl border bg-white p-5 space-y-3">
+          <div key={q.id} className="rounded-xl border bg-card p-5 space-y-3">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="font-semibold">{q.question}</p>
@@ -88,20 +88,20 @@ export default function QAClient({ data }: { data: any[] }) {
               </div>
               <div className="flex items-center gap-1 shrink-0">
                 {q.answer && (
-                  <button onClick={() => togglePublished(q)} title={q.isPublished ? "Unpublish" : "Publish"} className="p-1.5 rounded-lg hover:bg-slate-100 transition-colors">
-                    {q.isPublished ? <Eye className="w-4 h-4 text-green-600" /> : <EyeOff className="w-4 h-4 text-gray-500" />}
+                  <button onClick={() => togglePublished(q)} title={q.isPublished ? "Unpublish" : "Publish"} aria-label={q.isPublished ? "Unpublish" : "Publish"} className="flex h-10 w-10 items-center justify-center rounded-xl hover:bg-muted transition-colors">
+                    {q.isPublished ? <Eye className="w-4 h-4 text-success" /> : <EyeOff className="w-4 h-4 text-muted-foreground" />}
                   </button>
                 )}
-                <button onClick={() => remove(q.id)} className="p-1.5 rounded-lg hover:bg-red-50 text-red-500 transition-colors">
+                <button onClick={() => remove(q.id)} aria-label="Delete question" className="flex h-10 w-10 items-center justify-center rounded-xl hover:bg-danger-soft text-danger transition-colors">
                   <Trash2 className="w-4 h-4" />
                 </button>
               </div>
             </div>
 
             {q.answer ? (
-              <div className="bg-green-50 border border-green-100 rounded-lg px-4 py-3 text-sm">
-                <p className="text-xs font-semibold text-green-700 mb-1 uppercase tracking-wide">Answer</p>
-                <p className="text-gray-700">{q.answer}</p>
+              <div className="bg-success-soft border border-success-line rounded-lg px-4 py-3 text-sm">
+                <p className="text-xs font-semibold text-success mb-1 uppercase tracking-wide">Answer</p>
+                <p className="text-foreground">{q.answer}</p>
               </div>
             ) : (
               <div className="space-y-2">
@@ -109,13 +109,13 @@ export default function QAClient({ data }: { data: any[] }) {
                   rows={3}
                   value={drafts[q.id] ?? ""}
                   onChange={(e) => setDrafts((d) => ({ ...d, [q.id]: e.target.value }))}
-                  placeholder="Type your answer…"
-                  className="w-full text-sm border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-amber-400"
+                  placeholder="Type your answer…" aria-label="Type your answer"
+                  className="w-full text-sm border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-ring"
                 />
                 <button
                   onClick={() => submitAnswer(q.id)}
                   disabled={!drafts[q.id]?.trim()}
-                  className="flex items-center gap-2 px-4 py-2 bg-amber-500 text-white rounded-lg text-sm font-medium hover:bg-amber-600 disabled:opacity-40 transition-colors"
+                  className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-xl text-sm font-medium hover:bg-primary/90 disabled:opacity-40 transition-colors"
                 >
                   <CheckCircle className="w-4 h-4" /> Publish Answer
                 </button>

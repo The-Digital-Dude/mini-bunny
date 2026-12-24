@@ -1,26 +1,25 @@
 "use client"
 
+import { confirmDialog } from "@/components/admin/ui/ConfirmDialog"
+import { apiAction } from "@/components/admin/ui/apiAction"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
-import { toast } from "sonner"
 
 export default function PendingMembers({ rows }: { rows: { id: string; name: string; plan: string; price: number }[] }) {
   const router = useRouter()
   if (!rows.length) return null
 
   async function set(id: string, status: "ACTIVE" | "CANCELLED") {
-    const res = await fetch("/api/admin/membership-subscriptions", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id, status }),
-    })
-    if (!res.ok) return toast.error("Could not update")
-    toast.success(status === "ACTIVE" ? "Membership activated" : "Request cancelled")
-    router.refresh()
+    const ok = await confirmDialog(status === "ACTIVE"
+      ? { title: "Payment received?", description: "This starts the membership.", confirmLabel: "Activate" }
+      : { title: "Cancel this request?", description: "The customer will not get the membership.", confirmLabel: "Cancel request", cancelLabel: "Keep", tone: "danger" })
+    if (!ok) return
+    const res = await apiAction("/api/admin/membership-subscriptions", { method: "PATCH", body: { id, status }, success: status === "ACTIVE" ? "Membership activated" : "Request cancelled", error: "Could not update" })
+    if (res.ok) router.refresh()
   }
 
   return (
-    <div className="border rounded-xl divide-y">
+    <div className="rounded-2xl border border-warning-line bg-card divide-y divide-border">
       <p className="p-4 font-semibold">Waiting for payment ({rows.length})</p>
       {rows.map((r) => (
         <div key={r.id} className="p-4 flex flex-wrap items-center justify-between gap-3 text-sm">

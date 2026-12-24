@@ -4,6 +4,7 @@ import prisma from "@/lib/prisma"
 import { requireAdmin } from "@/lib/auth"
 
 export async function GET() {
+  if (!(await requireAdmin())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   const posts = await prisma.blogPost.findMany({
     include: { category: true },
     orderBy: { createdAt: "desc" },

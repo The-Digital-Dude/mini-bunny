@@ -1,417 +1,152 @@
 import Link from "next/link"
+import {
+  AlertTriangle, ClipboardCheck, CreditCard, MessageCircle, Package, PackagePlus, RotateCcw,
+  ShieldCheck, ShoppingCart, TrendingUp, Truck, Upload, Wallet, Banknote,
+} from "lucide-react"
 import prisma from "@/lib/prisma"
 import RevenueChart from "@/components/admin/RevenueChart"
 import { StatCard } from "@/components/admin/ui/StatCard"
 import { StatusBadge } from "@/components/admin/ui/StatusBadge"
 import { AdminCard } from "@/components/admin/ui/AdminCard"
-import {
-  ShoppingCart,
-  Users,
-  Package,
-  TrendingUp,
-  Clock,
-  AlertTriangle,
-  RotateCcw,
-  ArrowUpRight,
-  ChevronRight,
-  PlusCircle,
-  ExternalLink,
-  CreditCard,
-  Ticket,
-  Truck,
-} from "lucide-react"
+import { PageHeader } from "@/components/admin/ui/AdminPageHeader"
+import { Button } from "@/components/admin/ui/Button"
+import { heldQty } from "@/lib/orderAdmin"
 
 export const dynamic = "force-dynamic"
 
+const DAY = 86_400_000
+const dhakaDay = (d: Date) => new Date(d.getTime() + 6 * 3600_000).toISOString().slice(0, 10)
+const money = (n: number) => `৳${Math.round(n).toLocaleString("en-BD")}`
+
 export default async function DashboardPage() {
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
+  const now = new Date()
+  const today = dhakaDay(now)
+  const todayStart = new Date(`${today}T00:00:00+06:00`)
+  const weekStart = new Date(todayStart.getTime() - 6 * DAY)
+  const monthStart = new Date(`${today.slice(0, 8)}01T00:00:00+06:00`)
+  const sale = { notIn: ["CANCELLED", "RETURNED"] as ("CANCELLED" | "RETURNED")[] }
 
-  const sevenDaysAgo = new Date(today)
-  sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 6)
-
-  const fourteenDaysAgo = new Date(today)
-  fourteenDaysAgo.setDate(fourteenDaysAgo.getDate() - 13)
-
-  const thirtyDaysAgo = new Date(today)
-  thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 29)
-
-  const prevWeekSameDayStart = new Date(today)
-  prevWeekSameDayStart.setDate(prevWeekSameDayStart.getDate() - 7)
-
-  const prevWeekSameDayEnd = new Date(today)
-  prevWeekSameDayEnd.setDate(prevWeekSameDayEnd.getDate() - 6)
-
-  const [
-    ordersToday,
-    ordersPrevWeekSameDay,
-    pendingOrders,
-    customersTotal,
-    newCustomersToday,
-    lowStockCount,
-    outOfStockCount,
-    pendingReturns,
-    pendingGiftCards,
-    revenueOrdersLast7d,
-    revenueOrdersPrev7d,
-    revenue30d,
-    recentOrders,
-  ] = await Promise.all([
-    prisma.order.count({ where: { createdAt: { gte: today } } }).catch(() => 0),
-    prisma.order
-      .count({
-        where: {
-          createdAt: {
-            gte: prevWeekSameDayStart,
-            lt: prevWeekSameDayEnd,
-          },
-        },
-      })
-      .catch(() => 0),
-    prisma.order.count({ where: { status: { in: ["PENDING", "CONFIRMED"] } } }).catch(() => 0),
-    prisma.user.count({ where: { role: "CUSTOMER" } }).catch(() => 0),
-    prisma.user.count({ where: { role: "CUSTOMER", createdAt: { gte: today } } }).catch(() => 0),
-    prisma.productVariant.count({ where: { stock: { lte: 5, gt: 0 } } }).catch(() => 0),
-    prisma.productVariant.count({ where: { stock: 0 } }).catch(() => 0),
-    prisma.returnRequest.count({ where: { status: "PENDING" } }).catch(() => 0),
-    prisma.giftCard.count({ where: { paymentStatus: "PENDING_VERIFICATION" } }).catch(() => 0),
-    prisma.order
-      .findMany({
-        where: { createdAt: { gte: sevenDaysAgo }, status: { not: "CANCELLED" } },
-        select: { createdAt: true, total: true },
-      })
-      .catch(() => []),
-    prisma.order
-      .aggregate({
-        where: {
-          createdAt: { gte: fourteenDaysAgo, lt: sevenDaysAgo },
-          status: { not: "CANCELLED" },
-        },
-        _sum: { total: true },
-      })
-      .catch(() => ({ _sum: { total: 0 } })),
-    prisma.order
-      .aggregate({
-        where: { createdAt: { gte: thirtyDaysAgo }, status: { not: "CANCELLED" } },
-        _sum: { total: true },
-      })
-      .catch(() => ({ _sum: { total: 0 } })),
-    prisma.order
-      .findMany({
-        take: 6,
-        orderBy: { createdAt: "desc" },
-        include: {
-          user: { select: { name: true, email: true } },
-          items: { take: 1, select: { productName: true, quantity: true } },
-        },
-      })
-      .catch(() => []),
+  const [toConfirm, toBook, reviews, questions, lowStock, soldOut, returns, giftCards, weekOrders, todaySum, monthSum, codOpen, delivered, expenses, top, recent] = await Promise.all([
+    prisma.order.count({ where: { status: "PENDING" } }),
+    prisma.order.count({ where: { status: { in: ["CONFIRMED", "PROCESSING"] }, channel: "WEBSITE", OR: [{ delivery: { is: null } }, { delivery: { is: { consignmentId: null } } }] } }),
+    prisma.review.count({ where: { isApproved: false } }),
+    prisma.reviewQA.count({ where: { answer: null } }),
+    prisma.productVariant.count({ where: { stock: { gt: 0, lte: 5 }, product: { isActive: true } } }),
+    prisma.productVariant.count({ where: { stock: 0, product: { isActive: true } } }),
+    prisma.returnRequest.count({ where: { status: "PENDING" } }),
+    prisma.giftCard.count({ where: { paymentStatus: "PENDING_VERIFICATION" } }),
+    prisma.order.findMany({ where: { createdAt: { gte: weekStart }, status: sale }, select: { createdAt: true, total: true } }),
+    prisma.order.aggregate({ where: { createdAt: { gte: todayStart }, status: sale }, _sum: { total: true }, _count: true }),
+    prisma.order.aggregate({ where: { createdAt: { gte: monthStart }, status: sale }, _sum: { total: true }, _count: true }),
+    prisma.order.aggregate({ where: { status: "SHIPPED", paymentMethod: "COD", paymentStatus: { not: "PAID" } }, _sum: { total: true }, _count: true }),
+    prisma.order.findMany({ where: { createdAt: { gte: monthStart }, status: { in: ["DELIVERED", "PARTIALLY_DELIVERED"] } }, include: { items: true, delivery: true } }),
+    prisma.expense.aggregate({ where: { date: { gte: monthStart } }, _sum: { amount: true } }),
+    prisma.orderItem.groupBy({ by: ["productName"], where: { order: { createdAt: { gte: new Date(todayStart.getTime() - 29 * DAY) }, status: sale } }, _sum: { quantity: true }, orderBy: { _sum: { quantity: "desc" } }, take: 5 }),
+    prisma.order.findMany({ take: 6, orderBy: { createdAt: "desc" }, select: { id: true, orderNumber: true, status: true, total: true, shippingName: true, createdAt: true } }),
   ])
 
-  // Revenue calculation & day names
-  const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
-  const revenueByDay = Array.from({ length: 7 }, (_, i) => {
-    const date = new Date(sevenDaysAgo)
-    date.setDate(date.getDate() + i)
-    const total = revenueOrdersLast7d
-      .filter((o) => new Date(o.createdAt).toDateString() === date.toDateString())
-      .reduce((s, o) => s + Number(o.total), 0)
-    return { name: dayNames[date.getDay()], total }
+  // same sum as the Profit per order page: delivered sales less goods, courier fees and expenses
+  const costs = await prisma.productVariant.findMany({
+    where: { id: { in: [...new Set(delivered.flatMap((o) => o.items.map((i) => i.variantId)))] } },
+    select: { id: true, costPrice: true },
+  })
+  const cost = new Map(costs.map((v) => [v.id, Number(v.costPrice)]))
+  const profit = delivered.reduce((s, o) => s
+    + (o.partialItemsConfirmed ? Number(o.partialCollectedAmount || 0) : Number(o.total))
+    - o.items.reduce((c, i) => c + (cost.get(i.variantId) || 0) * heldQty(i), 0)
+    - Number(o.delivery?.charge || 0), 0) - Number(expenses._sum.amount || 0)
+  const costMissing = costs.some((v) => !Number(v.costPrice))
+
+  const week = Array.from({ length: 7 }, (_, i) => {
+    const day = dhakaDay(new Date(weekStart.getTime() + i * DAY))
+    return {
+      name: new Date(`${day}T00:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", timeZone: "UTC" }),
+      total: weekOrders.filter((o) => dhakaDay(o.createdAt) === day).reduce((s, o) => s + Number(o.total), 0),
+    }
   })
 
-  const revenueToday = revenueOrdersLast7d
-    .filter((o) => new Date(o.createdAt).toDateString() === today.toDateString())
-    .reduce((s, o) => s + Number(o.total), 0)
-
-  const revenueLast7dTotal = revenueOrdersLast7d.reduce((s, o) => s + Number(o.total), 0)
-  const revenuePrev7dTotal = Number(revenueOrdersPrev7d._sum?.total || 0)
-
-  const revenueGrowth =
-    revenuePrev7dTotal > 0
-      ? Math.round(((revenueLast7dTotal - revenuePrev7dTotal) / revenuePrev7dTotal) * 100)
-      : revenueLast7dTotal > 0
-      ? 100
-      : 0
-
-  const revenue30dTotal = Number(revenue30d._sum.total || 0)
-  const dateLabel = new Date().toLocaleDateString("en-US", {
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-    year: "numeric",
-  })
-
-  // Actionable Alerts
-  const alerts = [
-    pendingOrders > 0 && {
-      href: "/admin/orders",
-      icon: Clock,
-      color: "amber",
-      title: "Pending Orders",
-      text: `${pendingOrders} order${pendingOrders > 1 ? "s" : ""} need review & confirmation`,
-    },
-    outOfStockCount > 0 && {
-      href: "/admin/inventory",
-      icon: AlertTriangle,
-      color: "rose",
-      title: "Stockouts",
-      text: `${outOfStockCount} variant${outOfStockCount > 1 ? "s" : ""} completely out of stock`,
-    },
-    lowStockCount > 0 && {
-      href: "/admin/inventory",
-      icon: Package,
-      color: "orange",
-      title: "Low Inventory",
-      text: `${lowStockCount} variant${lowStockCount > 1 ? "s" : ""} running low (≤ 5 units)`,
-    },
-    pendingReturns > 0 && {
-      href: "/admin/returns",
-      icon: RotateCcw,
-      color: "violet",
-      title: "Returns",
-      text: `${pendingReturns} customer exchange/return request${pendingReturns > 1 ? "s" : ""}`,
-    },
-    pendingGiftCards > 0 && {
-      href: "/admin/gift-cards",
-      icon: CreditCard,
-      color: "sky",
-      title: "Gift Cards",
-      text: `${pendingGiftCards} gift card purchase${pendingGiftCards > 1 ? "s" : ""} awaiting verification`,
-    },
-  ].filter(Boolean) as {
-    href: string
-    icon: any
-    color: string
-    title: string
-    text: string
-  }[]
-
-  const alertColors: Record<string, string> = {
-    amber: "bg-amber-500/10 border-amber-500/25 text-amber-900 hover:bg-amber-500/15",
-    rose: "bg-rose-500/10 border-rose-500/25 text-rose-900 hover:bg-rose-500/15",
-    orange: "bg-orange-500/10 border-orange-500/25 text-orange-900 hover:bg-orange-500/15",
-    violet: "bg-violet-500/10 border-violet-500/25 text-violet-900 hover:bg-violet-500/15",
-    sky: "bg-sky-500/10 border-sky-500/25 text-sky-900 hover:bg-sky-500/15",
-  }
+  const tasks = [
+    { title: "Orders to confirm", value: toConfirm, icon: ClipboardCheck, href: "/admin/orders?status=PENDING", color: "warning" as const },
+    { title: "Parcels to book", value: toBook, icon: Truck, href: "/admin/orders?status=CONFIRMED", color: "info" as const },
+    { title: "Reviews and questions", value: reviews + questions, icon: MessageCircle, href: questions ? "/admin/qa" : "/admin/reviews", color: "info" as const },
+    { title: "Sold out / running low", value: `${soldOut} / ${lowStock}`, icon: AlertTriangle, href: "/admin/reorder", color: soldOut ? ("danger" as const) : ("neutral" as const) },
+    ...(returns ? [{ title: "Return requests", value: returns, icon: RotateCcw, href: "/admin/returns", color: "warning" as const }] : []),
+    ...(giftCards ? [{ title: "Gift cards to verify", value: giftCards, icon: CreditCard, href: "/admin/gift-cards", color: "warning" as const }] : []),
+  ]
 
   return (
     <div className="space-y-6">
-      {/* Header Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="font-heading text-2xl font-bold tracking-tight text-slate-900">
-              Overview Dashboard
-            </h1>
-            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 border border-emerald-500/20">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-              Live
-            </span>
-          </div>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">{dateLabel}</p>
-        </div>
+      <PageHeader
+        title="Home"
+        description={now.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Dhaka" })}
+        actions={
+          <>
+            <Button href="/admin/pos"><ShoppingCart className="h-4 w-4" />New sale</Button>
+            <Button href="/admin/products/new" variant="secondary"><PackagePlus className="h-4 w-4" />Add product</Button>
+            <Button href="/admin/fraud-checker" variant="secondary"><ShieldCheck className="h-4 w-4" />Check a number</Button>
+            <Button href="/admin/orders/import" variant="secondary"><Upload className="h-4 w-4" />Import orders</Button>
+          </>
+        }
+      />
 
-        <div className="flex items-center gap-2.5 flex-wrap">
-          <Link
-            href="/admin/orders/new"
-            className="inline-flex items-center gap-1.5 h-9 px-4 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:border-slate-300 transition-all shadow-2xs"
-          >
-            <ShoppingCart className="w-3.5 h-3.5 text-sky-600" />
-            <span>Create Order</span>
-          </Link>
-          <Link
-            href="/admin/products/new"
-            className="inline-flex items-center gap-1.5 h-9 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 text-xs font-semibold text-white hover:from-amber-600 hover:to-amber-700 transition-all shadow-md shadow-amber-500/20"
-          >
-            <PlusCircle className="w-3.5 h-3.5" />
-            <span>Add Product</span>
-          </Link>
+      <section aria-labelledby="today" className="space-y-3">
+        <h2 id="today" className="font-heading text-base font-bold">Today&apos;s tasks</h2>
+        <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+          {tasks.map((t) => <StatCard key={t.title} {...t} />)}
         </div>
+      </section>
+
+      <section aria-labelledby="money" className="space-y-3">
+        <h2 id="money" className="font-heading text-base font-bold">Money</h2>
+        <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+          <StatCard title="Sales today" value={money(Number(todaySum._sum.total || 0))} sub={`${todaySum._count} orders`} icon={TrendingUp} color="success" href="/admin/orders" />
+          <StatCard title="Sales this month" value={money(Number(monthSum._sum.total || 0))} sub={`${monthSum._count} orders`} icon={Banknote} href="/admin/reports" />
+          <StatCard title="COD on the way" value={money(Number(codOpen._sum.total || 0))} sub={`${codOpen._count} shipped orders`} icon={Wallet} color="warning" href="/admin/cod" />
+          <StatCard title="Profit this month" value={money(profit)} sub={costMissing ? "Some cost prices are missing" : "Delivered orders less costs"} icon={Package} color={profit < 0 ? "danger" : "success"} href="/admin/profit" />
+        </div>
+      </section>
+
+      <div className="grid gap-6 lg:grid-cols-5">
+        <AdminCard className="lg:col-span-3" title="Sales, last 7 days">
+          <RevenueChart data={week} />
+        </AdminCard>
+        <AdminCard className="lg:col-span-2" title="Top products, last 30 days">
+          {top.length === 0 ? <p className="text-sm text-muted-foreground">No sales yet.</p> : (
+            <ul className="space-y-3">
+              {top.map((p) => {
+                const sold = p._sum.quantity || 0
+                return (
+                  <li key={p.productName} className="space-y-1">
+                    <p className="flex justify-between gap-3 text-sm"><span className="truncate">{p.productName}</span><span className="shrink-0 font-semibold">{sold}</span></p>
+                    <div className="h-1.5 rounded-full bg-muted" aria-hidden><div className="h-1.5 rounded-full bg-bunny-blue" style={{ width: `${(sold / (top[0]._sum.quantity || 1)) * 100}%` }} /></div>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </AdminCard>
       </div>
 
-      {/* Priority Store Action Banners */}
-      {alerts.length > 0 && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          {alerts.map((a, i) => (
-            <Link
-              key={i}
-              href={a.href}
-              className={`flex items-center justify-between gap-3 px-4 py-3 rounded-2xl border text-xs font-medium transition-all group ${
-                alertColors[a.color]
-              }`}
-            >
-              <div className="flex items-center gap-2.5 min-w-0">
-                <a.icon className="w-4 h-4 shrink-0" />
-                <span className="truncate">{a.text}</span>
-              </div>
-              <ChevronRight className="w-4 h-4 shrink-0 opacity-40 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all" />
-            </Link>
-          ))}
-        </div>
-      )}
-
-      {/* KPI Stats Grid */}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard
-          title="Revenue Today"
-          value={`৳${revenueToday.toLocaleString()}`}
-          sub={`৳${revenue30dTotal.toLocaleString()} · past 30 days`}
-          trend={{
-            value: `${revenueGrowth >= 0 ? "+" : ""}${revenueGrowth}% 7d`,
-            positive: revenueGrowth >= 0,
-          }}
-          icon={TrendingUp}
-          color="amber"
-          href="/admin/reports"
-        />
-
-        <StatCard
-          title="Orders Today"
-          value={ordersToday}
-          sub={pendingOrders > 0 ? `${pendingOrders} orders pending confirmation` : "All orders confirmed"}
-          trend={{
-            value: `${ordersToday >= ordersPrevWeekSameDay ? "+" : ""}${
-              ordersToday - ordersPrevWeekSameDay
-            } vs lw`,
-            positive: ordersToday >= ordersPrevWeekSameDay,
-          }}
-          icon={ShoppingCart}
-          color="sky"
-          href="/admin/orders"
-        />
-
-        <StatCard
-          title="Active Parents / VIPs"
-          value={customersTotal.toLocaleString()}
-          sub={newCustomersToday > 0 ? `+${newCustomersToday} registered today` : "No new registrations today"}
-          icon={Users}
-          color="violet"
-          href="/admin/customers"
-        />
-
-        <StatCard
-          title="Stock Watchlist"
-          value={lowStockCount + outOfStockCount}
-          sub={outOfStockCount > 0 ? `${outOfStockCount} critical stockouts` : "Inventory healthy"}
-          icon={Package}
-          color={outOfStockCount > 0 ? "rose" : "emerald"}
-          href="/admin/inventory"
-        />
-      </div>
-
-      {/* Analytics Chart & Recent Orders Split View */}
-      <div className="grid gap-5 lg:grid-cols-5">
-        {/* Revenue Analytics Chart */}
-        <div className="lg:col-span-3">
-          <AdminCard
-            title="Revenue Performance"
-            description="Daily sales aggregate over the last 7 days"
-            action={
-              <Link
-                href="/admin/reports"
-                className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-slate-900 transition-colors"
-              >
-                <span>Full Reports</span>
-                <ArrowUpRight className="w-3.5 h-3.5" />
-              </Link>
-            }
-          >
-            <RevenueChart data={revenueByDay} />
-          </AdminCard>
-        </div>
-
-        {/* Recent Orders Live Stream */}
-        <div className="lg:col-span-2">
-          <AdminCard
-            title="Recent Orders"
-            description="Live feed of incoming customer purchases"
-            noPadding
-            action={
-              <Link
-                href="/admin/orders"
-                className="inline-flex items-center gap-1 text-xs font-semibold text-sky-600 hover:text-sky-700 transition-colors"
-              >
-                <span>View all</span>
-                <ExternalLink className="w-3.5 h-3.5" />
-              </Link>
-            }
-          >
-            <div className="divide-y divide-slate-100">
-              {recentOrders.length === 0 ? (
-                <div className="py-12 text-center text-xs text-slate-500">
-                  No orders placed yet
-                </div>
-              ) : (
-                recentOrders.map((order: any) => (
-                  <Link
-                    key={order.id}
-                    href={`/admin/orders/${order.id}`}
-                    className="flex items-center justify-between gap-3 px-5 py-3.5 hover:bg-slate-50/80 transition-colors group"
-                  >
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="font-heading text-xs font-bold text-slate-900 group-hover:text-sky-600 transition-colors">
-                          {order.orderNumber}
-                        </span>
-                        <StatusBadge status={order.status} size="sm" />
-                      </div>
-                      <p className="text-[11px] text-slate-500 truncate mt-0.5">
-                        {order.user?.name || order.shippingName || "Guest Parent"}
-                        {order.items?.[0] ? ` · ${order.items[0].productName}` : ""}
-                      </p>
-                    </div>
-
-                    <div className="text-right shrink-0">
-                      <p className="font-heading text-xs font-bold text-slate-900">
-                        ৳{Number(order.total).toLocaleString()}
-                      </p>
-                      <p className="text-[11px] text-slate-500 mt-0.5">
-                        {new Date(order.createdAt).toLocaleTimeString([], {
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        })}
-                      </p>
-                    </div>
-                  </Link>
-                ))
-              )}
-            </div>
-          </AdminCard>
-        </div>
-      </div>
-
-      {/* Quick Access Utility Grid */}
-      <div>
-        <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3 px-1">
-          Quick Workspaces
-        </h2>
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
-          {[
-            { href: "/admin/products", label: "Catalog", icon: Package, count: "Products" },
-            { href: "/admin/orders", label: "Fulfillment", icon: ShoppingCart, count: "Orders" },
-            { href: "/admin/customers", label: "Parents", icon: Users, count: "Profiles" },
-            { href: "/admin/gift-cards", label: "Gift Cards", icon: CreditCard, count: "Vouchers" },
-            { href: "/admin/coupons", label: "Coupons", icon: Ticket, count: "Discounts" },
-            { href: "/admin/shipping-zones", label: "Logistics", icon: Truck, count: "Delivery" },
-          ].map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className="flex flex-col items-center justify-center gap-2 p-4 bg-white rounded-2xl border border-slate-200/80 hover:border-sky-300 hover:shadow-sm hover:shadow-sky-50 transition-all group"
-            >
-              <div className="w-10 h-10 rounded-xl bg-slate-100 group-hover:bg-sky-500/10 flex items-center justify-center transition-colors">
-                <item.icon className="w-4.5 h-4.5 text-slate-500 group-hover:text-sky-600 transition-colors" />
-              </div>
-              <span className="font-heading text-xs font-bold text-slate-800 group-hover:text-slate-900 transition-colors">
-                {item.label}
-              </span>
-              <span className="text-[11px] text-slate-500 font-medium">
-                {item.count}
-              </span>
-            </Link>
-          ))}
-        </div>
-      </div>
+      <AdminCard title="Latest orders" noPadding actions={<Button href="/admin/orders" variant="ghost" size="sm">View all</Button>}>
+        {recent.length === 0 ? <p className="p-5 text-sm text-muted-foreground">No orders yet.</p> : (
+          <ul className="divide-y divide-border">
+            {recent.map((o) => (
+              <li key={o.id}>
+                <Link href={`/admin/orders/${o.id}`} className="flex items-center justify-between gap-3 px-5 py-3 text-sm hover:bg-muted">
+                  <span className="min-w-0">
+                    <span className="font-semibold">{o.orderNumber}</span> <StatusBadge status={o.status} size="sm" />
+                    <span className="block truncate text-muted-foreground">{o.shippingName}</span>
+                  </span>
+                  <span className="shrink-0 text-right">
+                    <span className="block font-semibold">{money(Number(o.total))}</span>
+                    <span className="text-xs text-muted-foreground">{o.createdAt.toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Dhaka" })}</span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </AdminCard>
     </div>
   )
 }

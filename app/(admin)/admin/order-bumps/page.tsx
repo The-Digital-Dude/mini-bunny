@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/admin/ui/AdminPageHeader"
 import prisma from "@/lib/prisma"
 import { requireAdmin } from "@/lib/auth"
 import { redirect } from "next/navigation"
@@ -20,11 +21,8 @@ export default async function OrderBumpsPage() {
   ])
 
   return (
-    <div className="p-6 space-y-6 max-w-4xl mx-auto">
-      <div>
-        <h1 className="text-2xl font-bold">Order Bumps</h1>
-        <p className="text-sm text-muted-foreground mt-1">Offer add-on products at checkout with a compelling one-click headline.</p>
-      </div>
+    <div>
+      <PageHeader title="Checkout add-ons" description="Extra products offered in one click at checkout." />
       <OrderBumpsClient data={JSON.parse(JSON.stringify(bumps))} products={JSON.parse(JSON.stringify(products))} />
     </div>
   )

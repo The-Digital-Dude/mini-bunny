@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/admin/ui/AdminPageHeader"
 import prisma from "@/lib/prisma"
 import LoadOlder, { listLimit } from "@/components/admin/LoadOlder"
 import { requireAdmin } from "@/lib/auth"
@@ -27,17 +28,14 @@ export default async function ShippingLabelsPage({ searchParams }: { searchParam
       status: { in: ["CONFIRMED", "PROCESSING", "PACKED"] },
       ...(labelledOrderIds.length > 0 ? { id: { notIn: labelledOrderIds } } : {}),
     },
-    select: { id: true, orderNumber: true, shippingName: true, shippingPhone: true, shippingAddress: true, shippingDistrict: true, total: true, paymentMethod: true },
+    select: { id: true, orderNumber: true, shippingName: true, shippingPhone: true, shippingAddress: true, shippingArea: true, shippingDistrict: true, total: true, paymentMethod: true, paymentStatus: true, channel: true, amountPaid: true, depositAmount: true },
     orderBy: { createdAt: "desc" },
     take: 100,
   })
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Shipping Labels</h1>
-        <p className="text-sm text-muted-foreground mt-1">Create and track courier labels for Steadfast, Carrybee and other couriers.</p>
-      </div>
+      <PageHeader title="Parcel labels" description="Create and track courier labels for Steadfast, Carrybee and other couriers." />
       <ShippingLabelsClient labels={JSON.parse(JSON.stringify(labels))} pendingOrders={JSON.parse(JSON.stringify(pendingOrders))} />
       <LoadOlder shown={rawLabels.length} limit={limit} step={200} />
     </div>

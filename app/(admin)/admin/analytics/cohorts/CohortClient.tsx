@@ -1,5 +1,7 @@
 "use client"
 
+import { apiAction } from "@/components/admin/ui/apiAction"
+import { StatusBadge } from "@/components/admin/ui/StatusBadge"
 import { useState, useEffect } from "react"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Badge } from "@/components/ui/badge"
@@ -11,13 +13,7 @@ type Row = {
   daysSinceLastOrder: number | null; segment: string
 }
 
-const SEGMENT_COLORS: Record<string, string> = {
-  VIP: "bg-purple-100 text-purple-800",
-  Loyal: "bg-blue-100 text-blue-800",
-  Active: "bg-green-100 text-green-800",
-  "At Risk": "bg-orange-100 text-orange-800",
-  New: "bg-gray-100 text-gray-700",
-}
+const SEGMENT_TONE = { VIP: "info", Loyal: "info", Active: "success", "At Risk": "warning", New: "neutral" } as const
 
 export default function CohortClient() {
   const [rows, setRows] = useState<Row[]>([])
@@ -26,9 +22,11 @@ export default function CohortClient() {
   const [search, setSearch] = useState("")
 
   useEffect(() => {
-    fetch("/api/admin/analytics/cohorts?topN=200")
-      .then(r => r.json())
-      .then(d => { setRows(d.rows || []); setSummary({ totalLTV: d.totalLTV, segmentCounts: d.segmentCounts }); setLoading(false) })
+    apiAction("/api/admin/analytics/cohorts?topN=200", { method: "GET", error: "Could not load customers" })
+      .then(res => {
+        if (res.ok) { setRows(res.data.rows || []); setSummary({ totalLTV: res.data.totalLTV, segmentCounts: res.data.segmentCounts }) }
+        setLoading(false)
+      })
   }, [])
 
   const filtered = rows.filter(r =>
@@ -39,12 +37,12 @@ export default function CohortClient() {
     <div className="space-y-4">
       {summary && (
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-          <div className="col-span-2 sm:col-span-1 bg-white border rounded-xl p-3">
-            <p className="text-xs text-muted-foreground">Total LTV (top 200)</p>
+          <div className="col-span-2 sm:col-span-1 bg-card border border-border rounded-2xl p-3">
+            <p className="text-xs text-muted-foreground">Total spent (top 200)</p>
             <p className="text-xl font-bold">৳{Math.round(summary.totalLTV).toLocaleString()}</p>
           </div>
           {Object.entries(summary.segmentCounts).map(([seg, count]) => (
-            <div key={seg} className="bg-white border rounded-xl p-3">
+            <div key={seg} className="bg-card border rounded-xl p-3">
               <p className="text-xs text-muted-foreground">{seg}</p>
               <p className="text-xl font-bold">{count}</p>
             </div>
@@ -53,19 +51,20 @@ export default function CohortClient() {
       )}
 
       <Input
+        aria-label="Search by name or email"
         placeholder="Search by name or email..."
         value={search}
         onChange={e => setSearch(e.target.value)}
         className="max-w-xs"
       />
 
-      <div className="rounded-md border bg-white">
-        <Table>
+      <div className="rounded-md border bg-card">
+        <Table className="admin-table-cards">
           <TableHeader>
             <TableRow>
               <TableHead>Customer</TableHead>
               <TableHead>Segment</TableHead>
-              <TableHead className="text-right">LTV (৳)</TableHead>
+              <TableHead className="text-right">Total spent (৳)</TableHead>
               <TableHead className="text-right">Orders</TableHead>
               <TableHead className="text-right">Avg order</TableHead>
               <TableHead className="text-right">Last order</TableHead>
@@ -80,13 +79,13 @@ export default function CohortClient() {
                   <p className="font-medium text-sm">{r.name || "—"}</p>
                   <p className="text-xs text-muted-foreground">{r.email}</p>
                 </TableCell>
-                <TableCell>
-                  <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${SEGMENT_COLORS[r.segment] || ""}`}>{r.segment}</span>
+                <TableCell data-label="Segment">
+                  <StatusBadge status={r.segment} label={r.segment} tone={SEGMENT_TONE[r.segment as keyof typeof SEGMENT_TONE] ?? "neutral"} />
                 </TableCell>
-                <TableCell className="text-right font-bold">৳{Math.round(r.ltv).toLocaleString()}</TableCell>
-                <TableCell className="text-right">{r.orderCount}</TableCell>
-                <TableCell className="text-right text-muted-foreground">৳{Math.round(r.avgOrderValue).toLocaleString()}</TableCell>
-                <TableCell className="text-right text-sm text-muted-foreground">
+                <TableCell data-label="Total spent (৳)" className="text-right font-bold">৳{Math.round(r.ltv).toLocaleString()}</TableCell>
+                <TableCell data-label="Orders" className="text-right">{r.orderCount}</TableCell>
+                <TableCell data-label="Avg order" className="text-right text-muted-foreground">৳{Math.round(r.avgOrderValue).toLocaleString()}</TableCell>
+                <TableCell data-label="Last order" className="text-right text-sm text-muted-foreground">
                   {r.daysSinceLastOrder !== null ? `${r.daysSinceLastOrder}d ago` : "—"}
                 </TableCell>
               </TableRow>

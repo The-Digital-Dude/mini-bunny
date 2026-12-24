@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/admin/ui/AdminPageHeader"
 import prisma from "@/lib/prisma"
 import { requireAdmin } from "@/lib/auth"
 import { redirect } from "next/navigation"
@@ -23,13 +24,8 @@ export default async function FBTPage() {
   ])
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Frequently Bought Together</h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          Set up product pairings shown on each product page. Every product can have multiple suggestions.
-        </p>
-      </div>
+    <div>
+      <PageHeader title="Bought together" description="Products suggested on each product page." />
       <FBTClient products={JSON.parse(JSON.stringify(products))} initialPairs={JSON.parse(JSON.stringify(allPairs))} />
     </div>
   )

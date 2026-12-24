@@ -1,8 +1,10 @@
 "use client"
 
+import { confirmDialog } from "@/components/admin/ui/ConfirmDialog"
+import { apiAction } from "@/components/admin/ui/apiAction"
 import { cartReminderSettings } from "@/lib/cartReminder"
 import { useState, useEffect } from "react"
-import { useRouter } from "next/navigation"
+import { useRouter, useSearchParams } from "next/navigation"
 import { toast } from "sonner"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -16,7 +18,12 @@ import { cn } from "@/lib/utils"
 import {
   Store, CreditCard, Truck, Percent, Mail, BarChart2, Users, ChevronRight,
   Monitor, Smartphone, Eye, Send, Sparkles, CheckCircle2, RefreshCw, Layers, Zap, ExternalLink } from "lucide-react"
+import BannersClient from "@/app/(admin)/admin/banners/BannersClient"
+import { DEFAULT_HERO_SLIDES, HERO_SLIDES_KEY, parseHeroSlides } from "@/lib/heroSlides"
 import IntegrationsPanel from "@/components/admin/IntegrationsPanel"
+import { Sections, FormSection, SaveBar, type SectionItem } from "@/components/admin/ui/Sections"
+import { controlClass } from "@/components/admin/ui/Field"
+import type { IntegrationGroup } from "@/lib/integrationFields"
 
 type Staff = { id: string; name: string; email: string; role: string }
 
@@ -32,12 +39,16 @@ const TABS = [
 export function SettingsClient({
   initialSettings,
   initialStaff,
+  integrations,
 }: {
   initialSettings: Record<string, string>
   initialStaff: Staff[]
+  integrations: React.ComponentProps<typeof IntegrationsPanel>["initial"]
 }) {
   const router = useRouter()
-  const [activeTab, setActiveTab] = useState("general")
+  // the open tab lives in the address (?tab=&section=), so it survives refresh and can be linked
+  const tabParam = useSearchParams().get("tab")
+  const activeTab = TABS.some((t) => t.id === tabParam) ? tabParam! : "general"
 
   // General
   const [storeName, setStoreName] = useState(initialSettings["store_name"] || "")
@@ -294,258 +305,140 @@ export function SettingsClient({
   }
 
   const handleRoleChange = async (id: string, newRole: string) => {
-    try {
-      const res = await fetch(`/api/admin/settings/staff/${id}`, {
-        method: "PATCH", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ role: newRole }),
-      })
-      res.ok ? toast.success("Role updated") : toast.error("Failed")
-      if (res.ok) router.refresh()
-    } catch { toast.error("Error") }
+    const person = initialStaff.find((s) => s.id === id)
+    if (!person || !newRole || newRole === person.role) return
+    const ok = await confirmDialog(newRole === "ADMIN"
+      ? { title: `Make ${person.name} an admin?`, description: "Admins can see and change everything, including money and settings.", confirmLabel: "Make admin", tone: "danger" }
+      : { title: `Change ${person.name} to staff?`, description: "They will only be able to work on orders.", confirmLabel: "Change role" })
+    if (!ok) return
+    const res = await apiAction(`/api/admin/settings/staff/${id}`, { method: "PATCH", body: { role: newRole }, success: "Role updated", error: "Could not change the role" })
+    if (res.ok) router.refresh()
   }
 
   const handleRemoveStaff = async (id: string, name: string) => {
-    if (!confirm(`Remove ${name}? They will become a regular customer.`)) return
-    try {
-      const res = await fetch(`/api/admin/settings/staff/${id}`, { method: "DELETE" })
-      res.ok ? toast.success("Removed") : toast.error("Failed")
-      if (res.ok) router.refresh()
-    } catch { toast.error("Error") }
+    if (!(await confirmDialog({ title: `Remove ${name}?`, description: "They will become a regular customer.", confirmLabel: "Remove", tone: "danger" }))) return
+    const res = await apiAction(`/api/admin/settings/staff/${id}`, { method: "DELETE", success: "Staff member removed", error: "Could not remove" })
+    if (res.ok) router.refresh()
   }
 
-  return (
-    <div className="flex flex-col lg:flex-row gap-6 lg:gap-8">
-      {/* Tab sidebar */}
-      <aside className="lg:w-52 shrink-0">
-        <nav className="flex lg:flex-col gap-1 overflow-x-auto lg:overflow-visible pb-2 lg:pb-0">
-          {TABS.map((tab) => {
-            const Icon = tab.icon
-            return (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={cn(
-                  "flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium whitespace-nowrap transition-all text-left w-full",
-                  activeTab === tab.id
-                    ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                )}
-              >
-                <Icon className="h-4 w-4 shrink-0" />
-                {tab.label}
-              </button>
-            )
-          })}
-        </nav>
-      </aside>
+  const generalBar = <SaveBar onSave={handleSaveGeneral} saving={isSaving} label="Save General Settings" />
+  const paymentBar = <SaveBar onSave={handleSavePayments} saving={isPaymentSaving} label="Save Payment Settings" />
+  const shippingBar = <SaveBar onSave={handleSaveShippingTax} saving={isShippingTaxSaving} label="Save Shipping & Tax" />
+  const cartBar = <SaveBar onSave={handleSaveAbandonedCart} saving={isAbandonedCartSaving} label="Save Automation & Coupon Settings" />
+  const trackingBar = <SaveBar onSave={handleSaveTracking} saving={isTrackingSaving} label="Save Marketing & SEO" />
+  // each service is its own section, and saves only its own keys
+  const service = (id: IntegrationGroup, label: string) => ({ id, label, content: <IntegrationsPanel groups={[id]} initial={integrations} /> })
 
-      {/* Tab content */}
-      <div className="flex-1 min-w-0 max-w-2xl">
-
-        {/* General */}
-        {activeTab === "general" && (
-          <div className="space-y-6">
-            <div>
-              <h2 className="text-lg font-semibold">General</h2>
-              <p className="text-sm text-muted-foreground">Your store's name, contact details, and social links.</p>
-            </div>
-            <Card>
-              <CardHeader><CardTitle className="text-base">Store Identity</CardTitle></CardHeader>
-              <CardContent className="space-y-4">
-                <Field label="Store Name"><Input value={storeName} onChange={(e) => setStoreName(e.target.value)} /></Field>
-                <Field label="Tagline"><Input value={storeTagline} onChange={(e) => setStoreTagline(e.target.value)} placeholder="Wear Your Story" /></Field>
-                <Field label="Description">
-                  <textarea value={storeDescription} onChange={(e) => setStoreDescription(e.target.value)} rows={3}
-                    className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring resize-none" />
-                </Field>
-                <Field label="Currency"><Input value="BDT (৳)" disabled className="bg-muted text-muted-foreground" /></Field>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader><CardTitle className="text-base">Contact</CardTitle></CardHeader>
-              <CardContent className="space-y-4">
-                <div className="grid grid-cols-2 gap-4">
-                  <Field label="Support Email"><Input type="email" value={supportEmail} onChange={(e) => setSupportEmail(e.target.value)} placeholder="support@store.com" /></Field>
-                  <Field label="Support Phone"><Input value={supportPhone} onChange={(e) => setSupportPhone(e.target.value)} placeholder="+880 1XXXXXXXXX" /></Field>
-                </div>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader><CardTitle className="text-base">Social Links</CardTitle></CardHeader>
-              <CardContent className="space-y-4">
-                <Field label="Facebook"><Input value={socialFacebook} onChange={(e) => setSocialFacebook(e.target.value)} placeholder="https://facebook.com/..." /></Field>
-                <Field label="Instagram"><Input value={socialInstagram} onChange={(e) => setSocialInstagram(e.target.value)} placeholder="https://instagram.com/..." /></Field>
-                <Field label="TikTok"><Input value={socialTiktok} onChange={(e) => setSocialTiktok(e.target.value)} placeholder="https://tiktok.com/..." /></Field>
-              </CardContent>
-            </Card>
-            <Button onClick={handleSaveGeneral} disabled={isSaving}>{isSaving ? "Saving…" : "Save General Settings"}</Button>
+  const tabSections: Record<string, SectionItem[]> = {
+    general: [
+      { id: "identity", label: "Store identity", content: <>
+        <FormSection title="Store identity">
+          <Field label="Store Name"><Input value={storeName} onChange={(e) => setStoreName(e.target.value)} /></Field>
+          <Field label="Tagline"><Input value={storeTagline} onChange={(e) => setStoreTagline(e.target.value)} placeholder="Wear Your Story" /></Field>
+          <Field label="Description" wide>
+            <textarea value={storeDescription} onChange={(e) => setStoreDescription(e.target.value)} rows={3} className={`${controlClass} resize-none`} />
+          </Field>
+          <Field label="Currency"><Input value="BDT (৳)" disabled className="bg-muted text-muted-foreground" /></Field>
+        </FormSection>
+        {generalBar}
+      </> },
+      { id: "contact", label: "Contact", content: <>
+        <FormSection title="Contact">
+          <Field label="Support Email"><Input type="email" value={supportEmail} onChange={(e) => setSupportEmail(e.target.value)} placeholder="support@store.com" /></Field>
+          <Field label="Support Phone"><Input value={supportPhone} onChange={(e) => setSupportPhone(e.target.value)} placeholder="+880 1XXXXXXXXX" /></Field>
+        </FormSection>
+        {generalBar}
+      </> },
+      { id: "social", label: "Social links", content: <>
+        <FormSection title="Social links">
+          <Field label="Facebook"><Input value={socialFacebook} onChange={(e) => setSocialFacebook(e.target.value)} placeholder="https://facebook.com/..." /></Field>
+          <Field label="Instagram"><Input value={socialInstagram} onChange={(e) => setSocialInstagram(e.target.value)} placeholder="https://instagram.com/..." /></Field>
+          <Field label="TikTok"><Input value={socialTiktok} onChange={(e) => setSocialTiktok(e.target.value)} placeholder="https://tiktok.com/..." /></Field>
+        </FormSection>
+        {generalBar}
+      </> },
+      { id: "banners", label: "Homepage banners", content: <BannersClient initial={initialSettings[HERO_SLIDES_KEY] ? parseHeroSlides(initialSettings[HERO_SLIDES_KEY]) : DEFAULT_HERO_SLIDES} /> },
+    ],
+    payments: [
+      { id: "methods", label: "Payment methods", content: <>
+        <FormSection title="Payment methods" description="Which methods appear at checkout.">
+          <div className="sm:col-span-2 divide-y divide-border">
+            <ToggleRow label="Cash on Delivery (COD)" description="Customer pays on delivery" checked={enabledCOD} onChange={setEnabledCOD} />
+            <ToggleRow label="bKash" description="Mobile banking" checked={enabledBkash} onChange={setEnabledBkash} />
+            <ToggleRow label="Nagad" description="Mobile banking" checked={enabledNagad} onChange={setEnabledNagad} />
           </div>
-        )}
-
-        {/* Payments */}
-        {activeTab === "payments" && (
-          <div className="space-y-6">
-            <div>
-              <h2 className="text-lg font-semibold">Payments</h2>
-              <p className="text-sm text-muted-foreground">Control which payment methods appear at checkout.</p>
-            </div>
-            <Card>
-              <CardHeader><CardTitle className="text-base">Payment Methods</CardTitle></CardHeader>
-              <CardContent className="space-y-4">
-                <ToggleRow
-                  label="Cash on Delivery (COD)"
-                  description="Customer pays on delivery"
-                  checked={enabledCOD} onChange={setEnabledCOD}
-                />
-                <ToggleRow
-                  label="bKash"
-                  description="Mobile banking"
-                  checked={enabledBkash} onChange={setEnabledBkash}
-                />
-                {enabledBkash && (
-                  <Field label="bKash Merchant Number" indent>
-                    <Input value={bkashNumber} onChange={(e) => setBkashNumber(e.target.value)} placeholder="01XXXXXXXXX" />
-                  </Field>
-                )}
-                <ToggleRow
-                  label="Nagad"
-                  description="Mobile banking"
-                  checked={enabledNagad} onChange={setEnabledNagad}
-                />
-                {enabledNagad && (
-                  <Field label="Nagad Merchant Number" indent>
-                    <Input value={nagadNumber} onChange={(e) => setNagadNumber(e.target.value)} placeholder="01XXXXXXXXX" />
-                  </Field>
-                )}
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base">COD Advance Deposit</CardTitle>
-                <CardDescription>Require a small bKash deposit before confirming COD orders — reduces fake orders and RTO.</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <ToggleRow
-                  label="Require deposit on all COD orders"
-                  description="When off, only flagged high-risk customers are asked"
-                  checked={codDepositEnabled} onChange={setCodDepositEnabled}
-                />
-                <Field label="Deposit Amount (৳)">
-                  <Input type="number" min="0" value={codDepositAmount} onChange={(e) => setCodDepositAmount(e.target.value)} placeholder="100" />
-                  <p className="text-xs text-muted-foreground mt-1">Recommended ৳100–200. Remainder collected on delivery.</p>
-                </Field>
-              </CardContent>
-            </Card>
-            <Button onClick={handleSavePayments} disabled={isPaymentSaving}>{isPaymentSaving ? "Saving…" : "Save Payment Settings"}</Button>
-            <div className="space-y-3 border-t pt-6">
-              <h3 className="text-base font-semibold">Online payment gateways</h3>
-              <IntegrationsPanel groups={["sslcommerz", "uddoktapay"]} />
-            </div>
+          {enabledBkash && (
+            <Field label="bKash Merchant Number"><Input value={bkashNumber} onChange={(e) => setBkashNumber(e.target.value)} placeholder="01XXXXXXXXX" /></Field>
+          )}
+          {enabledNagad && (
+            <Field label="Nagad Merchant Number"><Input value={nagadNumber} onChange={(e) => setNagadNumber(e.target.value)} placeholder="01XXXXXXXXX" /></Field>
+          )}
+        </FormSection>
+        {paymentBar}
+      </> },
+      { id: "deposit", label: "COD deposit", content: <>
+        <FormSection title="COD advance deposit" description="A small bKash deposit before confirming COD orders reduces fake orders and returns.">
+          <div className="sm:col-span-2">
+            <ToggleRow label="Require deposit on all COD orders" description="When off, only flagged high-risk customers are asked" checked={codDepositEnabled} onChange={setCodDepositEnabled} />
           </div>
-        )}
-
-        {/* Shipping & Tax */}
-        {activeTab === "shipping" && (
-          <div className="space-y-6">
-            <div>
-              <h2 className="text-lg font-semibold">Shipping & Tax</h2>
-              <p className="text-sm text-muted-foreground">Flat shipping rates and VAT configuration.</p>
-            </div>
-            <Card>
-              <CardHeader><CardTitle className="text-base">Shipping Rates</CardTitle></CardHeader>
-              <CardContent className="space-y-4">
-                <div className="grid grid-cols-2 gap-4">
-                  <Field label="Flat Shipping Charge (৳)">
-                    <Input type="number" min="0" value={shippingChargeAmount} onChange={(e) => setShippingChargeAmount(e.target.value)} />
-                  </Field>
-                  <Field label="Free Shipping Above (৳)">
-                    <Input type="number" min="0" value={freeShippingThreshold} onChange={(e) => setFreeShippingThreshold(e.target.value)} placeholder="Leave blank to disable" />
-                  </Field>
-                </div>
-                <p className="text-xs text-muted-foreground">For zone-based rates, use <a href="/admin/shipping-zones" className="underline">Shipping Zones</a>.</p>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader><CardTitle className="text-base">VAT / Tax</CardTitle></CardHeader>
-              <CardContent className="space-y-4">
-                <ToggleRow
-                  label="Enable tax at checkout"
-                  description="Calculated on subtotal, shown as a separate line"
-                  checked={taxEnabled} onChange={setTaxEnabled}
-                />
-                {taxEnabled && (
-                  <div className="grid grid-cols-2 gap-4">
-                    <Field label="Tax Rate (%)">
-                      <Input type="number" min="0" max="100" step="0.01" value={taxRate} onChange={(e) => setTaxRate(e.target.value)} placeholder="e.g. 5" />
-                    </Field>
-                    <Field label="Tax Label">
-                      <Input value={taxLabel} onChange={(e) => setTaxLabel(e.target.value)} placeholder="VAT" />
-                    </Field>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-            <Button onClick={handleSaveShippingTax} disabled={isShippingTaxSaving}>{isShippingTaxSaving ? "Saving…" : "Save Shipping & Tax"}</Button>
-            <div className="space-y-3 border-t pt-6">
-              <h3 className="text-base font-semibold">Courier services</h3>
-              <IntegrationsPanel groups={["steadfast", "carrybee", "pathao"]} />
-            </div>
+          <Field label="Deposit Amount (৳)" hint="Recommended ৳100–200">
+            <Input type="number" min="0" value={codDepositAmount} onChange={(e) => setCodDepositAmount(e.target.value)} placeholder="100" />
+          </Field>
+        </FormSection>
+        {paymentBar}
+      </> },
+      service("sslcommerz", "SSLCommerz"),
+      service("uddoktapay", "UddoktaPay"),
+    ],
+    shipping: [
+      { id: "rates", label: "Delivery charge", content: <>
+        <FormSection title="Delivery charge" description="Flat rate for every order.">
+          <Field label="Flat Shipping Charge (৳)"><Input type="number" min="0" value={shippingChargeAmount} onChange={(e) => setShippingChargeAmount(e.target.value)} /></Field>
+          <Field label="Free Shipping Above (৳)"><Input type="number" min="0" value={freeShippingThreshold} onChange={(e) => setFreeShippingThreshold(e.target.value)} placeholder="Leave blank to disable" /></Field>
+          <p className="text-xs text-muted-foreground sm:col-span-2">For zone-based rates, use <a href="/admin/shipping-zones" className="underline">Shipping Zones</a>.</p>
+        </FormSection>
+        {shippingBar}
+      </> },
+      { id: "tax", label: "VAT / Tax", content: <>
+        <FormSection title="VAT / Tax">
+          <div className="sm:col-span-2">
+            <ToggleRow label="Enable tax at checkout" description="Calculated on subtotal, shown as a separate line" checked={taxEnabled} onChange={setTaxEnabled} />
           </div>
-        )}
-
-        {/* Email / SMTP & Template Studio */}
-        {activeTab === "email" && (
-          <div className="space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-              <div>
-                <h2 className="text-lg font-bold text-slate-900">Email Engine & Template Studio</h2>
-                <p className="text-xs text-muted-foreground">Manage Brevo transactional email delivery, test live boutique templates, and configure automated alerts.</p>
-              </div>
-              <div className="flex items-center gap-2">
-                <Badge variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-200 py-1 px-2.5 font-semibold text-xs flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                  Brevo API Connected
-                </Badge>
-              </div>
-            </div>
-
-            {/* Brevo Gateway Banner */}
-            <div className="p-4 rounded-2xl bg-gradient-to-br from-indigo-50/90 via-sky-50/80 to-blue-50/80 border border-indigo-200/90 shadow-2xs space-y-3">
-              <div className="flex items-start justify-between flex-wrap gap-3">
-                <div className="flex items-start gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs">
-                    <Zap className="w-5 h-5 fill-current text-amber-300" />
-                  </div>
-                  <div>
-                    <h3 className="text-sm font-bold text-indigo-950">Brevo High-Deliverability Gateway Active</h3>
-                    <p className="text-xs text-indigo-800/90 mt-0.5">
-                      Sender: <span className="font-semibold text-indigo-950">Mini Bunny &lt;minibunnyforu@gmail.com&gt;</span> &bull; Plan: <span className="font-semibold">300 free emails/day</span>
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-
+          {taxEnabled && (<>
+            <Field label="Tax Rate (%)"><Input type="number" min="0" max="100" step="0.01" value={taxRate} onChange={(e) => setTaxRate(e.target.value)} placeholder="e.g. 5" /></Field>
+            <Field label="Tax Label"><Input value={taxLabel} onChange={(e) => setTaxLabel(e.target.value)} placeholder="VAT" /></Field>
+          </>)}
+        </FormSection>
+        {shippingBar}
+      </> },
+      service("steadfast", "Steadfast"),
+      service("carrybee", "Carrybee"),
+      service("pathao", "Pathao"),
+      service("fraud", "Fraud checker"),
+    ],
+    email: [
+      { id: "previews", label: "Email previews", content: <>
             {/* Interactive Email Template Studio Card */}
-            <Card className="border-slate-200 shadow-sm overflow-hidden">
-              <CardHeader className="bg-slate-50/60 border-b border-slate-100 pb-4">
+            <Card className="border-border shadow-sm overflow-hidden">
+              <CardHeader className="bg-muted/60 border-b border-border pb-4">
                 <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
                   <div>
                     <CardTitle className="text-base flex items-center gap-2">
-                      <Sparkles className="w-4 h-4 text-sky-600" />
-                      <span>Live Boutique Email Template Studio</span>
+                      <Sparkles className="w-4 h-4 text-primary" />
+                      <span>Email previews</span>
                     </CardTitle>
                     <CardDescription className="text-xs">
-                      Preview and test all 14 responsive email templates crafted with the Soft Baby Boutique design system.
+                      See each email your customers get and send yourself a test.
                     </CardDescription>
                   </div>
 
                   {/* Template Dropdown */}
                   <div className="flex items-center gap-2 flex-wrap">
                     <select
+                      aria-label="Email template"
                       value={selectedTemplateKey}
                       onChange={(e) => handleSelectTemplate(e.target.value)}
-                      className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition-all min-w-0 sm:min-w-[240px]"
+                      className="h-9 rounded-xl border border-border bg-card px-3 text-xs font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all min-w-0 sm:min-w-[240px]"
                     >
                       <optgroup label="🛍️ Customer Orders">
                         <option value="order_confirmation">1. Order Confirmed (Itemized + COD)</option>
@@ -572,13 +465,13 @@ export function SettingsClient({
                     </select>
 
                     {/* Viewport Toggles */}
-                    <div className="flex rounded-lg border border-slate-200 bg-white p-0.5">
+                    <div className="flex rounded-lg border border-border bg-card p-0.5">
                       <button
                         type="button"
                         onClick={() => setPreviewDevice("desktop")}
                         className={cn(
                           "px-2.5 py-1 text-xs font-semibold rounded-md flex items-center gap-1.5 transition-colors",
-                          previewDevice === "desktop" ? "bg-slate-900 text-white" : "text-slate-600 hover:text-slate-900"
+                          previewDevice === "desktop" ? "bg-primary text-white" : "text-muted-foreground hover:text-foreground"
                         )}
                         title="Desktop View (600px)"
                       >
@@ -590,7 +483,7 @@ export function SettingsClient({
                         onClick={() => setPreviewDevice("mobile")}
                         className={cn(
                           "px-2.5 py-1 text-xs font-semibold rounded-md flex items-center gap-1.5 transition-colors",
-                          previewDevice === "mobile" ? "bg-slate-900 text-white" : "text-slate-600 hover:text-slate-900"
+                          previewDevice === "mobile" ? "bg-primary text-white" : "text-muted-foreground hover:text-foreground"
                         )}
                         title="Mobile View (375px)"
                       >
@@ -607,38 +500,38 @@ export function SettingsClient({
                       className="h-9 px-2.5 text-xs"
                       title="Refresh Preview"
                     >
-                      <RefreshCw className={cn("w-3.5 h-3.5", isLoadingPreview && "animate-spin text-sky-600")} />
+                      <RefreshCw className={cn("w-3.5 h-3.5", isLoadingPreview && "animate-spin text-primary")} />
                     </Button>
                   </div>
                 </div>
 
                 {/* Subject Preview Bar */}
                 {previewSubject && (
-                  <div className="mt-3 pt-3 border-t border-slate-100 flex items-center gap-2 text-xs">
-                    <span className="font-bold text-slate-500 uppercase tracking-wider text-[11px]">Subject:</span>
-                    <span className="font-semibold text-slate-800 bg-white border border-slate-200/80 px-2.5 py-1 rounded-md shadow-2xs font-sans">
+                  <div className="mt-3 pt-3 border-t border-border flex items-center gap-2 text-xs">
+                    <span className="font-bold text-muted-foreground uppercase tracking-wider text-xs">Subject:</span>
+                    <span className="font-semibold text-foreground bg-card border border-border/80 px-2.5 py-1 rounded-md shadow-2xs font-sans">
                       {previewSubject}
                     </span>
                   </div>
                 )}
               </CardHeader>
 
-              <CardContent className="p-0 bg-slate-100/70">
+              <CardContent className="p-0 bg-muted/70">
                 {/* Visual Iframe Frame */}
                 <div className="p-4 sm:p-6 flex justify-center items-start min-h-[520px]">
                   <div
                     className={cn(
-                      "bg-white rounded-2xl shadow-xl transition-all duration-300 border border-slate-200 overflow-hidden flex flex-col",
+                      "bg-card rounded-2xl shadow-xl transition-all duration-300 border border-border overflow-hidden flex flex-col",
                       previewDevice === "desktop" ? "w-full max-w-[620px]" : "w-[375px]"
                     )}
                   >
                     {/* Frame Top Bar */}
-                    <div className="bg-slate-800 text-slate-200 px-3 py-1.5 flex items-center justify-between text-[11px] font-mono select-none">
+                    <div className="bg-primary text-muted-foreground px-3 py-1.5 flex items-center justify-between text-xs font-mono select-none">
                       <div className="flex items-center gap-1.5">
-                        <span className="w-2 h-2 rounded-full bg-red-400" />
-                        <span className="w-2 h-2 rounded-full bg-amber-400" />
-                        <span className="w-2 h-2 rounded-full bg-emerald-400" />
-                        <span className="ml-2 text-slate-400">Mini Bunny Email Client Preview</span>
+                        <span className="w-2 h-2 rounded-full bg-danger" />
+                        <span className="w-2 h-2 rounded-full bg-warning" />
+                        <span className="w-2 h-2 rounded-full bg-success" />
+                        <span className="ml-2 text-muted-foreground">Mini Bunny Email Client Preview</span>
                       </div>
                       <span>{previewDevice === "desktop" ? "600px" : "375px"}</span>
                     </div>
@@ -647,16 +540,16 @@ export function SettingsClient({
                     <iframe
                       srcDoc={previewHtml}
                       title="Email Template Preview"
-                      className="w-full h-[580px] border-none bg-slate-50"
+                      className="w-full h-[580px] border-none bg-muted"
                       sandbox="allow-same-origin allow-scripts"
                     />
                   </div>
                 </div>
 
                 {/* 1-Click Test Sender Footer */}
-                <div className="p-4 bg-white border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3">
+                <div className="p-4 bg-card border-t border-border flex flex-col sm:flex-row items-center justify-between gap-3">
                   <div className="flex items-center gap-2 w-full sm:w-auto">
-                    <span className="text-xs font-semibold text-slate-700 whitespace-nowrap">Send Test Email:</span>
+                    <span className="text-xs font-semibold text-foreground whitespace-nowrap">Send Test Email:</span>
                     <Input
                       type="email"
                       value={templateTestEmail}
@@ -685,31 +578,17 @@ export function SettingsClient({
                 </div>
               </CardContent>
             </Card>
-
-            {/* Automation Rules */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base">Automated Customer Journeys & Cart Recovery</CardTitle>
-                <CardDescription>
-                  Automatically re-engage shoppers who left items in their cart with 1h & 24h recovery emails and 1-click auto-applying discounts.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <ToggleRow
-                  label="Send abandoned cart recovery emails"
-                  description="Automatically emails saved carts 1 hour and 24 hours after checkout abandonment."
-                  checked={abandonedCartEmailEnabled} onChange={setAbandonedCartEmailEnabled}
-                />
-                <ToggleRow
-                  label="Send an SMS reminder 2 hours after abandonment"
-                  description="Texts shoppers who left a phone number at checkout, with a link back to their cart. Needs SMS set up under Integrations. Sent once per cart."
-                  checked={abandonedCartSmsEnabled} onChange={setAbandonedCartSmsEnabled}
-                />
-
+      </> },
+      { id: "recovery", label: "Cart recovery", content: <>
+        <FormSection title="Cart recovery" description="Emails 1h and 24h after a cart is left, with a discount that applies itself.">
+          <div className="sm:col-span-2 divide-y divide-border">
+            <ToggleRow label="Send abandoned cart recovery emails" description="Emails saved carts 1 hour and 24 hours after checkout is left." checked={abandonedCartEmailEnabled} onChange={setAbandonedCartEmailEnabled} />
+            <ToggleRow label="Send an SMS reminder 2 hours after abandonment" description="Sent once per cart to shoppers who left a phone number. Needs SMS set up." checked={abandonedCartSmsEnabled} onChange={setAbandonedCartSmsEnabled} />
+          </div>
                 {abandonedCartEmailEnabled && (
-                  <div className="pt-2 border-t border-slate-100 space-y-4">
-                    <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">24-Hour Incentive Coupon Configuration</p>
-                    <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                  <div className="space-y-4 sm:col-span-2">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">24-Hour Incentive Coupon Configuration</p>
+                    <div className="grid sm:grid-cols-2 gap-4">
                       <div>
                         <Field label="Recovery Coupon Code" hint="E.g. COMEBACK10">
                           <Input
@@ -725,7 +604,7 @@ export function SettingsClient({
                           <select
                             value={abandonedCartDiscountType}
                             onChange={(e) => setAbandonedCartDiscountType(e.target.value)}
-                            className="w-full h-10 px-3 rounded-md border border-slate-200 bg-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-slate-900"
+                            className="w-full h-10 px-3 rounded-md border border-border bg-card text-sm font-medium focus:outline-none focus:ring-2 focus:ring-border"
                           >
                             <option value="PERCENTAGE">Percentage (%)</option>
                             <option value="FLAT">Flat Amount (৳)</option>
@@ -755,11 +634,14 @@ export function SettingsClient({
                     </div>
                   </div>
                 )}
-
-                <div className="pt-4 border-t border-slate-100 space-y-3">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Timing and messages</p>
-                  <p className="text-xs text-slate-500">You can write {"{name} {items} {total} {link}"} in any message, and {"{coupon} {discount}"} in the second email. A blank box goes back to the standard wording.</p>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        </FormSection>
+        {cartBar}
+      </> },
+      { id: "messages", label: "Timing & messages", content: <>
+        <FormSection title="Timing and messages">
+          <div className="space-y-3 sm:col-span-2">
+                  <p className="text-xs text-muted-foreground">You can write {"{name} {items} {total} {link}"} in any message, and {"{coupon} {discount}"} in the second email. A blank box goes back to the standard wording.</p>
+                  <div className="grid gap-4 sm:grid-cols-2">
                     {([
                       ["abandoned_email1_hours", "First email after (hours)"],
                       ["abandoned_email2_hours", "Second email after (hours)"],
@@ -781,83 +663,53 @@ export function SettingsClient({
                       </Field>
                     ))}
                   </div>
-                </div>
-
-                <Button onClick={handleSaveAbandonedCart} disabled={isAbandonedCartSaving}>
-                  {isAbandonedCartSaving ? "Saving…" : "Save Automation & Coupon Settings"}
-                </Button>
-              </CardContent>
-            </Card>
-
-            {/* Custom SMTP Configuration */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base">Custom SMTP Server (Optional Override)</CardTitle>
-                <CardDescription>By default, emails route through the high-speed Brevo REST API. You can configure custom SMTP below if desired.</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="grid grid-cols-3 gap-4">
-                  <div className="col-span-2">
-                    <Field label="SMTP Host"><Input value={smtpHost} onChange={(e) => setSmtpHost(e.target.value)} placeholder="smtp.gmail.com" /></Field>
-                  </div>
-                  <Field label="Port"><Input type="number" value={smtpPort} onChange={(e) => setSmtpPort(e.target.value)} placeholder="587" /></Field>
-                </div>
-                <ToggleRow
-                  label="Use SSL/TLS (port 465)"
-                  description="Disable to use STARTTLS on port 587"
-                  checked={smtpSecure} onChange={setSmtpSecure}
-                />
-                <div className="grid grid-cols-2 gap-4">
-                  <Field label="SMTP Username"><Input value={smtpUser} onChange={(e) => setSmtpUser(e.target.value)} placeholder="noreply@store.com" /></Field>
-                  <Field label="SMTP Password"><Input type="password" autoComplete="new-password" value={smtpPass} onChange={(e) => setSmtpPass(e.target.value)} placeholder="App password" /></Field>
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <Field label="From Name"><Input value={smtpFromName} onChange={(e) => setSmtpFromName(e.target.value)} placeholder="Mini Bunny" /></Field>
-                  <Field label="From Email"><Input type="email" value={smtpFromEmail} onChange={(e) => setSmtpFromEmail(e.target.value)} placeholder="minibunnyforu@gmail.com" /></Field>
-                </div>
-                <Field label="Admin Notification Email" hint="Receives an alert every time a new order is placed.">
-                  <Input type="email" value={adminNotificationEmail} onChange={(e) => setAdminNotificationEmail(e.target.value)} placeholder="minibunnyforu@gmail.com" />
-                </Field>
-                <Button onClick={handleSaveSmtp} disabled={isSmtpSaving}>{isSmtpSaving ? "Saving…" : "Save Custom SMTP Settings"}</Button>
-              </CardContent>
-            </Card>
-            <div className="space-y-3 border-t pt-6">
-              <h3 className="text-base font-semibold">SMS and WhatsApp</h3>
-              <IntegrationsPanel groups={["sms", "whatsapp"]} />
-            </div>
           </div>
-        )}
-
-        {/* Tracking & SEO */}
-        {activeTab === "tracking" && (
-          <div className="space-y-6">
-            <div>
-              <h2 className="text-lg font-semibold">Marketing & SEO</h2>
-              <p className="text-sm text-muted-foreground">Analytics IDs and default meta tags.</p>
-            </div>
-            <Card>
-              <CardHeader><CardTitle className="text-base">Analytics</CardTitle></CardHeader>
-              <CardContent className="space-y-4">
-                <Field label="Google site verification code" hint="The content value of the meta tag; separate several with a comma">
-                  <Input value={googleVerification} onChange={(e) => setGoogleVerification(e.target.value)} />
-                </Field>
-                <Field label="Google Tag Manager" hint="GTM-XXXXXXX; separate two with a comma">
-                  <Input value={gtmId} onChange={(e) => setGtmId(e.target.value)} placeholder="GTM-XXXXXXX" />
-                </Field>
-                <Field label="Google Analytics 4 (GA4)" hint="e.g. G-XXXXXXXXXX">
-                  <Input value={ga4Id} onChange={(e) => setGa4Id(e.target.value)} placeholder="G-XXXXXXXXXX" />
-                </Field>
-                <Field label="Meta Pixel ID" hint="e.g. 123456789012345">
-                  <Input value={metaPixelId} onChange={(e) => setMetaPixelId(e.target.value)} placeholder="123456789012345" />
-                </Field>
-                <Field label="Microsoft Clarity ID" hint="e.g. abc123xyz">
-                  <Input value={clarityId} onChange={(e) => setClarityId(e.target.value)} placeholder="abc123xyz" />
-                </Field>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader><CardTitle className="text-base">Catalogues & Search Console</CardTitle></CardHeader>
-              <CardContent className="space-y-4">
+        </FormSection>
+        {cartBar}
+      </> },
+      { id: "smtp", label: "SMTP server", content: <>
+        <FormSection title="Custom SMTP server" description="Optional. Emails go through Brevo unless you fill this in.">
+          <Field label="SMTP Host"><Input value={smtpHost} onChange={(e) => setSmtpHost(e.target.value)} placeholder="smtp.gmail.com" /></Field>
+          <Field label="Port"><Input type="number" value={smtpPort} onChange={(e) => setSmtpPort(e.target.value)} placeholder="587" /></Field>
+          <div className="sm:col-span-2">
+            <ToggleRow label="Use SSL/TLS (port 465)" description="Disable to use STARTTLS on port 587" checked={smtpSecure} onChange={setSmtpSecure} />
+          </div>
+          <Field label="SMTP Username"><Input value={smtpUser} onChange={(e) => setSmtpUser(e.target.value)} placeholder="noreply@store.com" /></Field>
+          <Field label="SMTP Password"><Input type="password" autoComplete="new-password" value={smtpPass} onChange={(e) => setSmtpPass(e.target.value)} placeholder="App password" /></Field>
+          <Field label="From Name"><Input value={smtpFromName} onChange={(e) => setSmtpFromName(e.target.value)} placeholder="Mini Bunny" /></Field>
+          <Field label="From Email"><Input type="email" value={smtpFromEmail} onChange={(e) => setSmtpFromEmail(e.target.value)} placeholder="minibunnyforu@gmail.com" /></Field>
+          <Field label="Admin Notification Email" hint="Gets an alert for every new order" wide>
+            <Input type="email" value={adminNotificationEmail} onChange={(e) => setAdminNotificationEmail(e.target.value)} placeholder="minibunnyforu@gmail.com" />
+          </Field>
+        </FormSection>
+        <SaveBar onSave={handleSaveSmtp} saving={isSmtpSaving} label="Save Custom SMTP Settings" />
+      </> },
+      service("sms", "SMS"),
+      service("whatsapp", "WhatsApp"),
+    ],
+    tracking: [
+      { id: "analytics", label: "Analytics", content: <>
+        <FormSection title="Analytics">
+          <Field label="Google site verification code" hint="Meta tag content; separate several with a comma"><Input value={googleVerification} onChange={(e) => setGoogleVerification(e.target.value)} /></Field>
+          <Field label="Google Tag Manager" hint="GTM-XXXXXXX; separate two with a comma"><Input value={gtmId} onChange={(e) => setGtmId(e.target.value)} placeholder="GTM-XXXXXXX" /></Field>
+          <Field label="Google Analytics 4 (GA4)" hint="e.g. G-XXXXXXXXXX"><Input value={ga4Id} onChange={(e) => setGa4Id(e.target.value)} placeholder="G-XXXXXXXXXX" /></Field>
+          <Field label="Meta Pixel ID" hint="e.g. 123456789012345"><Input value={metaPixelId} onChange={(e) => setMetaPixelId(e.target.value)} placeholder="123456789012345" /></Field>
+          <Field label="Microsoft Clarity ID" hint="e.g. abc123xyz"><Input value={clarityId} onChange={(e) => setClarityId(e.target.value)} placeholder="abc123xyz" /></Field>
+        </FormSection>
+        {trackingBar}
+      </> },
+      { id: "seo", label: "Default SEO", content: <>
+        <FormSection title="Default SEO">
+          <Field label="Site Title" wide><Input value={metaTitle} onChange={(e) => setMetaTitle(e.target.value)} placeholder="Mini Bunny | Made with Love for Little Ones" /></Field>
+          <Field label="Meta Description" hint={`${metaDescription.length}/160 characters`} wide>
+            <textarea value={metaDescription} onChange={(e) => setMetaDescription(e.target.value)} rows={3} className={`${controlClass} resize-none`} />
+          </Field>
+        </FormSection>
+        {trackingBar}
+      </> },
+      { id: "feeds", label: "Feed & sitemap", content:
+        <FormSection title="Catalogues and Search Console">
+          <div className="space-y-4 sm:col-span-2">
                 {[
                   { label: "Product feed", path: "/api/feed", hint: "Paste into Google Merchant Center and Meta Commerce Manager as a scheduled feed. It follows your products, prices and stock." },
                   { label: "Sitemap", path: "/sitemap.xml", hint: "Submit once in Google Search Console. New and hidden products are picked up automatically." },
@@ -869,32 +721,14 @@ export function SettingsClient({
                     </div>
                   </Field>
                 ))}
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader><CardTitle className="text-base">Default SEO</CardTitle></CardHeader>
-              <CardContent className="space-y-4">
-                <Field label="Site Title">
-                  <Input value={metaTitle} onChange={(e) => setMetaTitle(e.target.value)} placeholder="Mini Bunny | Made with Love for Little Ones" />
-                </Field>
-                <Field label="Meta Description">
-                  <textarea value={metaDescription} onChange={(e) => setMetaDescription(e.target.value)} rows={3}
-                    className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring resize-none" />
-                  <p className="text-xs text-muted-foreground mt-1">{metaDescription.length}/160 characters</p>
-                </Field>
-              </CardContent>
-            </Card>
-            <Button onClick={handleSaveTracking} disabled={isTrackingSaving}>{isTrackingSaving ? "Saving…" : "Save Marketing & SEO"}</Button>
-            <div className="space-y-3 border-t pt-6">
-              <h3 className="text-base font-semibold">Meta server-side tracking</h3>
-              <IntegrationsPanel groups={["meta"]} />
-            </div>
           </div>
-        )}
+        </FormSection> },
+      service("meta", "Meta server-side"),
+    ],
+  }
 
-        {/* Staff */}
-        {activeTab === "staff" && (
-          <div className="space-y-6">
+  const staffPanel = (
+    <>
             <div className="flex items-start justify-between">
               <div>
                 <h2 className="text-lg font-semibold">Staff</h2>
@@ -924,7 +758,7 @@ export function SettingsClient({
             </div>
             <Card>
               <CardContent className="p-0">
-                <Table>
+                <Table className="admin-table-cards">
                   <TableHeader>
                     <TableRow>
                       <TableHead>Name</TableHead>
@@ -942,10 +776,10 @@ export function SettingsClient({
                       initialStaff.map((staff) => (
                         <TableRow key={staff.id}>
                           <TableCell className="font-medium">{staff.name}</TableCell>
-                          <TableCell className="text-muted-foreground">{staff.email}</TableCell>
-                          <TableCell>
+                          <TableCell data-label="Email" className="text-muted-foreground">{staff.email}</TableCell>
+                          <TableCell data-label="Role">
                             <Select value={staff.role} onValueChange={(val) => handleRoleChange(staff.id, val || "")}>
-                              <SelectTrigger className="w-[110px] h-8 text-xs"><SelectValue /></SelectTrigger>
+                              <SelectTrigger aria-label={`Role of ${staff.name}`} className="w-[110px] h-10 text-xs"><SelectValue /></SelectTrigger>
                               <SelectContent>
                                 <SelectItem value="STAFF">Staff</SelectItem>
                                 <SelectItem value="ADMIN">Admin</SelectItem>
@@ -962,34 +796,42 @@ export function SettingsClient({
                 </Table>
               </CardContent>
             </Card>
-          </div>
-        )}
-      </div>
-    </div>
+    </>
+  )
+
+  return (
+    <Sections
+      param="tab"
+      layout="tabs"
+      label="Settings"
+      className="max-w-4xl"
+      sections={TABS.map((t) => ({
+        ...t,
+        content: t.id === "staff" ? staffPanel : <Sections sections={tabSections[t.id]} label={`${t.label} sections`} />,
+      }))}
+    />
   )
 }
 
-// Small helper components
-function Field({ label, hint, indent, children }: { label: string; hint?: string; indent?: boolean; children: React.ReactNode }) {
+// wrapping the control in the label links the two without ids
+function Field({ label, hint, wide, children }: { label: string; hint?: string; wide?: boolean; children: React.ReactNode }) {
   return (
-    <div className={cn("space-y-1.5", indent && "ml-4 pl-4 border-l border-border")}>
-      <label className="flex items-center gap-2 text-sm font-medium">
-        {label}
-        {hint && <span className="text-xs text-muted-foreground font-normal">{hint}</span>}
-      </label>
+    <label className={cn("block space-y-1.5", wide && "sm:col-span-2")}>
+      <span className="block text-sm font-semibold">{label}</span>
       {children}
-    </div>
+      {hint && <span className="block text-xs text-muted-foreground">{hint}</span>}
+    </label>
   )
 }
 
 function ToggleRow({ label, description, checked, onChange }: { label: string; description: string; checked: boolean; onChange: (v: boolean) => void }) {
   return (
-    <div className="flex items-center justify-between rounded-lg border p-4">
+    <div className="flex items-center justify-between gap-4 py-3">
       <div>
         <p className="text-sm font-medium">{label}</p>
         <p className="text-xs text-muted-foreground mt-0.5">{description}</p>
       </div>
-      <Switch checked={checked} onCheckedChange={onChange} />
+      <Switch aria-label={label} checked={checked} onCheckedChange={onChange} />
     </div>
   )
 }

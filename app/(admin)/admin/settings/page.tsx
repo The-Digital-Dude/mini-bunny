@@ -1,5 +1,6 @@
 import prisma from "@/lib/prisma"
 import { INTEGRATION_KEYS } from "@/lib/integrationFields"
+import { listIntegrationFields } from "@/lib/integrations"
 import { SettingsClient } from "./SettingsClient"
 import { AdminPageHeader } from "@/components/admin/ui/AdminPageHeader"
 
@@ -19,6 +20,8 @@ export default async function SettingsPage() {
     orderBy: { createdAt: "desc" },
   })
 
+  const integrations = await listIntegrationFields()
+
   const formattedStaff = staff.map((s) => ({
     id: s.id,
     name: s.name || "Unnamed Staff",
@@ -29,17 +32,14 @@ export default async function SettingsPage() {
   return (
     <div className="space-y-6">
       <AdminPageHeader
-        title="Store & System Settings"
-        description="Configure general store metadata, bKash/Nagad payment gateways, shipping thresholds, SMTP, and staff roles."
-        breadcrumbs={[
-          { label: "Admin", href: "/admin" },
-          { label: "Settings" },
-        ]}
+        title="Store settings"
+        description="Shop details, payments, delivery, messages and staff."
       />
 
       <SettingsClient
         initialSettings={settingsMap}
         initialStaff={formattedStaff}
+        integrations={integrations}
       />
     </div>
   )

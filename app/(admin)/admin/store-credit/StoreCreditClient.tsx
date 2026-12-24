@@ -1,5 +1,8 @@
 "use client"
 
+import { Field } from "@/components/admin/ui/Field"
+import { confirmDialog } from "@/components/admin/ui/ConfirmDialog"
+import { apiAction } from "@/components/admin/ui/apiAction"
 import { useState } from "react"
 import { usePagination, Pager } from "@/components/admin/Pager"
 import { Button } from "@/components/ui/button"
@@ -7,8 +10,9 @@ import { Input } from "@/components/ui/input"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { PlusCircle, MinusCircle } from "lucide-react"
+import { PlusCircle, Users, Wallet } from "lucide-react"
 import { toast } from "sonner"
+import { StatCard } from "@/components/admin/ui/StatCard"
 
 type Credit = { id: string; userId: string; balance: number; user: { name: string | null; email: string } }
 type Customer = { id: string; name: string | null; email: string }
@@ -22,13 +26,13 @@ export default function StoreCreditClient({ data, customers }: { data: Credit[];
 
   async function handleSubmit() {
     if (!form.userId || !form.amount) { toast.error("Customer and amount required"); return }
+    const who = customers.find((c) => c.id === form.userId)
+    const adding = form.type === "CREDIT"
+    if (!(await confirmDialog({ title: `${adding ? "Add" : "Deduct"} ৳${Number(form.amount).toLocaleString()} store credit?`, description: `Customer: ${who?.name || who?.email}`, confirmLabel: adding ? "Add credit" : "Deduct", tone: adding ? "default" : "danger" }))) return
     setSaving(true)
-    const res = await fetch("/api/admin/store-credit", {
-      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(form),
-    })
+    const res = await apiAction("/api/admin/store-credit", { body: form, success: adding ? "Store credit added" : "Store credit deducted", error: "Could not update store credit" })
     setSaving(false)
-    if (!res.ok) { toast.error("Failed to update store credit"); return }
-    toast.success(`Store credit ${form.type === "CREDIT" ? "issued" : "deducted"}`)
+    if (!res.ok) return
     setOpen(false)
     const listRes = await fetch("/api/admin/store-credit")
     setCredits(await listRes.json())
@@ -38,33 +42,33 @@ export default function StoreCreditClient({ data, customers }: { data: Credit[];
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-4">
-        <div className="bg-muted/40 rounded-xl p-4"><div className="text-xs text-muted-foreground uppercase tracking-wide">Customers with credit</div><div className="text-2xl font-bold mt-1">{credits.length}</div></div>
-        <div className="bg-muted/40 rounded-xl p-4"><div className="text-xs text-muted-foreground uppercase tracking-wide">Total outstanding</div><div className="text-2xl font-bold mt-1">৳{totalOutstanding.toLocaleString()}</div></div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <StatCard title="Customers with credit" value={credits.length} icon={Users} />
+        <StatCard title="Total unspent" value={`৳${totalOutstanding.toLocaleString()}`} icon={Wallet} />
       </div>
 
       <div className="flex justify-end">
-        <Button onClick={() => setOpen(true)}><PlusCircle className="w-4 h-4 mr-2" />Issue / Adjust Credit</Button>
+        <Button onClick={() => setOpen(true)}><PlusCircle className="w-4 h-4 mr-2" />Add or deduct credit</Button>
       </div>
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-md">
-          <DialogHeader><DialogTitle>Issue / Adjust Store Credit</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>Add or deduct store credit</DialogTitle></DialogHeader>
           <div className="space-y-3 mt-2">
             <div>
               <label className="text-sm font-medium">Customer</label>
               <Select value={form.userId} onValueChange={v => setForm({ ...form, userId: v ?? form.userId })}>
-                <SelectTrigger><SelectValue placeholder="Select customer" /></SelectTrigger>
+                <SelectTrigger aria-label="Customer"><SelectValue placeholder="Select customer" /></SelectTrigger>
                 <SelectContent>
                   {customers.map(c => <SelectItem key={c.id} value={c.id}>{c.name || c.email} — {c.email}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid gap-3 sm:grid-cols-2">
               <div>
                 <label className="text-sm font-medium">Type</label>
                 <Select value={form.type} onValueChange={v => setForm({ ...form, type: v ?? form.type })}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectTrigger aria-label="Type"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="CREDIT">Add credit</SelectItem>
                     <SelectItem value="DEBIT">Deduct credit</SelectItem>
@@ -72,21 +76,23 @@ export default function StoreCreditClient({ data, customers }: { data: Credit[];
                 </Select>
               </div>
               <div>
-                <label className="text-sm font-medium">Amount (৳)</label>
-                <Input type="number" value={form.amount} onChange={e => setForm({ ...form, amount: e.target.value })} placeholder="200" />
+                <Field label="Amount (৳)">
+                  <Input type="number" value={form.amount} onChange={e => setForm({ ...form, amount: e.target.value })} placeholder="200" />
+                </Field>
               </div>
             </div>
             <div>
-              <label className="text-sm font-medium">Reason</label>
-              <Input value={form.reason} onChange={e => setForm({ ...form, reason: e.target.value })} placeholder="Refund goodwill / Loyalty reward" />
+              <Field label="Reason">
+                <Input value={form.reason} onChange={e => setForm({ ...form, reason: e.target.value })} placeholder="Refund goodwill / Loyalty reward" />
+              </Field>
             </div>
             <Button className="w-full" onClick={handleSubmit} disabled={saving}>{saving ? "Saving..." : "Apply"}</Button>
           </div>
         </DialogContent>
       </Dialog>
 
-      <div className="rounded-md border bg-white">
-        <Table>
+      <div className="rounded-md border bg-card">
+        <Table className="admin-table-cards">
           <TableHeader>
             <TableRow>
               <TableHead>Customer</TableHead>
@@ -99,8 +105,8 @@ export default function StoreCreditClient({ data, customers }: { data: Credit[];
             {pg.pageItems.map(c => (
               <TableRow key={c.id}>
                 <TableCell className="font-medium">{c.user.name || "—"}</TableCell>
-                <TableCell className="text-muted-foreground text-sm">{c.user.email}</TableCell>
-                <TableCell className={`font-mono font-bold ${Number(c.balance) > 0 ? "text-green-700" : "text-muted-foreground"}`}>৳{Number(c.balance).toLocaleString()}</TableCell>
+                <TableCell data-label="Email" className="text-muted-foreground text-sm">{c.user.email}</TableCell>
+                <TableCell data-label="Balance" className={`font-mono font-bold ${Number(c.balance) > 0 ? "text-success" : "text-muted-foreground"}`}>৳{Number(c.balance).toLocaleString()}</TableCell>
               </TableRow>
             ))}
           </TableBody>

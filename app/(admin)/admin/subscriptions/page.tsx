@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/admin/ui/AdminPageHeader"
 import prisma from "@/lib/prisma"
 import LoadOlder, { listLimit } from "@/components/admin/LoadOlder"
 import { requireAdmin } from "@/lib/auth"
@@ -20,11 +21,8 @@ export default async function SubscriptionsPage({ searchParams }: { searchParams
   })
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Subscriptions</h1>
-        <p className="text-sm text-muted-foreground mt-1">Recurring subscription orders across all customers.</p>
-      </div>
+    <div>
+      <PageHeader title="Repeat orders" description="Products customers receive again on a schedule." />
       <SubscriptionsClient data={JSON.parse(JSON.stringify(subscriptions))} />
       <LoadOlder shown={subscriptions.length} limit={limit} step={200} />
     </div>

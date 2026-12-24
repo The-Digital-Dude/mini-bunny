@@ -1,3 +1,4 @@
+import { withoutCost } from "@/lib/utils"
 import { cache } from "react"
 import prisma from "@/lib/prisma"
 import { notFound } from "next/navigation"
@@ -61,5 +62,5 @@ export default async function BundleDetailPage({
 
   if (!bundle) notFound()
 
-  return <BundleDetail bundle={JSON.parse(JSON.stringify(bundle))} />
+  return <BundleDetail bundle={withoutCost(bundle) as any} />
 }

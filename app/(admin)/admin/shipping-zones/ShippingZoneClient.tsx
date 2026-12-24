@@ -1,11 +1,14 @@
 "use client"
 
+import { Field } from "@/components/admin/ui/Field"
+import { confirmDialog } from "@/components/admin/ui/ConfirmDialog"
+import { apiAction } from "@/components/admin/ui/apiAction"
+import { StatusBadge } from "@/components/admin/ui/StatusBadge"
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Badge } from "@/components/ui/badge"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Plus, Pencil, Trash2, MapPin } from "lucide-react"
@@ -61,29 +64,31 @@ export default function ShippingZoneClient({ data }: { data: Zone[] }) {
   }
 
   async function handleDelete(id: string) {
-    if (!confirm("Delete this shipping zone?")) return
-    await fetch(`/api/admin/shipping-zones/${id}`, { method: "DELETE" })
-    toast.success("Deleted")
+    if (!(await confirmDialog({ title: "Delete this delivery zone?", description: "Customers in these districts will pay the default delivery charge. This cannot be undone.", confirmLabel: "Delete", tone: "danger" }))) return
+    const res = await apiAction(`/api/admin/shipping-zones/${id}`, { method: "DELETE", success: "Zone deleted", error: "Could not delete the zone" })
+    if (!res.ok) return
+    setZones((zs) => zs.filter((z) => z.id !== id))
     router.refresh()
   }
 
   return (
     <div className="space-y-4">
       <div className="flex justify-end">
-        <Button onClick={openNew}><Plus className="h-4 w-4 mr-2" /> Add Zone</Button>
+        <Button onClick={openNew}><Plus className="h-4 w-4 mr-2" /> Add zone</Button>
       </div>
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-lg">
-          <DialogHeader><DialogTitle className="flex items-center gap-2"><MapPin className="h-4 w-4" />{editing ? "Edit Zone" : "New Shipping Zone"}</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle className="flex items-center gap-2"><MapPin className="h-4 w-4" />{editing ? "Edit Zone" : "New delivery zone"}</DialogTitle></DialogHeader>
           <form onSubmit={handleSave} className="space-y-4 mt-2">
             <div>
-              <label className="text-sm font-medium">Zone Name</label>
-              <Input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="Dhaka City" required />
+              <Field label="Zone Name">
+                <Input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="Dhaka City" required />
+              </Field>
             </div>
             <div>
               <div className="flex items-center justify-between">
-                <label className="text-sm font-medium">Districts</label>
+                <p className="text-sm font-semibold">Districts</p>
                 <span className="text-xs text-muted-foreground">{selectedDistricts.length} selected</span>
               </div>
               <p className="text-xs text-muted-foreground mb-2">Customer's district (from the checkout dropdown) is matched against this list.</p>
@@ -97,7 +102,7 @@ export default function ShippingZoneClient({ data }: { data: Zone[] }) {
                         <input type="checkbox" checked={allSelected} onChange={() => toggleDivision(division, allSelected)} className="w-4 h-4" />
                         {division}
                       </label>
-                      <div className="grid grid-cols-2 gap-x-2 mt-1.5 ml-6">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-2 mt-1.5 ml-6">
                         {districts.map(district => (
                           <label key={district} className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer py-0.5">
                             <input type="checkbox" checked={selectedDistricts.includes(district)} onChange={() => toggleDistrict(district)} className="w-3.5 h-3.5" />
@@ -111,14 +116,16 @@ export default function ShippingZoneClient({ data }: { data: Zone[] }) {
               </div>
               {selectedDistricts.length === 0 && <p className="text-xs text-destructive mt-1">Select at least one district</p>}
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="text-sm font-medium">Delivery Charge (৳)</label>
-                <Input type="number" min={0} value={form.charge} onChange={e => setForm({ ...form, charge: Number(e.target.value) })} required />
+                <Field label="Delivery charge (৳)">
+                  <Input type="number" min={0} value={form.charge} onChange={e => setForm({ ...form, charge: Number(e.target.value) })} required />
+                </Field>
               </div>
               <div>
-                <label className="text-sm font-medium">Free Shipping Above (৳)</label>
-                <Input type="number" min={0} value={form.freeShippingAbove ?? ""} onChange={e => setForm({ ...form, freeShippingAbove: e.target.value ? Number(e.target.value) : null })} placeholder="Leave blank to use global" />
+                <Field label="Free delivery above (৳)">
+                  <Input type="number" min={0} value={form.freeShippingAbove ?? ""} onChange={e => setForm({ ...form, freeShippingAbove: e.target.value ? Number(e.target.value) : null })} placeholder="Blank = store default" />
+                </Field>
               </div>
             </div>
             <div className="flex items-center gap-3">
@@ -130,32 +137,32 @@ export default function ShippingZoneClient({ data }: { data: Zone[] }) {
         </DialogContent>
       </Dialog>
 
-      <div className="rounded-md border bg-white">
-        <Table>
+      <div className="rounded-md border bg-card">
+        <Table className="admin-table-cards">
           <TableHeader>
             <TableRow>
               <TableHead>Zone</TableHead>
               <TableHead>Districts</TableHead>
               <TableHead>Charge</TableHead>
-              <TableHead>Free Shipping Above</TableHead>
+              <TableHead>Free delivery above</TableHead>
               <TableHead>Status</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {zones.length === 0 && (
-              <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground py-8">No zones yet. The global shipping charge from Settings is used.</TableCell></TableRow>
+              <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground py-8">No zones yet. The default delivery charge from Settings is used.</TableCell></TableRow>
             )}
             {zones.map(z => (
               <TableRow key={z.id}>
                 <TableCell className="font-medium">{z.name}</TableCell>
-                <TableCell className="text-sm text-muted-foreground max-w-[200px] truncate">{z.districts}</TableCell>
-                <TableCell className="font-mono">৳{z.charge}</TableCell>
-                <TableCell className="font-mono text-sm">{z.freeShippingAbove ? `৳${z.freeShippingAbove}` : <span className="text-muted-foreground">Global</span>}</TableCell>
-                <TableCell><Badge variant={z.isActive ? "default" : "secondary"}>{z.isActive ? "Active" : "Disabled"}</Badge></TableCell>
+                <TableCell data-label="Districts" className="text-sm text-muted-foreground max-w-[200px] truncate">{z.districts}</TableCell>
+                <TableCell data-label="Charge" className="font-mono">৳{z.charge}</TableCell>
+                <TableCell data-label="Free delivery above" className="font-mono text-sm">{z.freeShippingAbove ? `৳${z.freeShippingAbove}` : <span className="text-muted-foreground">Store default</span>}</TableCell>
+                <TableCell data-label="Status"><StatusBadge status={z.isActive ? "ACTIVE" : "INACTIVE"} /></TableCell>
                 <TableCell className="text-right space-x-2">
-                  <Button variant="ghost" size="sm" onClick={() => openEdit(z)}><Pencil className="h-4 w-4" /></Button>
-                  <Button variant="ghost" size="sm" onClick={() => handleDelete(z.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                  <Button aria-label="Edit" variant="ghost" size="sm" onClick={() => openEdit(z)}><Pencil className="h-4 w-4" /></Button>
+                  <Button aria-label="Delete" variant="ghost" size="sm" onClick={() => handleDelete(z.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
                 </TableCell>
               </TableRow>
             ))}

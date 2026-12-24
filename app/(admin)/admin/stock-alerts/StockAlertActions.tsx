@@ -1,5 +1,6 @@
 "use client"
 
+import { confirmDialog } from "@/components/admin/ui/ConfirmDialog"
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
@@ -31,6 +32,7 @@ export default function StockAlertActions({
   }
 
   async function handleDelete() {
+    if (!(await confirmDialog({ title: "Remove this request?", description: `${email} will not be told when the item is back.`, confirmLabel: "Remove", tone: "danger" }))) return
     setLoading("delete")
     try {
       const res = await fetch(`/api/admin/stock-alerts/${alertId}`, { method: "DELETE" })
@@ -51,7 +53,7 @@ export default function StockAlertActions({
         <button
           onClick={handleNotify}
           disabled={!!loading}
-          className="flex items-center gap-1 h-7 px-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold hover:bg-emerald-100 transition-colors disabled:opacity-50"
+          className="flex items-center gap-1 h-10 px-3 rounded-xl bg-success-soft border border-success-line text-success text-xs font-semibold hover:bg-success-soft transition-colors disabled:opacity-50"
         >
           {loading === "notify" ? <Loader2 className="w-3 h-3 animate-spin" /> : <Send className="w-3 h-3" />}
           Notify
@@ -60,7 +62,8 @@ export default function StockAlertActions({
       <button
         onClick={handleDelete}
         disabled={!!loading}
-        className="flex items-center justify-center w-7 h-7 rounded-lg border border-gray-200 text-gray-500 hover:bg-red-50 hover:text-red-600 hover:border-red-200 transition-colors disabled:opacity-50"
+        aria-label={`Remove request from ${email}`}
+        className="flex items-center justify-center w-10 h-10 rounded-xl border border-border text-muted-foreground hover:bg-danger-soft hover:text-danger hover:border-danger-line transition-colors disabled:opacity-50"
       >
         {loading === "delete" ? <Loader2 className="w-3 h-3 animate-spin" /> : <Trash2 className="w-3 h-3" />}
       </button>

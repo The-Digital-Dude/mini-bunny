@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
+import { Button } from "@/components/admin/ui/Button"
 
 export default function CostInput({ variantId, label }: { variantId: string; label: string }) {
   const router = useRouter()
@@ -16,8 +17,8 @@ export default function CostInput({ variantId, label }: { variantId: string; lab
       router.refresh()
     }}>
       <span className="flex-1">{label}</span>
-      <input required type="number" min={0} step="0.01" aria-label={`Cost price of ${label}`} className="h-8 w-28 rounded-lg border border-slate-200 px-2" placeholder="Cost ৳" value={value} onChange={(e) => setValue(e.target.value)} />
-      <button className="h-8 rounded-lg border border-slate-200 px-3 text-xs font-semibold">Save</button>
+      <input required type="number" min={0} step="0.01" aria-label={`Cost price of ${label}`} className="h-10 w-28 rounded-xl border border-input bg-card px-2" placeholder="Cost ৳" value={value} onChange={(e) => setValue(e.target.value)} />
+      <Button type="submit" variant="secondary" size="sm">Save</Button>
     </form>
   )
 }

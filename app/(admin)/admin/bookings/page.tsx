@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/admin/ui/AdminPageHeader"
 import prisma from "@/lib/prisma"
 import { requireAdmin } from "@/lib/auth"
 import { redirect } from "next/navigation"
@@ -16,11 +17,8 @@ export default async function BookingsPage() {
   ])
 
   return (
-    <div className="p-6 space-y-6 max-w-6xl mx-auto">
-      <div>
-        <h1 className="text-2xl font-bold">Bookings & Appointments</h1>
-        <p className="text-sm text-muted-foreground mt-1">Manage booking services and customer appointments.</p>
-      </div>
+    <div>
+      <PageHeader title="Bookings" description="Booking services and customer appointments." />
       <BookingsClient bookings={JSON.parse(JSON.stringify(bookings))} services={JSON.parse(JSON.stringify(services))} />
     </div>
   )

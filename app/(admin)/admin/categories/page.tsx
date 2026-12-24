@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/admin/ui/AdminPageHeader"
 import prisma from "@/lib/prisma"
 import { CategoryClient } from "./CategoryClient"
 
@@ -29,13 +30,8 @@ export default async function CategoriesPage() {
   }))
 
   return (
-    <div className="flex-1 space-y-4 p-8 pt-6">
-      <div>
-        <h2 className="text-3xl font-bold tracking-tight">Categories</h2>
-        <p className="text-muted-foreground text-sm mt-1">
-          Add, edit, and control where each category appears — navbar, homepage, or both.
-        </p>
-      </div>
+    <div className="space-y-4">
+      <PageHeader title="Categories" description="Choose where each category appears: menu, homepage, or both." />
       <CategoryClient data={formatted} />
     </div>
   )

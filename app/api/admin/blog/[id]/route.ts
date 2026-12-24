@@ -4,6 +4,7 @@ import prisma from "@/lib/prisma"
 import { requireAdmin } from "@/lib/auth"
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  if (!(await requireAdmin())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   const { id } = await params
   const post = await prisma.blogPost.findUnique({ where: { id }, include: { category: true, products: { include: { product: { include: { images: { take: 1 } } } } } } })
   if (!post) return NextResponse.json({ error: "Not found" }, { status: 404 })

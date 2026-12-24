@@ -1,5 +1,6 @@
 import { auth } from "@/lib/auth"
 import { redirect } from "next/navigation"
+import "@/app/admin-theme.css"
 import AdminLayoutClient from "@/components/admin/AdminLayoutClient"
 
 export const dynamic = "force-dynamic"

@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/admin/ui/AdminPageHeader"
 import prisma from "@/lib/prisma"
 import { requireAdmin } from "@/lib/auth"
 import { redirect } from "next/navigation"
@@ -20,11 +21,8 @@ export default async function BundlesPage() {
   ])
 
   return (
-    <div className="p-6 space-y-6 max-w-5xl mx-auto">
-      <div>
-        <h1 className="text-2xl font-bold">Product Bundles</h1>
-        <p className="text-sm text-muted-foreground mt-1">Group products into fixed or pick-N bundles with a special bundle price.</p>
-      </div>
+    <div>
+      <PageHeader title="Bundles" description="Sell products together as one set, fixed or picked by the customer." />
       <BundlesClient data={JSON.parse(JSON.stringify(bundles))} products={JSON.parse(JSON.stringify(products))} />
     </div>
   )

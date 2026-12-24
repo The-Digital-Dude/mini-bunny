@@ -3,7 +3,7 @@ import prisma from "@/lib/prisma"
 import { requireAdmin } from "@/lib/adminAuth"
 import { logAudit } from "@/lib/auditLog"
 import { INTEGRATION_FIELDS, SECRET_MASK } from "@/lib/integrationFields"
-import { clearIntegrationCache, getIntegrationSource } from "@/lib/integrations"
+import { clearIntegrationCache, listIntegrationFields } from "@/lib/integrations"
 
 export const dynamic = "force-dynamic"
 
@@ -11,15 +11,8 @@ export const dynamic = "force-dynamic"
 export async function GET() {
   const { error } = await requireAdmin()
   if (error) return error
-  const rows = await prisma.setting.findMany({ where: { key: { in: INTEGRATION_FIELDS.map((f) => f.key) } } })
-  const saved = Object.fromEntries(rows.map((r) => [r.key, r.value]))
-  const fields = await Promise.all(
-    INTEGRATION_FIELDS.map(async (f) => {
-      const source = await getIntegrationSource(f.key)
-      const value = f.secret ? (saved[f.key] ? SECRET_MASK : "") : saved[f.key] || ""
-      return { key: f.key, value, source }
-    })
-  )
+  clearIntegrationCache() // the screen must show what was just saved
+  const fields = await listIntegrationFields()
   return NextResponse.json({ fields })
 }
 

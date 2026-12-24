@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/admin/ui/AdminPageHeader"
 import prisma from "@/lib/prisma"
 import { requireAdmin } from "@/lib/auth"
 import { redirect } from "next/navigation"
@@ -11,11 +12,8 @@ export default async function BlogAdminPage() {
     orderBy: { createdAt: "desc" },
   })
   return (
-    <div className="p-6 space-y-6 max-w-5xl mx-auto">
-      <div>
-        <h1 className="text-2xl font-bold">Blog Posts</h1>
-        <p className="text-sm text-muted-foreground mt-1">Create and manage editorial content. Published posts appear on /blog.</p>
-      </div>
+    <div>
+      <PageHeader title="Blog" description="Write and edit articles. Published posts appear on /blog." />
       <BlogAdminClient data={JSON.parse(JSON.stringify(posts))} />
     </div>
   )

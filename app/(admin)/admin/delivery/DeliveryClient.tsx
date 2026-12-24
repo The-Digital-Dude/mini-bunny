@@ -12,7 +12,8 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
+import { StatusBadge, statusLabel } from "@/components/admin/ui/StatusBadge"
+import { toast } from "sonner"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 
@@ -58,21 +59,12 @@ export function DeliveryClient({
       if (res.ok) {
         router.refresh()
       } else {
-        alert("Failed to refresh status")
+        toast.error((await res.json().catch(() => ({}))).error || "Could not refresh the status")
       }
     } catch (err) {
-      alert("Error refreshing status")
+      toast.error("Could not reach the server")
     } finally {
       setRefreshing(null)
-    }
-  }
-
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case "DELIVERED": return "bg-green-500 text-white"
-      case "FAILED": case "RETURNED": return "bg-red-500 text-white"
-      case "IN_TRANSIT": return "bg-blue-500 text-white"
-      default: return "bg-neutral-500 text-white"
     }
   }
 
@@ -100,7 +92,7 @@ export function DeliveryClient({
             <CardTitle className="text-sm font-medium">Delivered</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600">{stats.delivered}</div>
+            <div className="text-2xl font-bold text-success">{stats.delivered}</div>
           </CardContent>
         </Card>
         <Card>
@@ -108,7 +100,7 @@ export function DeliveryClient({
             <CardTitle className="text-sm font-medium">Failed/Returned</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-red-600">{stats.failed}</div>
+            <div className="text-2xl font-bold text-danger">{stats.failed}</div>
           </CardContent>
         </Card>
       </div>
@@ -118,7 +110,7 @@ export function DeliveryClient({
           value={searchParams.get("courier") || "all"} 
           onValueChange={(val) => handleFilterChange("courier", val || "")}
         >
-          <SelectTrigger className="w-[180px]">
+          <SelectTrigger className="w-[180px]" aria-label="Courier">
             <SelectValue placeholder="Courier" />
           </SelectTrigger>
           <SelectContent>
@@ -133,7 +125,7 @@ export function DeliveryClient({
           value={searchParams.get("status") || "all"} 
           onValueChange={(val) => handleFilterChange("status", val || "")}
         >
-          <SelectTrigger className="w-[180px]">
+          <SelectTrigger className="w-[180px]" aria-label="Status">
             <SelectValue placeholder="Status" />
           </SelectTrigger>
           <SelectContent>
@@ -148,8 +140,8 @@ export function DeliveryClient({
         </Select>
       </div>
 
-      <div className="rounded-md border bg-white dark:bg-neutral-950">
-        <Table>
+      <div className="md:rounded-2xl md:border md:border-border md:bg-card">
+        <Table className="admin-table-cards">
           <TableHeader>
             <TableRow>
               <TableHead>Order #</TableHead>
@@ -173,20 +165,12 @@ export function DeliveryClient({
               data.map((delivery) => (
                 <TableRow key={delivery.id}>
                   <TableCell className="font-medium">{delivery.orderNumber}</TableCell>
-                  <TableCell>{delivery.customerName}</TableCell>
-                  <TableCell>
-                    <Badge variant={delivery.courier === "PATHAO" ? "destructive" : "default"}>
-                      {delivery.courier}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>{delivery.consignmentId || "-"}</TableCell>
-                  <TableCell>{delivery.trackingCode || "-"}</TableCell>
-                  <TableCell>{format(new Date(delivery.createdAt), 'MMM d, yyyy')}</TableCell>
-                  <TableCell>
-                    <Badge variant="secondary" className={getStatusColor(delivery.status)}>
-                      {delivery.status}
-                    </Badge>
-                  </TableCell>
+                  <TableCell data-label="Customer">{delivery.customerName}</TableCell>
+                  <TableCell data-label="Courier">{statusLabel(delivery.courier)}</TableCell>
+                  <TableCell data-label="Consignment ID">{delivery.consignmentId || "-"}</TableCell>
+                  <TableCell data-label="Tracking code">{delivery.trackingCode || "-"}</TableCell>
+                  <TableCell data-label="Date">{format(new Date(delivery.createdAt), 'MMM d, yyyy')}</TableCell>
+                  <TableCell data-label="Status"><StatusBadge status={delivery.status} size="sm" /></TableCell>
                   <TableCell className="text-right">
                     <Button 
                       variant="outline" 

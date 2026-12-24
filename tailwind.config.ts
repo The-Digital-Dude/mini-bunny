@@ -88,6 +88,8 @@ const config: Config = {
         "bunny-text-muted": "#55636F", // Gentle Slate
         "bunny-success": "#38A169",    // Soft Sage Green
         "bunny-error": "#E53E3E",      // Soft Coral Red
+        // admin and staff status colours (values in app/admin-theme.css)
+        ...Object.fromEntries(["success", "warning", "danger", "info"].map((n) => [n, { DEFAULT: `var(--${n})`, soft: `var(--${n}-soft)`, line: `var(--${n}-line)` }])),
         border: "var(--border)",
         input: "var(--input)",
         ring: "var(--ring)",

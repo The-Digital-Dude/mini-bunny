@@ -44,14 +44,14 @@ export default async function OrderDetailPage({
   return (
     <div className="mx-auto max-w-6xl w-full space-y-6">
       <OrderDetailsClient
-        initialOrder={serialize(order)}
+        initialOrder={serialize(order, { keepCost: true })}
         customerRisk={risk}
         orderWarnings={warnings}
       />
 
       <AdminCard
-        title="Direct Customer Messages"
-        description="Threaded support messages with the parent regarding this purchase"
+        title="Messages with the customer"
+        description="Questions and replies about this order"
       >
         <OrderMessages orderId={order.id} isAdmin />
       </AdminCard>

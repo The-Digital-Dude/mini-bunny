@@ -1,15 +1,18 @@
 "use client"
 
+import { confirmDialog } from "@/components/admin/ui/ConfirmDialog"
+import { apiAction } from "@/components/admin/ui/apiAction"
+import { StatusBadge } from "@/components/admin/ui/StatusBadge"
 import { useState } from "react"
 import { usePagination, Pager } from "@/components/admin/Pager"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { Badge } from "@/components/ui/badge"
 import { Switch } from "@/components/ui/switch"
 import { PlusCircle, Copy, Check, AlertCircle, CheckCircle2, XCircle, Clock, ShieldCheck, RefreshCw } from "lucide-react"
 import { toast } from "sonner"
+import { StatCard } from "@/components/admin/ui/StatCard"
 
 type GiftCard = {
   id: string
@@ -92,34 +95,23 @@ export default function GiftCardsClient({ data }: { data: GiftCard[] }) {
   }
 
   async function verifyPayment(id: string, approve: boolean) {
+    const card = cards.find((c) => c.id === id)
+    const ok = await confirmDialog(approve
+      ? { title: `Approve this ৳${Number(card?.amount).toLocaleString()} gift card?`, description: `Check payment ${card?.paymentTrxId ?? "(no transaction ID)"} first. The card becomes usable and is emailed to ${card?.recipientEmail}.`, confirmLabel: "Approve" }
+      : { title: "Reject this payment?", description: "The gift card will not be activated.", confirmLabel: "Reject", tone: "danger" })
+    if (!ok) return
     setActionLoading(id)
-    try {
-      const res = await fetch(`/api/admin/gift-cards/${id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          paymentStatus: approve ? "PAID" : "REJECTED",
-          isActive: approve,
-          sendEmail: approve,
-        }),
-      })
-      if (!res.ok) throw new Error("Failed to update status")
-      toast.success(approve ? "Payment verified & Gift Card activated!" : "Payment rejected.")
-      await refreshList()
-    } catch (err: any) {
-      toast.error(err.message || "Action failed")
-    } finally {
-      setActionLoading(null)
-    }
+    const res = await apiAction(`/api/admin/gift-cards/${id}`, {
+      method: "PATCH", body: { paymentStatus: approve ? "PAID" : "REJECTED", isActive: approve, sendEmail: approve },
+      success: approve ? "Payment approved and gift card activated" : "Payment rejected", error: "Could not update the payment",
+    })
+    if (res.ok) await refreshList()
+    setActionLoading(null)
   }
 
   async function toggleActive(id: string, isActive: boolean) {
-    await fetch(`/api/admin/gift-cards/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ isActive }),
-    })
-    setCards((cs) => cs.map((c) => (c.id === id ? { ...c, isActive } : c)))
+    const res = await apiAction(`/api/admin/gift-cards/${id}`, { method: "PATCH", body: { isActive }, success: isActive ? "Gift card turned on" : "Gift card turned off", error: "Could not update the gift card" })
+    if (res.ok) setCards((cs) => cs.map((c) => (c.id === id ? { ...c, isActive } : c)))
   }
 
   function copyCode(code: string) {
@@ -133,71 +125,29 @@ export default function GiftCardsClient({ data }: { data: GiftCard[] }) {
 
   return (
     <div className="space-y-6">
-      {/* Metrics Row */}
-      <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-        <div className={`rounded-2xl p-4 border transition-all ${
-          pendingCards.length > 0 ? "bg-amber-50 border-amber-200 ring-2 ring-amber-400/20" : "bg-muted/40 border-border"
-        }`}>
-          <div className="flex items-center justify-between">
-            <span className="text-xs text-muted-foreground uppercase font-bold tracking-wide">
-              Pending MFS
-            </span>
-            {pendingCards.length > 0 && (
-              <span className="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse" />
-            )}
-          </div>
-          <div className="text-2xl font-bold mt-1 text-amber-700">
-            {pendingCards.length}
-          </div>
-          <p className="text-[11px] text-muted-foreground mt-0.5">Awaiting TrxID verification</p>
-        </div>
-
-        <div className="bg-muted/40 rounded-2xl p-4 border border-border">
-          <div className="text-xs text-muted-foreground uppercase font-bold tracking-wide">
-            Active Cards
-          </div>
-          <div className="text-2xl font-bold mt-1 text-[#0D4478]">
-            {activeCards.length}
-          </div>
-          <p className="text-[11px] text-muted-foreground mt-0.5">Ready for redemption</p>
-        </div>
-
-        <div className="bg-muted/40 rounded-2xl p-4 border border-border">
-          <div className="text-xs text-muted-foreground uppercase font-bold tracking-wide">
-            Total Value Issued
-          </div>
-          <div className="text-2xl font-bold mt-1 text-[#0D4478] font-mono">
-            ৳{totalIssued.toLocaleString()}
-          </div>
-          <p className="text-[11px] text-muted-foreground mt-0.5">Paid vouchers</p>
-        </div>
-
-        <div className="bg-muted/40 rounded-2xl p-4 border border-border">
-          <div className="text-xs text-muted-foreground uppercase font-bold tracking-wide">
-            Outstanding Balance
-          </div>
-          <div className="text-2xl font-bold mt-1 text-emerald-700 font-mono">
-            ৳{totalBalance.toLocaleString()}
-          </div>
-          <p className="text-[11px] text-muted-foreground mt-0.5">Unused store balance</p>
-        </div>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <StatCard title="Payments to check" value={pendingCards.length} sub="bKash / Nagad" icon={Clock} color={pendingCards.length ? "warning" : "neutral"} />
+        <StatCard title="Active cards" value={activeCards.length} sub="ready to use" icon={ShieldCheck} />
+        <StatCard title="Total sold or given" value={`৳${totalIssued.toLocaleString()}`} sub="paid cards" icon={CheckCircle2} />
+        <StatCard title="Still unspent" value={`৳${totalBalance.toLocaleString()}`} sub="store balance" icon={AlertCircle} />
       </div>
 
       {/* Toolbar & Filter Tabs */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
-        <div className="flex items-center gap-1.5 p-1 bg-muted/60 rounded-xl border w-full sm:w-auto">
+        <div className="flex flex-wrap items-center gap-1.5 p-1 bg-muted/60 rounded-xl border w-full sm:w-auto">
           <button
             type="button"
+            aria-pressed={activeFilter === "pending"}
             onClick={() => setActiveFilter("pending")}
-            className={`px-4 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
+            className={`min-h-10 px-3 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
               activeFilter === "pending"
-                ? "bg-white text-[#0D4478] shadow-xs font-black"
+                ? "bg-card text-primary shadow-xs font-bold"
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            <span>Pending Verification</span>
+            <span>Waiting to check</span>
             {pendingCards.length > 0 && (
-              <span className="px-1.5 py-0.2 bg-amber-500 text-white rounded-full text-[11px] font-black">
+              <span className="px-1.5 py-0.2 bg-warning text-white rounded-full text-xs font-bold">
                 {pendingCards.length}
               </span>
             )}
@@ -205,9 +155,9 @@ export default function GiftCardsClient({ data }: { data: GiftCard[] }) {
           <button
             type="button"
             onClick={() => setActiveFilter("active")}
-            className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${
+            className={`min-h-10 px-3 py-2 rounded-lg text-xs font-bold transition-all ${
               activeFilter === "active"
-                ? "bg-white text-[#0D4478] shadow-xs font-black"
+                ? "bg-card text-primary shadow-xs font-bold"
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
@@ -216,9 +166,9 @@ export default function GiftCardsClient({ data }: { data: GiftCard[] }) {
           <button
             type="button"
             onClick={() => setActiveFilter("all")}
-            className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${
+            className={`min-h-10 px-3 py-2 rounded-lg text-xs font-bold transition-all ${
               activeFilter === "all"
-                ? "bg-white text-[#0D4478] shadow-xs font-black"
+                ? "bg-card text-primary shadow-xs font-bold"
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
@@ -230,17 +180,17 @@ export default function GiftCardsClient({ data }: { data: GiftCard[] }) {
           <Button variant="outline" size="sm" onClick={refreshList} className="rounded-xl">
             <RefreshCw className="w-3.5 h-3.5 mr-1" /> Refresh
           </Button>
-          <Button onClick={() => setOpen(true)} className="rounded-xl bg-[#0D4478] hover:bg-[#083158]">
-            <PlusCircle className="w-4 h-4 mr-1.5" /> Issue Complimentary Card
+          <Button onClick={() => setOpen(true)} className="rounded-xl bg-primary">
+            <PlusCircle className="w-4 h-4 mr-1.5" /> Give a free card
           </Button>
         </div>
       </div>
 
       {/* Manual Issue Dialog */}
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-md rounded-3xl">
+        <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>Issue Direct Gift Card</DialogTitle>
+            <DialogTitle>Give a free gift card</DialogTitle>
           </DialogHeader>
           <div className="space-y-3 mt-2">
             <div>
@@ -271,7 +221,7 @@ export default function GiftCardsClient({ data }: { data: GiftCard[] }) {
               />
             </div>
             <div>
-              <label className="text-xs font-bold text-muted-foreground">Amount (BDT ৳) *</label>
+              <label className="text-xs font-bold text-muted-foreground">Amount (৳) *</label>
               <Input
                 type="number"
                 value={form.amount}
@@ -299,30 +249,30 @@ export default function GiftCardsClient({ data }: { data: GiftCard[] }) {
               />
             </div>
             <div className="flex items-center gap-2 pt-1">
-              <Switch checked={form.sendEmail} onCheckedChange={(v) => setForm({ ...form, sendEmail: v })} />
+              <Switch aria-label="Email the card to the recipient" checked={form.sendEmail} onCheckedChange={(v) => setForm({ ...form, sendEmail: v })} />
               <label className="text-xs font-medium">Send voucher email to recipient</label>
             </div>
             <Button
-              className="w-full rounded-xl bg-[#0D4478] hover:bg-[#083158] mt-2"
+              className="w-full rounded-xl bg-primary mt-2"
               onClick={handleCreate}
               disabled={saving}
             >
-              {saving ? "Creating..." : "Issue & Activate Gift Card"}
+              {saving ? "Creating..." : "Create gift card"}
             </Button>
           </div>
         </DialogContent>
       </Dialog>
 
       {/* Main Table */}
-      <div className="rounded-2xl border bg-white overflow-hidden shadow-xs">
-        <Table>
+      <div className="rounded-2xl border bg-card overflow-hidden shadow-xs">
+        <Table className="admin-table-cards">
           <TableHeader>
             <TableRow className="bg-muted/30">
-              <TableHead>Code & Theme</TableHead>
+              <TableHead>Code</TableHead>
               <TableHead>Recipient</TableHead>
               <TableHead>Amount</TableHead>
               <TableHead>Balance</TableHead>
-              <TableHead>Payment & TrxID</TableHead>
+              <TableHead>Payment</TableHead>
               <TableHead>Status</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
@@ -332,7 +282,7 @@ export default function GiftCardsClient({ data }: { data: GiftCard[] }) {
               <TableRow>
                 <TableCell colSpan={7} className="text-center text-muted-foreground py-12">
                   {activeFilter === "pending"
-                    ? "No pending MFS payments to verify."
+                    ? "No payments waiting to be checked."
                     : "No gift cards found in this view."}
                 </TableCell>
               </TableRow>
@@ -342,91 +292,84 @@ export default function GiftCardsClient({ data }: { data: GiftCard[] }) {
               const isRejected = c.paymentStatus === "REJECTED"
 
               return (
-                <TableRow key={c.id} className={isPending ? "bg-amber-50/40" : ""}>
+                <TableRow key={c.id} className={isPending ? "bg-warning-soft" : ""}>
                   <TableCell>
                     <div className="flex items-center gap-2">
-                      <code className="font-mono text-xs font-bold text-[#0D4478] bg-muted/60 px-2 py-1 rounded-lg">
+                      <code className="font-mono text-xs font-bold text-primary bg-muted/60 px-2 py-1 rounded-lg">
                         {c.code}
                       </code>
                       <button
                         onClick={() => copyCode(c.code)}
-                        className="text-muted-foreground hover:text-foreground p-1"
+                        className="inline-flex h-10 w-10 items-center justify-center text-muted-foreground hover:text-foreground"
                         title="Copy code"
+                          aria-label={`Copy code ${c.code}`}
                       >
                         {copied === c.code ? (
-                          <Check className="w-3.5 h-3.5 text-emerald-600" />
+                          <Check className="w-3.5 h-3.5 text-success" />
                         ) : (
                           <Copy className="w-3.5 h-3.5" />
                         )}
                       </button>
                     </div>
-                    <span className="text-[11px] text-muted-foreground uppercase tracking-wider font-semibold block mt-0.5">
+                    <span className="text-xs text-muted-foreground uppercase tracking-wider font-semibold block mt-0.5">
                       {c.theme || "classic-gold"}
                     </span>
                   </TableCell>
 
-                  <TableCell>
-                    <div className="text-xs font-bold text-[#0D4478]">{c.recipientName}</div>
-                    <div className="text-[11px] text-muted-foreground">{c.recipientEmail}</div>
+                  <TableCell data-label="Recipient">
+                    <div className="text-xs font-bold text-primary">{c.recipientName}</div>
+                    <div className="text-xs text-muted-foreground">{c.recipientEmail}</div>
                     {c.senderName && (
-                      <div className="text-[11px] text-muted-foreground italic mt-0.5">
+                      <div className="text-xs text-muted-foreground italic mt-0.5">
                         from {c.senderName}
                       </div>
                     )}
                   </TableCell>
 
-                  <TableCell className="font-mono font-bold text-xs text-[#0D4478]">
+                  <TableCell data-label="Amount" className="font-mono font-bold text-xs text-primary">
                     ৳{Number(c.amount).toLocaleString()}
                   </TableCell>
 
-                  <TableCell>
+                  <TableCell data-label="Balance">
                     <span
-                      className={`font-mono font-black text-xs ${
-                        Number(c.balance) > 0 ? "text-emerald-600" : "text-muted-foreground"
+                      className={`font-mono font-bold text-xs ${
+                        Number(c.balance) > 0 ? "text-success" : "text-muted-foreground"
                       }`}
                     >
                       ৳{Number(c.balance).toLocaleString()}
                     </span>
                   </TableCell>
 
-                  <TableCell>
+                  <TableCell data-label="Payment">
                     <div className="space-y-1">
                       <div className="flex items-center gap-1.5">
-                        <span className={`text-[11px] font-black px-2 py-0.5 rounded-md ${
+                        <span className={`text-xs font-bold px-2 py-0.5 rounded-md ${
                           c.paymentMethod === "BKASH" ? "bg-[#E2136E]/10 text-[#E2136E]" :
                           c.paymentMethod === "NAGAD" ? "bg-[#F7941D]/10 text-[#F7941D]" :
-                          "bg-blue-100 text-blue-700"
+                          "bg-secondary text-primary"
                         }`}>
-                          {c.paymentMethod || "MFS"}
+                          {c.paymentMethod || "Mobile payment"}
                         </span>
                       </div>
                       {c.paymentTrxId ? (
-                        <div className="font-mono text-xs font-bold text-slate-800 bg-white px-2 py-0.5 rounded border inline-block">
-                          Trx: {c.paymentTrxId}
+                        <div className="font-mono text-xs font-bold text-foreground bg-card px-2 py-0.5 rounded border inline-block">
+                          ID: {c.paymentTrxId}
                         </div>
                       ) : (
-                        <span className="text-[11px] text-muted-foreground">No TrxID</span>
+                        <span className="text-xs text-muted-foreground">No transaction ID</span>
                       )}
                     </div>
                   </TableCell>
 
-                  <TableCell>
+                  <TableCell data-label="Status">
                     {isPending ? (
-                      <Badge variant="outline" className="bg-amber-100 text-amber-800 border-amber-300 gap-1 text-[11px]">
-                        <Clock className="w-3 h-3" /> Awaiting Verification
-                      </Badge>
+                      <StatusBadge status="PENDING_VERIFICATION" />
                     ) : isRejected ? (
-                      <Badge variant="destructive" className="text-[11px]">
-                        Rejected
-                      </Badge>
+                      <StatusBadge status="REJECTED" />
                     ) : c.isActive ? (
-                      <Badge variant="outline" className="bg-emerald-100 text-emerald-800 border-emerald-300 gap-1 text-[11px]">
-                        <CheckCircle2 className="w-3 h-3" /> Active & Verified
-                      </Badge>
+                      <StatusBadge status="ACTIVE" />
                     ) : (
-                      <Badge variant="secondary" className="text-[11px]">
-                        Inactive / Spent
-                      </Badge>
+                      <StatusBadge status="INACTIVE" label="Off or used up" />
                     )}
                   </TableCell>
 
@@ -437,23 +380,25 @@ export default function GiftCardsClient({ data }: { data: GiftCard[] }) {
                           size="sm"
                           onClick={() => verifyPayment(c.id, true)}
                           disabled={actionLoading === c.id}
-                          className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs rounded-xl h-8 px-3"
+                          className="bg-success hover:bg-success/90 text-white text-xs rounded-xl h-10 px-3"
                         >
                           <Check className="w-3.5 h-3.5 mr-1" /> Approve
                         </Button>
                         <Button
                           size="sm"
                           variant="outline"
+                          aria-label="Reject payment"
                           onClick={() => verifyPayment(c.id, false)}
                           disabled={actionLoading === c.id}
-                          className="text-rose-600 hover:bg-rose-50 border-rose-200 text-xs rounded-xl h-8 px-2.5"
+                          className="text-danger hover:bg-danger-soft border-danger-line text-xs rounded-xl h-10 px-2.5"
                         >
-                          <XCircle className="w-3.5 h-3.5" />
+                          <XCircle className="w-3.5 h-3.5 mr-1" /> Reject
                         </Button>
                       </div>
                     ) : (
                       <div className="flex items-center justify-end gap-2">
                         <Switch
+                          aria-label={`Gift card ${c.code} on`}
                           checked={c.isActive}
                           onCheckedChange={(v) => toggleActive(c.id, v)}
                           disabled={isRejected}

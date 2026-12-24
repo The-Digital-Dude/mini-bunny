@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/admin/ui/AdminPageHeader"
 import prisma from "@/lib/prisma"
 import { requireAdmin } from "@/lib/adminAuth"
 import { redirect } from "next/navigation"
@@ -16,11 +17,8 @@ export default async function ContentPage() {
   ])
   const values = Object.fromEntries(Object.keys(SECTIONS).map((k) => [k, withDefaults(k, rows.find((r) => r.key === `content_${k}`)?.value)]))
   return (
-    <div className="space-y-4 max-w-4xl">
-      <div>
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Site content</h1>
-        <p className="text-sm text-muted-foreground">Pictures and wording shown on the store.</p>
-      </div>
+    <div>
+      <PageHeader title="Site text" description="Pictures and wording shown on the shop." />
       <ContentClient initial={values} products={products} categories={categories} />
     </div>
   )

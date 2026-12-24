@@ -1,8 +1,9 @@
 "use client"
 
+import { StatusBadge } from "@/components/admin/ui/StatusBadge"
+import { apiAction } from "@/components/admin/ui/apiAction"
 import { useState } from "react"
 import { usePagination, Pager } from "@/components/admin/Pager"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Mail, MailOpen, Reply } from "lucide-react"
 import { cn } from "@/lib/utils"
@@ -24,21 +25,13 @@ export default function ContactInbox({ messages: initial }: { messages: Message[
   const [selected, setSelected] = useState<Message | null>(null)
 
   async function markRead(id: string) {
-    await fetch(`/api/admin/contact/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "markRead" }),
-    })
+    if (!(await apiAction(`/api/admin/contact/${id}`, { method: "PATCH", body: { action: "markRead" }, error: "Could not mark as read" })).ok) return
     setMessages((prev) => prev.map((m) => m.id === id ? { ...m, isRead: true } : m))
     if (selected?.id === id) setSelected((s) => s ? { ...s, isRead: true } : s)
   }
 
   async function markReplied(id: string) {
-    await fetch(`/api/admin/contact/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "markReplied" }),
-    })
+    if (!(await apiAction(`/api/admin/contact/${id}`, { method: "PATCH", body: { action: "markReplied" }, error: "Could not mark as replied" })).ok) return
     setMessages((prev) => prev.map((m) => m.id === id ? { ...m, isReplied: true, isRead: true } : m))
     if (selected?.id === id) setSelected((s) => s ? { ...s, isReplied: true, isRead: true } : s)
   }
@@ -49,7 +42,7 @@ export default function ContactInbox({ messages: initial }: { messages: Message[
   }
 
   return (
-    <div className="flex flex-col md:flex-row gap-0 border rounded-lg overflow-hidden md:min-h-[500px]">
+    <div className="flex flex-col md:flex-row gap-0 overflow-hidden rounded-2xl border border-border bg-card shadow-bunny-soft md:min-h-[500px]">
       {/* List */}
       <div className="w-full md:w-80 border-b md:border-b-0 md:border-r shrink-0 overflow-y-auto max-h-72 md:max-h-none">
         {messages.length === 0 && (
@@ -68,9 +61,9 @@ export default function ContactInbox({ messages: initial }: { messages: Message[
             <div className="flex items-center justify-between gap-2">
               <span className="truncate text-sm">{m.name}</span>
               {m.isReplied ? (
-                <Badge variant="outline" className="text-xs">Replied</Badge>
+                <StatusBadge status="COMPLETED" label="Replied" size="sm" />
               ) : !m.isRead ? (
-                <Badge className="text-xs">New</Badge>
+                <StatusBadge status="OPEN" label="New" size="sm" />
               ) : null}
             </div>
             <p className="text-xs text-muted-foreground truncate">{m.subject ?? m.message.slice(0, 40)}</p>
@@ -88,7 +81,7 @@ export default function ContactInbox({ messages: initial }: { messages: Message[
           </div>
         ) : (
           <div className="space-y-4">
-            <div className="flex items-start justify-between">
+            <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h2 className="text-lg font-semibold">{selected.subject ?? "(No subject)"}</h2>
                 <p className="text-sm text-muted-foreground">

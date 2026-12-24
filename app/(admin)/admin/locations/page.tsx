@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/admin/ui/AdminPageHeader"
 import prisma from "@/lib/prisma"
 import { requireAdmin } from "@/lib/auth"
 import { redirect } from "next/navigation"
@@ -11,11 +12,8 @@ export default async function LocationsPage() {
     orderBy: [{ isDefault: "desc" }, { name: "asc" }],
   })
   return (
-    <div className="p-6 space-y-6 max-w-4xl mx-auto">
-      <div>
-        <h1 className="text-2xl font-bold">Inventory Locations</h1>
-        <p className="text-sm text-muted-foreground mt-1">Manage multiple warehouse or store locations with per-location stock.</p>
-      </div>
+    <div className="space-y-6">
+      <PageHeader title="Warehouses" description="The places you keep stock, with stock counted for each." />
       <LocationsClient data={JSON.parse(JSON.stringify(locations))} />
     </div>
   )

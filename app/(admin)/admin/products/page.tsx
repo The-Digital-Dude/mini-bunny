@@ -1,3 +1,4 @@
+import { buttonClass } from "@/components/admin/ui/Button"
 import { PlusCircle, Download, Upload, Package } from "lucide-react"
 import Link from "next/link"
 import prisma from "@/lib/prisma"
@@ -60,14 +61,10 @@ export default async function ProductsPage({
   return (
     <div className="space-y-6">
       <AdminPageHeader
-        title="Products Catalog"
+        title="All products"
         description="Organize baby apparel, inventory variants, categories, and storefront pricing."
-        breadcrumbs={[
-          { label: "Admin", href: "/admin" },
-          { label: "Products" },
-        ]}
         badge={
-          <span className="rounded-full bg-slate-200/70 px-2.5 py-0.5 text-xs font-bold text-slate-700">
+          <span className="rounded-full bg-border px-2.5 py-0.5 text-xs font-bold text-foreground">
             {total} Items
           </span>
         }
@@ -75,21 +72,21 @@ export default async function ProductsPage({
           <>
             <Link
               href="/admin/products/import"
-              className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-all shadow-2xs"
+              className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl border border-border bg-card text-xs font-semibold text-foreground hover:bg-muted transition-all shadow-2xs"
             >
-              <Upload className="h-3.5 w-3.5 text-slate-500" />
+              <Upload className="h-3.5 w-3.5 text-muted-foreground" />
               <span>Import CSV</span>
             </Link>
             <a
               href="/api/admin/products/export"
-              className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-all shadow-2xs"
+              className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl border border-border bg-card text-xs font-semibold text-foreground hover:bg-muted transition-all shadow-2xs"
             >
-              <Download className="h-3.5 w-3.5 text-slate-500" />
+              <Download className="h-3.5 w-3.5 text-muted-foreground" />
               <span>Export CSV</span>
             </a>
             <Link
               href="/admin/products/new"
-              className="inline-flex items-center gap-1.5 h-9 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 text-xs font-semibold text-white hover:from-amber-600 hover:to-amber-700 transition-all shadow-md shadow-amber-500/20"
+              className={buttonClass("primary", "sm")}
             >
               <PlusCircle className="h-3.5 w-3.5" />
               <span>Add Product</span>
@@ -100,8 +97,8 @@ export default async function ProductsPage({
 
       <AdminCard noPadding>
         <ProductsFilters currentSearch={search} />
-        <ProductsTable products={serialize(products)} />
-        <div className="p-4 border-t border-slate-100 bg-slate-50/50">
+        <ProductsTable products={serialize(products, { keepCost: true })} />
+        <div className="p-4 border-t border-border bg-muted/50">
           <AdminPagination
             page={page}
             totalPages={totalPages}

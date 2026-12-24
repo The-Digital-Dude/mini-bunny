@@ -1,5 +1,11 @@
 "use client"
 
+import { uploadImage } from "@/lib/uploadImage"
+import { StatusBadge } from "@/components/admin/ui/StatusBadge"
+import { confirmDialog } from "@/components/admin/ui/ConfirmDialog"
+import { Button } from "@/components/admin/ui/Button"
+import { Sections, showSection } from "@/components/admin/ui/Sections"
+import { PageHeader } from "@/components/admin/ui/AdminPageHeader"
 import { useState, useRef, useCallback, useEffect } from "react"
 import { useForm, useFieldArray } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -46,19 +52,20 @@ const productSchema = z.object({
 })
 
 // ─── Field helpers ────────────────────────────────────────────────────────────
+// the label wraps its control, so clicking it focuses the input and screen readers name it
 function Field({ label, hint, error, children }: { label: string; hint?: string; error?: string; children: React.ReactNode }) {
   return (
-    <div className="space-y-1.5">
-      <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wide">{label}</label>
-      {hint && <p className="text-xs text-gray-500">{hint}</p>}
+    <label className="block space-y-1.5">
+      <span className="block text-sm font-semibold text-foreground">{label}</span>
+      {hint && <span className="block text-xs text-muted-foreground">{hint}</span>}
       {children}
-      {error && <p className="text-xs text-red-500 mt-1">{error}</p>}
-    </div>
+      {error && <span className="block text-xs font-semibold text-danger">{error}</span>}
+    </label>
   )
 }
 
-const inputCls = "w-full h-10 rounded-lg border border-gray-200 bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition placeholder:text-gray-500"
-const textareaCls = "w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition placeholder:text-gray-500 resize-none"
+const inputCls = "w-full h-10 rounded-lg border border-border bg-card px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent transition placeholder:text-muted-foreground"
+const textareaCls = "w-full rounded-lg border border-border bg-card px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent transition placeholder:text-muted-foreground resize-none"
 
 // ─── Set Builder ──────────────────────────────────────────────────────────────
 function SetBuilder({ productId }: { productId: string }) {
@@ -119,50 +126,50 @@ function SetBuilder({ productId }: { productId: string }) {
     finally { setSaving(false) }
   }
 
-  if (!loaded) return <p className="text-xs text-gray-500 py-2">Loading…</p>
+  if (!loaded) return <p className="text-xs text-muted-foreground py-2">Loading…</p>
 
   return (
     <div className="space-y-4">
-      <p className="text-xs text-gray-500 leading-relaxed">
+      <p className="text-xs text-muted-foreground leading-relaxed">
         Add companion pieces (Matching Bib, Swaddle Blanket, Beanie, Booties, etc.) parents can optionally add when buying this product. Each piece keeps its own price and stock.
       </p>
 
       {/* Companion list */}
       <div className="space-y-2">
         {companions.map(c => (
-          <div key={c.id} className="flex items-center gap-3 bg-indigo-50 border border-indigo-100 rounded-lg px-3 py-2">
+          <div key={c.id} className="flex items-center gap-3 bg-secondary border border-border rounded-lg px-3 py-2">
             {c.image && <img src={c.image} alt={c.name} className="w-9 h-9 object-cover rounded-md shrink-0" />}
-            <span className="text-sm font-medium flex-1 text-gray-800">{c.name}</span>
-            <span className="text-xs text-gray-500 font-mono">৳{c.price.toLocaleString()}</span>
-            <button type="button" onClick={() => removeCompanion(c.id)} className="text-gray-500 hover:text-red-500 transition-colors ml-1">
+            <span className="text-sm font-medium flex-1 text-foreground">{c.name}</span>
+            <span className="text-xs text-muted-foreground font-mono">৳{c.price.toLocaleString()}</span>
+            <button type="button" aria-label={`Remove ${c.name}`} onClick={() => removeCompanion(c.id)} className="text-muted-foreground hover:text-danger transition-colors ml-1">
               <X className="w-4 h-4" />
             </button>
           </div>
         ))}
         {companions.length === 0 && (
-          <div className="border-2 border-dashed border-gray-200 rounded-lg px-4 py-6 text-center">
-            <Layers className="w-6 h-6 text-gray-500 mx-auto mb-1.5" />
-            <p className="text-xs text-gray-500">No companion pieces yet</p>
+          <div className="border-2 border-dashed border-border rounded-lg px-4 py-6 text-center">
+            <Layers className="w-6 h-6 text-muted-foreground mx-auto mb-1.5" />
+            <p className="text-xs text-muted-foreground">No companion pieces yet</p>
           </div>
         )}
       </div>
 
       {/* Search */}
       <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
         <input
           type="text" value={search} onChange={e => setSearch(e.target.value)}
-          placeholder="Search product to add as a piece…"
-          className="w-full h-10 pl-9 pr-3 rounded-lg border border-gray-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+          placeholder="Search product to add as a piece…" aria-label="Search product to add as a piece"
+          className="w-full h-10 pl-9 pr-3 rounded-lg border border-border bg-card text-sm focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent"
         />
         {suggestions.length > 0 && (
-          <div className="absolute z-10 top-full mt-1 w-full bg-white border border-gray-200 rounded-lg shadow-lg divide-y divide-gray-100 max-h-48 overflow-y-auto">
+          <div className="absolute z-10 top-full mt-1 w-full bg-card border border-border rounded-lg shadow-lg divide-y divide-border max-h-48 overflow-y-auto">
             {suggestions.map(s => (
               <button type="button" key={s.id} onClick={() => addCompanion(s)}
-                className="w-full flex items-center gap-2.5 px-3 py-2.5 hover:bg-indigo-50 text-left">
+                className="w-full flex items-center gap-2.5 px-3 py-2.5 hover:bg-secondary text-left">
                 {s.image && <img src={s.image} alt={s.name} className="w-8 h-8 object-cover rounded-md shrink-0" />}
-                <span className="flex-1 text-sm text-gray-800">{s.name}</span>
-                <span className="text-xs text-gray-500 font-mono">৳{s.price.toLocaleString()}</span>
+                <span className="flex-1 text-sm text-foreground">{s.name}</span>
+                <span className="text-xs text-muted-foreground font-mono">৳{s.price.toLocaleString()}</span>
               </button>
             ))}
           </div>
@@ -170,19 +177,19 @@ function SetBuilder({ productId }: { productId: string }) {
       </div>
 
       {/* Discount */}
-      <div className="flex items-center gap-3 bg-gray-50 rounded-lg px-3 py-2.5">
-        <label className="text-xs font-semibold text-gray-600 whitespace-nowrap">Bundle discount</label>
+      <div className="flex items-center gap-3 bg-muted rounded-lg px-3 py-2.5">
+        <label className="text-xs font-semibold text-muted-foreground whitespace-nowrap">Bundle discount</label>
         <div className="flex items-center gap-1 flex-1">
           <input type="number" min="0" max="100" step="0.5" value={discountPct}
             onChange={e => setDiscountPct(e.target.value)} placeholder="0"
-            className="w-20 h-8 rounded-md border border-gray-200 bg-white px-2 text-sm text-center focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-          <span className="text-sm text-gray-500">%</span>
+            className="w-20 h-8 rounded-md border border-border bg-card px-2 text-sm text-center focus:outline-none focus:ring-2 focus:ring-ring" />
+          <span className="text-sm text-muted-foreground">%</span>
         </div>
-        <span className="text-xs text-gray-500">off set total</span>
+        <span className="text-xs text-muted-foreground">off set total</span>
       </div>
 
       <button type="button" onClick={save} disabled={saving}
-        className="w-full h-9 bg-indigo-600 text-white text-xs font-semibold rounded-lg hover:bg-indigo-700 transition-colors disabled:opacity-50 flex items-center justify-center gap-2">
+        className="w-full h-9 bg-primary text-white text-xs font-semibold rounded-lg hover:bg-primary transition-colors disabled:opacity-50 flex items-center justify-center gap-2">
         {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
         Save Set Bundle
       </button>
@@ -194,11 +201,11 @@ function SetBuilder({ productId }: { productId: string }) {
 export default function ProductForm({ initialData, categories }: { initialData?: any; categories: any[] }) {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
-  const [activeTab, setActiveTab] = useState<"general" | "media" | "seo" | "set">("general")
   const [images, setImages] = useState<{ url: string; alt: string }[]>(
     initialData?.images?.map((img: any) => ({ url: img.url, alt: img.alt || "" })) || []
   )
   const [newImageUrl, setNewImageUrl] = useState("")
+  const [imagesChanged, setImagesChanged] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [uploadingChartImage, setUploadingChartImage] = useState(false)
   const [dragOver, setDragOver] = useState(false)
@@ -207,15 +214,11 @@ export default function ProductForm({ initialData, categories }: { initialData?:
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const uploadFile = useCallback(async (file: File) => {
-    if (!file.type.startsWith("image/")) { toast.error("Only image files are allowed"); return }
     setUploading(true)
     try {
-      const fd = new FormData()
-      fd.append("file", file)
-      const res = await fetch("/api/admin/upload", { method: "POST", body: fd })
-      const data = await res.json()
-      if (!res.ok) throw new Error(data.error)
-      setImages(prev => [...prev, { url: data.url, alt: file.name.replace(/\.[^.]+$/, "") }])
+      const url = await uploadImage(file)
+      setImagesChanged(true)
+      setImages(prev => [...prev, { url, alt: file.name.replace(/\.[^.]+$/, "") }])
       toast.success("Image uploaded")
     } catch (e: any) { toast.error(e.message || "Upload failed") }
     finally { setUploading(false) }
@@ -231,7 +234,7 @@ export default function ProductForm({ initialData, categories }: { initialData?:
     e.target.value = ""
   }, [uploadFile])
 
-  const { register, handleSubmit, control, watch, setValue, formState: { errors } } = useForm({
+  const { register, handleSubmit, control, watch, setValue, formState: { errors, isDirty } } = useForm({
     resolver: zodResolver(productSchema),
     defaultValues: initialData || {
       name: "", slug: "", description: "", categoryId: "", price: 0,
@@ -253,6 +256,19 @@ export default function ProductForm({ initialData, categories }: { initialData?:
       setValue("slug", (watchName || "").toLowerCase().replace(/[\s_]+/g, "-").replace(/[^\w-]+/g, ""), { shouldValidate: true })
   }, [watchName, initialData, slugEdited, setValue])
 
+  const unsaved = isDirty || imagesChanged
+  useEffect(() => {
+    if (!unsaved) return
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault()
+    window.addEventListener("beforeunload", warn)
+    return () => window.removeEventListener("beforeunload", warn)
+  }, [unsaved])
+
+  const leave = async () => {
+    if (unsaved && !(await confirmDialog({ title: "Leave without saving?", description: "Your changes to this product will be lost.", confirmLabel: "Leave", cancelLabel: "Stay", tone: "danger" }))) return
+    router.back()
+  }
+
   const isActive = watch("isActive")
   const isFeatured = watch("isFeatured")
 
@@ -264,10 +280,9 @@ export default function ProductForm({ initialData, categories }: { initialData?:
     const missing = Object.keys(errs)
       .filter(k => fieldLabels[k])
       .map(k => fieldLabels[k])
-    const hasGeneral = errs.name || errs.slug || errs.variants
-    const hasSidebar = errs.categoryId || errs.price
-    if (hasGeneral) setActiveTab("general")
-    else if (hasSidebar) {} // errors visible in sidebar
+    // price and category are in the sidebar, which is always visible
+    if (errs.name || errs.slug) showSection("general")
+    else if (errs.variants) showSection("variants")
     const msg = missing.length ? `Required: ${missing.join(", ")}` : "Please fix validation errors"
     toast.error(msg)
   }
@@ -285,139 +300,59 @@ export default function ProductForm({ initialData, categories }: { initialData?:
     finally { setLoading(false) }
   }
 
-  const generalHasError = !!(errors.name || errors.slug || errors.variants)
-  const tabs = [
-    { id: "general", label: "General", icon: Package, hasError: generalHasError },
-    { id: "media", label: "Media", icon: ImageIcon, hasError: false },
-    { id: "seo", label: "SEO", icon: FileText, hasError: false },
-    ...(initialData?.id ? [{ id: "set", label: "Set Builder", icon: Layers, hasError: false }] : []),
-  ] as const
-
   return (
-    <form onSubmit={handleSubmit(onSubmit, onInvalid)} className="min-h-screen bg-gray-50" noValidate>
-      {/* Top bar */}
-      <div className="sticky top-0 z-20 bg-white border-b border-gray-200 px-3 sm:px-6 py-3 flex items-center justify-between gap-2 flex-wrap">
-        <div className="flex items-center gap-3">
-          <button type="button" onClick={() => router.back()} className="p-1.5 rounded-lg hover:bg-gray-100 transition-colors text-gray-500">
-            <ArrowLeft className="w-4 h-4" />
-          </button>
-          <div>
-            <h1 className="text-sm font-bold text-gray-900">{initialData ? watch("name") || "Edit Product" : "New Product"}</h1>
-            <p className="text-xs text-gray-500">{initialData ? `ID: ${initialData.id.slice(0, 8)}…` : "Fill in the details below"}</p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <button type="button" onClick={() => { setValue("isActive", !isActive) }}
-            className={`flex items-center gap-1.5 px-3 h-8 rounded-lg border text-xs font-medium transition-colors ${isActive ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-gray-200 bg-white text-gray-500"}`}>
-            {isActive ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
-            {isActive ? "Active" : "Inactive"}
-          </button>
-          <button type="button" onClick={() => { setValue("isFeatured", !isFeatured) }}
-            className={`flex items-center gap-1.5 px-3 h-8 rounded-lg border text-xs font-medium transition-colors ${isFeatured ? "border-amber-200 bg-amber-50 text-amber-700" : "border-gray-200 bg-white text-gray-500"}`}>
-            {isFeatured ? <Star className="w-3.5 h-3.5 fill-current" /> : <StarOff className="w-3.5 h-3.5" />}
-            Featured
-          </button>
-          <button type="submit" disabled={loading}
-            className="flex items-center gap-2 px-4 h-9 bg-indigo-600 text-white text-sm font-semibold rounded-lg hover:bg-indigo-700 transition-colors disabled:opacity-50">
-            {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-            {loading ? "Saving…" : "Save"}
-          </button>
-        </div>
-      </div>
+    <form onSubmit={handleSubmit(onSubmit, onInvalid)} noValidate>
+      <PageHeader
+        title={initialData ? watch("name") || "Edit product" : "New product"}
+        badge={<StatusBadge status={isActive ? "ACTIVE" : "INACTIVE"} label={isActive ? "Visible in shop" : "Hidden"} />}
+        actions={<>
+          <Button variant="secondary" onClick={leave}><ArrowLeft className="h-4 w-4" /> Back</Button>
+          <Button type="submit" loading={loading}>{!loading && <Save className="h-4 w-4" />}{loading ? "Saving…" : "Save"}</Button>
+        </>}
+      />
 
-      <div className="max-w-6xl mx-auto px-3 sm:px-6 py-4 sm:py-6">
+      <div>
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
           {/* Left — main content */}
           <div className="lg:col-span-2 space-y-5">
 
-            {/* Tab nav */}
-            <div className="flex gap-1 bg-white border border-gray-200 rounded-xl p-1">
-              {tabs.map(({ id, label, icon: Icon, hasError }) => (
-                <button key={id} type="button" onClick={() => setActiveTab(id as any)}
-                  className={`relative flex items-center gap-1.5 flex-1 justify-center px-3 py-2 rounded-lg text-xs font-semibold transition-colors ${activeTab === id ? "bg-indigo-600 text-white shadow-sm" : "text-gray-500 hover:text-gray-800 hover:bg-gray-50"}`}>
-                  <Icon className="w-3.5 h-3.5" />{label}
-                  {hasError && <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-red-500" />}
-                </button>
-              ))}
-            </div>
-
-            {/* General tab */}
-            {activeTab === "general" && (
-              <div className="bg-white rounded-2xl border border-gray-200 p-6 space-y-5">
+            <Sections layout="tabs" label="Product sections" sections={[
+              { id: "general", label: "Details", icon: Package, error: !!(errors.name || errors.slug), content: (
+              <div className="bg-card rounded-2xl border border-border p-6 space-y-5">
                 <Field label="Product Name" error={errors.name?.message as string}>
-                  <input {...register("name")} className={inputCls} placeholder="e.g. Organic Cotton Bunny Romper" />
+                  <input {...register("name")} className={inputCls} placeholder="e.g. Organic Cotton Bunny Romper" aria-label="e.g. Organic Cotton Bunny Romper" />
                 </Field>
-                <Field label="Slug" hint="Used in the product URL — auto-generated from name">
+                <Field label="Web address" hint="The end of the product link; filled in from the name">
                   <div className="flex items-center gap-2">
-                    <span className="text-xs text-gray-500 shrink-0">/shop/</span>
+                    <span className="text-xs text-muted-foreground shrink-0">/shop/</span>
                     <input {...register("slug")} onChange={e => { setSlugEdited(true); setValue("slug", e.target.value, { shouldValidate: true }) }}
-                      className={`${inputCls} ${errors.slug ? "border-red-400 ring-1 ring-red-400" : ""}`} placeholder="organic-cotton-bunny-romper" />
+                      className={`${inputCls} ${errors.slug ? "border-danger ring-1 ring-danger" : ""}`} placeholder="organic-cotton-bunny-romper" aria-label="organic-cotton-bunny-romper" />
                   </div>
                 </Field>
                 <Field label="Description">
-                  <textarea {...register("description")} rows={4} className={textareaCls} placeholder="Describe the product — fabric, fit, age group, snaps…" />
+                  <textarea {...register("description")} rows={4} className={textareaCls} placeholder="Describe the product — fabric, fit, age group, snaps…" aria-label="Describe the product — fabric, fit, age group, snaps" />
                 </Field>
                 <Field label="Tags" hint="Comma-separated for filtering and search">
                   <div className="relative">
-                    <Tag className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-500" />
-                    <input {...register("tags")} className={`${inputCls} pl-8`} placeholder="romper, organic, cotton, baby, newborn" />
+                    <Tag className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
+                    <input {...register("tags")} className={`${inputCls} pl-8`} placeholder="romper, organic, cotton, baby, newborn" aria-label="romper, organic, cotton, baby, newborn" />
                   </div>
                 </Field>
 
-                {/* Baby Product Attributes */}
-                <div className="p-4 bg-sky-50/60 border border-sky-100 rounded-xl space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-sky-900 uppercase tracking-wide flex items-center gap-1.5">
-                      🐰 Baby Product Attributes & Safety
-                    </span>
-                    <span className="text-[11px] text-sky-600 bg-sky-100 px-2 py-0.5 rounded-full font-medium">Auto-synced to Parent Guide</span>
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-[11px] font-semibold text-gray-700 mb-1">Fabric / Material</label>
-                      <input
-                        type="text"
-                        placeholder="e.g. 100% GOTS Organic Cotton"
-                        onChange={(e) => {
-                          const val = e.target.value;
-                          const currentTags = watch("tags") || "";
-                          if (val && !currentTags.includes(val)) {
-                            // Can be used to enhance tags seamlessly
-                          }
-                        }}
-                        className="w-full h-8 rounded-lg border border-gray-200 bg-white px-2.5 text-xs text-gray-800 placeholder:text-gray-500 focus:outline-none focus:ring-1 focus:ring-sky-400"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-semibold text-gray-700 mb-1">Safety & Certifications</label>
-                      <input
-                        type="text"
-                        placeholder="e.g. OEKO-TEX 100, Nickel-Free Snaps"
-                        className="w-full h-8 rounded-lg border border-gray-200 bg-white px-2.5 text-xs text-gray-800 placeholder:text-gray-500 focus:outline-none focus:ring-1 focus:ring-sky-400"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-semibold text-gray-700 mb-1">Care & Wash Guide</label>
-                      <input
-                        type="text"
-                        placeholder="e.g. Machine wash cold, gentle tumble dry"
-                        className="w-full h-8 rounded-lg border border-gray-200 bg-white px-2.5 text-xs text-gray-800 placeholder:text-gray-500 focus:outline-none focus:ring-1 focus:ring-sky-400"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-semibold text-gray-700 mb-1">Primary Age Group</label>
+                {/* Adds the chosen age to the tags. Fabric, safety and care belong in the description. */}
+                <Field label="Recommended age" hint="Added to the tags. Write fabric, safety and care details in the description.">
                       <select
                         onChange={(e) => {
                           const val = e.target.value;
                           if (val) {
                             const cur = watch("tags") || "";
                             if (!cur.includes(val)) {
-                              setValue("tags", cur ? `${cur}, ${val}` : val);
+                              setValue("tags", cur ? `${cur}, ${val}` : val, { shouldDirty: true });
                             }
                           }
                         }}
-                        className="w-full h-8 rounded-lg border border-gray-200 bg-white px-2 text-xs text-gray-800 focus:outline-none focus:ring-1 focus:ring-sky-400"
+                        className={inputCls}
                       >
                         <option value="">Select recommended age…</option>
                         <option value="0-3M">0-3 Months (Newborn)</option>
@@ -429,83 +364,84 @@ export default function ProductForm({ initialData, categories }: { initialData?:
                         <option value="3-4Y">3-4 Years</option>
                         <option value="All Ages">All Ages / Universal</option>
                       </select>
-                    </div>
-                  </div>
-                </div>
+                </Field>
 
-                {/* Variants */}
-                <div className="pt-2">
+              </div>
+              ) },
+              { id: "variants", label: "Sizes & stock", icon: Tag, error: !!errors.variants, content: (
+              <div className="bg-card rounded-2xl border border-border p-5">
+                <div>
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
                     <div>
-                      <label className="text-xs font-semibold text-gray-700 uppercase tracking-wide">Age & Sizing Variants</label>
-                      <p className="text-[11px] text-gray-500">Add sizes & colors with respective stock in warehouse</p>
+                      <label className="text-xs font-semibold text-foreground uppercase tracking-wide">Age & Sizing Variants</label>
+                      <p className="text-xs text-muted-foreground">Add sizes & colors with respective stock in warehouse</p>
                     </div>
                     <div className="flex items-center gap-2">
                       <button type="button" onClick={() => appendVariant({ size: "0-3M", color: "Pastel Blue", sku: "", stock: 10 })}
-                        className="flex items-center gap-1 text-xs font-medium text-sky-600 hover:text-sky-800 transition-colors">
+                        className="flex items-center gap-1 text-xs font-medium text-bunny-blue hover:text-primary transition-colors">
                         <PlusCircle className="w-3.5 h-3.5" /> Add variant
                       </button>
                     </div>
                   </div>
 
                   {/* Baby Sizing Quick Presets */}
-                  <div className="flex flex-wrap items-center gap-1.5 mb-3 bg-gray-50 p-2.5 rounded-xl border border-gray-100">
-                    <span className="text-[11px] font-semibold text-gray-500 mr-1">Quick Baby Sizes:</span>
+                  <div className="flex flex-wrap items-center gap-1.5 mb-3 bg-muted p-2.5 rounded-xl border border-border">
+                    <span className="text-xs font-semibold text-muted-foreground mr-1">Quick Baby Sizes:</span>
                     {["0-3M", "3-6M", "6-12M", "12-18M", "18-24M", "2-3Y", "3-4Y", "One Size"].map((s) => (
                       <button
                         key={s}
                         type="button"
                         onClick={() => appendVariant({ size: s, color: "Pastel Blue", sku: "", stock: 10 })}
-                        className="px-2 py-1 bg-white hover:bg-sky-50 hover:text-sky-600 border border-gray-200 text-[11px] font-medium rounded-md transition-colors shadow-xs"
+                        className="px-2 py-1 bg-card hover:bg-secondary hover:text-bunny-blue border border-border text-xs font-medium rounded-md transition-colors shadow-xs"
                       >
                         + {s}
                       </button>
                     ))}
                   </div>
 
-                  <div className="rounded-xl border border-gray-200 overflow-x-auto">
+                  <div className="rounded-xl border border-border overflow-x-auto">
                    <div className="min-w-[720px]">
                     {/* Header */}
-                    <div className="grid grid-cols-[1fr_1fr_36px_1fr_80px_80px_80px_36px] gap-0 bg-gray-50 border-b border-gray-200">
+                    <div className="grid grid-cols-[1fr_1fr_36px_1fr_80px_80px_80px_36px] gap-0 bg-muted border-b border-border">
                       {["Age / Size", "Color", "Hex", "SKU", "Stock", "Price", "Was", ""].map((h, i) => (
-                        <div key={i} className="px-3 py-2 text-[11px] font-bold uppercase tracking-wider text-gray-500">{h}</div>
+                        <div key={i} className="px-3 py-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">{h}</div>
                       ))}
                     </div>
 
                     {variantFields.map((field, index) => (
                       <div key={field.id}
-                        className="grid grid-cols-[1fr_1fr_36px_1fr_80px_80px_80px_36px] gap-0 border-b border-gray-100 last:border-b-0 hover:bg-gray-50/50 transition-colors">
+                        className="grid grid-cols-[1fr_1fr_36px_1fr_80px_80px_80px_36px] gap-0 border-b border-border last:border-b-0 hover:bg-muted/50 transition-colors">
                         <div className="p-1.5">
-                          <input {...register(`variants.${index}.size`)} placeholder="0-3M"
-                            className="w-full h-8 rounded-md border border-gray-200 px-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-400" />
+                          <input aria-label={`Variant ${index + 1} size`} {...register(`variants.${index}.size`)} placeholder="0-3M"
+                            className="w-full h-8 rounded-md border border-border px-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring" />
                         </div>
                         <div className="p-1.5">
-                          <input {...register(`variants.${index}.color`)} placeholder="Sky Blue"
-                            className="w-full h-8 rounded-md border border-gray-200 px-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-400" />
+                          <input aria-label={`Variant ${index + 1} colour`} {...register(`variants.${index}.color`)} placeholder="Sky Blue"
+                            className="w-full h-8 rounded-md border border-border px-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring" />
                         </div>
                         <div className="p-1.5">
-                          <input type="color" {...register(`variants.${index}.colorHex`)}
-                            className="w-8 h-8 rounded-md border border-gray-200 cursor-pointer p-0.5" />
+                          <input type="color" aria-label={`Variant ${index + 1} colour swatch`} {...register(`variants.${index}.colorHex`)}
+                            className="w-8 h-8 rounded-md border border-border cursor-pointer p-0.5" />
                         </div>
                         <div className="p-1.5">
-                          <input {...register(`variants.${index}.sku`)} placeholder="Auto"
-                            className="w-full h-8 rounded-md border border-gray-200 px-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-400" />
+                          <input aria-label={`Variant ${index + 1} SKU`} {...register(`variants.${index}.sku`)} placeholder="Auto"
+                            className="w-full h-8 rounded-md border border-border px-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring" />
                         </div>
                         <div className="p-1.5">
-                          <input type="number" {...register(`variants.${index}.stock`)} placeholder="0"
-                            className="w-full h-8 rounded-md border border-gray-200 px-2 text-sm text-center focus:outline-none focus:ring-2 focus:ring-sky-400" />
+                          <input type="number" aria-label={`Variant ${index + 1} stock`} {...register(`variants.${index}.stock`)} placeholder="0"
+                            className="w-full h-8 rounded-md border border-border px-2 text-sm text-center focus:outline-none focus:ring-2 focus:ring-ring" />
                         </div>
                         <div className="p-1.5">
-                          <input type="number" step="0.01" {...register(`variants.${index}.price`)} placeholder="—"
-                            className="w-full h-8 rounded-md border border-gray-200 px-2 text-sm text-center focus:outline-none focus:ring-2 focus:ring-sky-400" />
+                          <input type="number" step="0.01" aria-label={`Variant ${index + 1} price`} {...register(`variants.${index}.price`)} placeholder="—"
+                            className="w-full h-8 rounded-md border border-border px-2 text-sm text-center focus:outline-none focus:ring-2 focus:ring-ring" />
                         </div>
                         <div className="p-1.5">
-                          <input type="number" step="0.01" {...register(`variants.${index}.comparePrice`)} placeholder="—"
-                            className="w-full h-8 rounded-md border border-gray-200 px-2 text-sm text-center focus:outline-none focus:ring-2 focus:ring-sky-400" />
+                          <input type="number" step="0.01" aria-label={`Variant ${index + 1} old price`} {...register(`variants.${index}.comparePrice`)} placeholder="—"
+                            className="w-full h-8 rounded-md border border-border px-2 text-sm text-center focus:outline-none focus:ring-2 focus:ring-ring" />
                         </div>
                         <div className="p-1.5 flex items-center justify-center">
-                          <button type="button" onClick={() => removeVariant(index)}
-                            className="w-8 h-8 flex items-center justify-center rounded-md text-gray-500 hover:text-red-500 hover:bg-red-50 transition-colors">
+                          <button type="button" aria-label={`Remove variant ${index + 1}`} onClick={() => removeVariant(index)}
+                            className="w-8 h-8 flex items-center justify-center rounded-md text-muted-foreground hover:text-danger hover:bg-danger-soft transition-colors">
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         </div>
@@ -513,34 +449,32 @@ export default function ProductForm({ initialData, categories }: { initialData?:
                     ))}
 
                     {variantFields.length === 0 && (
-                      <div className="py-8 text-center text-xs text-gray-500">No baby sizes yet — click one of the quick size presets above</div>
+                      <div className="py-8 text-center text-xs text-muted-foreground">No baby sizes yet — click one of the quick size presets above</div>
                     )}
                    </div>
                   </div>
                 </div>
               </div>
-            )}
-
-            {/* Media tab */}
-            {activeTab === "media" && (
-              <div className="bg-white rounded-2xl border border-gray-200 p-6 space-y-5">
+              ) },
+              { id: "media", label: "Photos", icon: ImageIcon, content: (
+              <div className="bg-card rounded-2xl border border-border p-6 space-y-5">
                 {/* Drop zone */}
                 <div onDrop={handleDrop} onDragOver={e => { e.preventDefault(); setDragOver(true) }} onDragLeave={() => setDragOver(false)}
                   onClick={() => fileInputRef.current?.click()}
-                  className={`border-2 border-dashed rounded-xl p-10 text-center cursor-pointer transition-all ${dragOver ? "border-indigo-400 bg-indigo-50" : "border-gray-200 hover:border-indigo-300 hover:bg-gray-50"}`}>
+                  className={`border-2 border-dashed rounded-xl p-10 text-center cursor-pointer transition-all ${dragOver ? "border-ring bg-secondary" : "border-border hover:border-border hover:bg-muted"}`}>
                   <input ref={fileInputRef} type="file" accept="image/*" multiple className="hidden" onChange={handleFileInput} />
                   {uploading ? (
-                    <div className="flex flex-col items-center gap-2 text-gray-500">
-                      <Loader2 className="w-8 h-8 animate-spin text-indigo-500" />
+                    <div className="flex flex-col items-center gap-2 text-muted-foreground">
+                      <Loader2 className="w-8 h-8 animate-spin text-bunny-blue" />
                       <p className="text-sm font-medium">Uploading…</p>
                     </div>
                   ) : (
-                    <div className="flex flex-col items-center gap-2 text-gray-500">
-                      <div className="w-12 h-12 rounded-full bg-indigo-50 flex items-center justify-center mb-1">
-                        <Upload className="w-5 h-5 text-indigo-400" />
+                    <div className="flex flex-col items-center gap-2 text-muted-foreground">
+                      <div className="w-12 h-12 rounded-full bg-secondary flex items-center justify-center mb-1">
+                        <Upload className="w-5 h-5 text-bunny-blue" />
                       </div>
-                      <p className="text-sm font-medium text-gray-600">Drop images here or click to browse</p>
-                      <p className="text-xs text-gray-500">JPG, PNG, WEBP, AVIF · Max 5MB each</p>
+                      <p className="text-sm font-medium text-muted-foreground">Drop images here or click to browse</p>
+                      <p className="text-xs text-muted-foreground">JPG, PNG, WEBP, AVIF · Max 5MB each</p>
                     </div>
                   )}
                 </div>
@@ -554,19 +488,19 @@ export default function ProductForm({ initialData, categories }: { initialData?:
                         onDragOver={e => e.preventDefault()}
                         onDragEnd={() => {
                           if (dragImageIdx !== null && dragOverIdx !== null && dragImageIdx !== dragOverIdx) {
-                            const r = [...images]; const [m] = r.splice(dragImageIdx, 1); r.splice(dragOverIdx, 0, m); setImages(r)
+                            const r = [...images]; const [m] = r.splice(dragImageIdx, 1); r.splice(dragOverIdx, 0, m); setImages(r); setImagesChanged(true)
                           }
                           setDragImageIdx(null); setDragOverIdx(null)
                         }}
-                        className={`relative group rounded-xl overflow-hidden border aspect-square cursor-grab active:cursor-grabbing transition-all ${dragImageIdx === i ? "opacity-40 scale-95" : dragOverIdx === i ? "ring-2 ring-indigo-400 ring-offset-1" : "hover:shadow-md"}`}>
+                        className={`relative group rounded-xl overflow-hidden border aspect-square cursor-grab active:cursor-grabbing transition-all ${dragImageIdx === i ? "opacity-40 scale-95" : dragOverIdx === i ? "ring-2 ring-ring ring-offset-1" : "hover:shadow-md"}`}>
                         <img src={img.url} alt={img.alt || `Image ${i + 1}`} className="w-full h-full object-cover pointer-events-none" />
-                        <button type="button" onClick={() => setImages(images.filter((_, idx) => idx !== i))}
-                          className="absolute top-1.5 right-1.5 bg-black/60 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-600">
+                        <button type="button" aria-label={`Remove photo ${i + 1}`} onClick={() => { setImages(images.filter((_, idx) => idx !== i)); setImagesChanged(true) }}
+                          className="absolute top-1.5 right-1.5 bg-black/60 text-white rounded-full p-2 md:opacity-0 md:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity hover:bg-danger">
                           <X className="w-3 h-3" />
                         </button>
                         {i === 0 && (
                           <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/60 to-transparent pt-4 pb-1.5 px-2">
-                            <span className="text-[11px] font-bold text-white uppercase tracking-wider">Cover</span>
+                            <span className="text-xs font-bold text-white uppercase tracking-wider">Cover</span>
                           </div>
                         )}
                       </div>
@@ -577,46 +511,46 @@ export default function ProductForm({ initialData, categories }: { initialData?:
                 {/* URL fallback */}
                 <div className="flex gap-2">
                   <div className="relative flex-1">
-                    <LinkIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-500" />
+                    <LinkIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
                     <input type="url" value={newImageUrl} onChange={e => setNewImageUrl(e.target.value)}
-                      placeholder="Or paste an image URL"
-                      className="w-full h-10 pl-9 pr-3 rounded-lg border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent" />
+                      placeholder="Or paste an image URL" aria-label="Or paste an image URL"
+                      className="w-full h-10 pl-9 pr-3 rounded-lg border border-border text-sm focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent" />
                   </div>
-                  <button type="button" onClick={() => { if (!newImageUrl.trim()) return; setImages([...images, { url: newImageUrl.trim(), alt: "" }]); setNewImageUrl("") }}
-                    className="px-4 h-10 bg-gray-100 text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-200 transition-colors whitespace-nowrap">
+                  <button type="button" onClick={() => { if (!newImageUrl.trim()) return; setImages([...images, { url: newImageUrl.trim(), alt: "" }]); setNewImageUrl(""); setImagesChanged(true) }}
+                    className="px-4 h-10 bg-muted text-foreground text-sm font-medium rounded-lg hover:bg-border transition-colors whitespace-nowrap">
                     Add URL
                   </button>
                 </div>
-                <p className="text-xs text-gray-500">First image is the cover photo. Drag to reorder.</p>
+                <p className="text-xs text-muted-foreground">First image is the cover photo. Drag to reorder.</p>
               </div>
-            )}
-
-            {/* SEO tab */}
-            {activeTab === "seo" && (
-              <div className="bg-white rounded-2xl border border-gray-200 p-6 space-y-5">
+              ) },
+              { id: "seo", label: "SEO & video", icon: FileText, content: (
+              <div className="bg-card rounded-2xl border border-border p-6 space-y-5">
                 <Field label="Meta Title" hint="Defaults to product name if left blank">
-                  <input {...register("seoTitle")} className={inputCls} placeholder="Product name for search engines" />
+                  <input {...register("seoTitle")} className={inputCls} placeholder="Product name for search engines" aria-label="Product name for search engines" />
                 </Field>
                 <Field label="Meta Description" hint="Shown below the link in search results">
-                  <textarea {...register("seoDescription")} rows={3} className={textareaCls} placeholder="A short description for search engines…" />
+                  <textarea {...register("seoDescription")} rows={3} className={textareaCls} placeholder="A short description for search engines…" aria-label="A short description for search engines" />
                 </Field>
                 <Field label="Meta Keywords">
-                  <input {...register("seoKeywords")} className={inputCls} placeholder="romper, baby clothes, organic cotton, bangladesh" />
+                  <input {...register("seoKeywords")} className={inputCls} placeholder="romper, baby clothes, organic cotton, bangladesh" aria-label="romper, baby clothes, organic cotton, bangladesh" />
                 </Field>
                 <Field label="Product Video" hint="YouTube link or direct MP4 URL">
-                  <input {...register("videoUrl")} className={inputCls} placeholder="https://youtube.com/watch?v=..." />
+                  <input {...register("videoUrl")} className={inputCls} placeholder="https://youtube.com/watch?v=..." aria-label="https://youtube.com/watch?v=" />
                 </Field>
-                <Field label="Size Chart Image" hint="Shown in the Size Guide modal — overrides the category chart">
+                <div className="space-y-1.5">
+                  <p className="text-sm font-semibold text-foreground">Size chart image</p>
+                  <p className="text-xs text-muted-foreground">Shown in the size guide; replaces the category chart.</p>
                   {watch("sizeChartImage") && (
-                    <div className="relative w-40 h-24 rounded-xl overflow-hidden border border-gray-200 mb-2 group">
-                      <img src={watch("sizeChartImage")} alt="Size chart" className="w-full h-full object-contain bg-gray-50" />
-                      <button type="button" onClick={() => setValue("sizeChartImage", "")}
-                        className="absolute top-1.5 right-1.5 bg-black/60 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-600">
+                    <div className="relative w-40 h-24 rounded-xl overflow-hidden border border-border mb-2 group">
+                      <img src={watch("sizeChartImage")} alt="Size chart" className="w-full h-full object-contain bg-muted" />
+                      <button type="button" onClick={() => setValue("sizeChartImage", "", { shouldDirty: true })}
+                        className="absolute top-1.5 right-1.5 bg-black/60 text-white rounded-full p-2 md:opacity-0 md:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity hover:bg-danger">
                         <X className="w-3 h-3" />
                       </button>
                     </div>
                   )}
-                  <label className={`flex items-center gap-2 h-10 px-4 rounded-lg border border-dashed border-gray-300 text-sm text-gray-500 cursor-pointer hover:border-indigo-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors w-fit ${uploadingChartImage ? "opacity-50 pointer-events-none" : ""}`}>
+                  <label className={`flex items-center gap-2 h-10 px-4 rounded-lg border border-dashed border-border text-sm text-muted-foreground cursor-pointer hover:border-ring hover:text-bunny-blue hover:bg-secondary transition-colors w-fit ${uploadingChartImage ? "opacity-50 pointer-events-none" : ""}`}>
                     {uploadingChartImage ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
                     {uploadingChartImage ? "Uploading…" : "Upload chart image"}
                     <input type="file" accept="image/*" disabled={uploadingChartImage} className="hidden"
@@ -624,46 +558,41 @@ export default function ProductForm({ initialData, categories }: { initialData?:
                         const file = e.target.files?.[0]; if (!file) return
                         setUploadingChartImage(true)
                         try {
-                          const fd = new FormData(); fd.append("file", file)
-                          const res = await fetch("/api/admin/upload", { method: "POST", body: fd })
-                          const data = await res.json()
-                          if (!res.ok) throw new Error(data.error)
-                          setValue("sizeChartImage", data.url)
+                          setValue("sizeChartImage", await uploadImage(file), { shouldDirty: true })
                         } catch (err: any) { toast.error(err.message || "Upload failed") }
                         finally { setUploadingChartImage(false); e.target.value = "" }
                       }} />
                   </label>
-                </Field>
+                </div>
               </div>
-            )}
-
-            {/* Set Builder tab */}
-            {activeTab === "set" && initialData?.id && (
-              <div className="bg-white rounded-2xl border border-gray-200 p-6">
-                <SetBuilder productId={initialData.id} />
-              </div>
-            )}
+              ) },
+              ...(initialData?.id ? [{ id: "set", label: "Matching set", icon: Layers, content: (
+                <div className="bg-card rounded-2xl border border-border p-5">
+                  <SetBuilder productId={initialData.id} />
+                </div>
+              ) }] : []),
+            ]} />
           </div>
 
           {/* Right sidebar */}
-          <div className="space-y-4">
+          <div className="space-y-4 lg:sticky lg:top-20 lg:self-start">
             {/* Pricing */}
-            <div className="bg-white rounded-2xl border border-gray-200 p-5 space-y-4">
-              <h3 className="text-xs font-bold text-gray-700 uppercase tracking-wider">Pricing</h3>
+            <div className="bg-card rounded-2xl border border-border p-5 space-y-4">
+              <h3 className="text-xs font-bold text-foreground uppercase tracking-wider">Pricing</h3>
               <Field label="Regular Price (৳)" error={errors.price?.message as string}>
-                <input type="number" step="0.01" {...register("price")} className={`${inputCls} font-mono ${errors.price ? "border-red-400 ring-1 ring-red-400" : ""}`} placeholder="0" />
+                <input type="number" step="0.01" {...register("price")} className={`${inputCls} font-mono ${errors.price ? "border-danger ring-1 ring-danger" : ""}`} placeholder="0" />
               </Field>
-              <Field label="Compare-at Price (৳)" hint="Strike-through price shown before sale">
+              <Field label="Old price (৳)" hint="Strike-through price shown before sale">
                 <input type="number" step="0.01" {...register("comparePrice")} className={`${inputCls} font-mono`} placeholder="0" />
               </Field>
             </div>
 
             {/* Category */}
-            <div className="bg-white rounded-2xl border border-gray-200 p-5 space-y-4">
-              <h3 className="text-xs font-bold text-gray-700 uppercase tracking-wider">Organisation</h3>
+            <div className="bg-card rounded-2xl border border-border p-5 space-y-4">
+              <h3 className="text-xs font-bold text-foreground uppercase tracking-wider">Organisation</h3>
               <Field label="Category" error={errors.categoryId?.message as string}>
                 <div className="relative">
-                  <select {...register("categoryId")} className={`${inputCls} appearance-none pr-8 ${errors.categoryId ? "border-red-400 ring-1 ring-red-400" : ""}`}>
+                  <select {...register("categoryId")} className={`${inputCls} appearance-none pr-8 ${errors.categoryId ? "border-danger ring-1 ring-danger" : ""}`}>
                     <option value="">Select category…</option>
                     {(() => {
                       const rootCats = categories.filter((c: any) => !c.parentId)
@@ -697,38 +626,38 @@ export default function ProductForm({ initialData, categories }: { initialData?:
                       })
                     })()}
                   </select>
-                  <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 pointer-events-none" />
+                  <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
                 </div>
               </Field>
             </div>
 
             {/* Status cards */}
-            <div className="bg-white rounded-2xl border border-gray-200 p-5 space-y-3">
-              <h3 className="text-xs font-bold text-gray-700 uppercase tracking-wider">Visibility</h3>
-              <button type="button" onClick={() => setValue("isActive", !isActive)}
-                className={`w-full flex items-center justify-between px-4 py-3 rounded-xl border transition-all text-sm font-medium ${isActive ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-gray-200 bg-gray-50 text-gray-500"}`}>
+            <div className="bg-card rounded-2xl border border-border p-5 space-y-3">
+              <h3 className="text-xs font-bold text-foreground uppercase tracking-wider">Visibility</h3>
+              <button type="button" onClick={() => setValue("isActive", !isActive, { shouldDirty: true })}
+                className={`w-full flex items-center justify-between px-4 py-3 rounded-xl border transition-all text-sm font-medium ${isActive ? "border-success-line bg-success-soft text-success" : "border-border bg-muted text-muted-foreground"}`}>
                 <div className="flex items-center gap-2">
                   {isActive ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
                   {isActive ? "Visible to customers" : "Hidden from store"}
                 </div>
-                <div className={`w-8 h-4 rounded-full transition-colors relative ${isActive ? "bg-emerald-500" : "bg-gray-300"}`}>
-                  <div className={`absolute top-0.5 w-3 h-3 rounded-full bg-white shadow transition-all ${isActive ? "left-4" : "left-0.5"}`} />
+                <div className={`w-8 h-4 rounded-full transition-colors relative ${isActive ? "bg-success" : "bg-border"}`}>
+                  <div className={`absolute top-0.5 w-3 h-3 rounded-full bg-card shadow transition-all ${isActive ? "left-4" : "left-0.5"}`} />
                 </div>
               </button>
-              <button type="button" onClick={() => setValue("isFeatured", !isFeatured)}
-                className={`w-full flex items-center justify-between px-4 py-3 rounded-xl border transition-all text-sm font-medium ${isFeatured ? "border-amber-200 bg-amber-50 text-amber-700" : "border-gray-200 bg-gray-50 text-gray-500"}`}>
+              <button type="button" onClick={() => setValue("isFeatured", !isFeatured, { shouldDirty: true })}
+                className={`w-full flex items-center justify-between px-4 py-3 rounded-xl border transition-all text-sm font-medium ${isFeatured ? "border-warning-line bg-warning-soft text-warning" : "border-border bg-muted text-muted-foreground"}`}>
                 <div className="flex items-center gap-2">
                   {isFeatured ? <Star className="w-4 h-4 fill-current" /> : <StarOff className="w-4 h-4" />}
                   {isFeatured ? "Featured product" : "Not featured"}
                 </div>
-                <div className={`w-8 h-4 rounded-full transition-colors relative ${isFeatured ? "bg-amber-400" : "bg-gray-300"}`}>
-                  <div className={`absolute top-0.5 w-3 h-3 rounded-full bg-white shadow transition-all ${isFeatured ? "left-4" : "left-0.5"}`} />
+                <div className={`w-8 h-4 rounded-full transition-colors relative ${isFeatured ? "bg-warning" : "bg-border"}`}>
+                  <div className={`absolute top-0.5 w-3 h-3 rounded-full bg-card shadow transition-all ${isFeatured ? "left-4" : "left-0.5"}`} />
                 </div>
               </button>
             </div>
 
             {/* Summary */}
-            <div className="bg-indigo-600 rounded-2xl p-5 text-white space-y-3">
+            <div className="bg-primary rounded-2xl p-5 text-white space-y-3">
               <h3 className="text-xs font-bold uppercase tracking-wider opacity-70">Summary</h3>
               <div className="space-y-1.5 text-sm">
                 <div className="flex justify-between">
@@ -745,7 +674,7 @@ export default function ProductForm({ initialData, categories }: { initialData?:
                 </div>
               </div>
               <button type="submit" disabled={loading}
-                className="w-full h-10 bg-white text-indigo-700 text-sm font-bold rounded-xl hover:bg-indigo-50 transition-colors disabled:opacity-60 flex items-center justify-center gap-2">
+                className="w-full h-10 bg-card text-primary text-sm font-bold rounded-xl hover:bg-secondary transition-colors disabled:opacity-60 flex items-center justify-center gap-2">
                 {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
                 {loading ? "Saving…" : "Save Product"}
               </button>

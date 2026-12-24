@@ -2,38 +2,54 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
-import { toast } from "sonner"
+import { apiAction } from "@/components/admin/ui/apiAction"
+import { Button, buttonClass } from "@/components/admin/ui/Button"
+import { confirmDialog } from "@/components/admin/ui/ConfirmDialog"
+import { statusLabel } from "@/components/admin/ui/StatusBadge"
+import { confirmBooking, okToBook } from "@/lib/riskWarning"
 
-const NEXT = ["CONFIRMED", "PROCESSING", "SHIPPED", "DELIVERED"]
-const button = "h-10 rounded-xl border border-slate-200 px-3.5 text-xs font-semibold disabled:opacity-40 inline-flex items-center"
+// the same forward order the status route allows staff
+const STEPS = ["PENDING", "CONFIRMED", "PROCESSING", "PACKED", "SHIPPED", "DELIVERED"]
 
-export default function StaffActions({ id, status, booked }: { id: string; status: string; booked: boolean }) {
+type Parcel = Parameters<typeof confirmBooking>[1]
+
+export default function StaffActions({ id, status, booked, parcel, cod }: { id: string; status: string; booked: boolean; parcel: Parcel; cod: number }) {
   const router = useRouter()
   const [busy, setBusy] = useState(false)
-  const open = ["PENDING", "CONFIRMED", "PROCESSING", "SHIPPED"].includes(status)
+  const open = ["PENDING", "CONFIRMED", "PROCESSING", "PACKED", "SHIPPED"].includes(status)
+  // a partly delivered order is settled by an admin, so staff get no status buttons for it
+  const next = open ? STEPS.slice(STEPS.indexOf(status) + 1) : []
 
-  const send = async (url: string, method: string, body: object, done: string) => {
+  const send = async (url: string, method: "PATCH" | "POST", body: object, done: string) => {
     setBusy(true)
-    const res = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+    const res = await apiAction(url, { method, body, success: done, error: "Failed" })
     setBusy(false)
-    if (!res.ok) return toast.error((await res.json().catch(() => ({}))).error || "Failed")
-    toast.success(done)
-    router.refresh()
+    if (res.ok) router.refresh()
+  }
+
+  const mark = async (s: string) => {
+    if (await confirmDialog({ title: `Mark ${parcel.orderNumber} as "${statusLabel(s)}"?`, description: "You cannot move it back.", confirmLabel: "Yes, mark it" }))
+      send(`/api/admin/orders/${id}/status`, "PATCH", { status: s }, "Updated")
+  }
+
+  const book = async (courier: "steadfast" | "carrybee") => {
+    if (await confirmBooking(statusLabel(courier), parcel, cod) && await okToBook([id]))
+      send(`/api/courier/${courier}`, "POST", { orderId: id }, "Parcel booked")
   }
 
   return (
     <div className="flex flex-wrap gap-2">
-      {open && NEXT.slice(NEXT.indexOf(status) + 1).map((s) => (
-        <button key={s} disabled={busy} className={button} onClick={() => confirm(`Mark as ${s.toLowerCase()}?`) && send(`/api/admin/orders/${id}/status`, "PATCH", { status: s }, "Updated")}>
-          Mark {s.toLowerCase()}
-        </button>
+      {next.map((s) => (
+        <Button key={s} size="sm" variant="secondary" disabled={busy} onClick={() => mark(s)}>
+          Mark {statusLabel(s).toLowerCase()}
+        </Button>
       ))}
-      {open && !booked && ["steadfast", "carrybee"].map((c) => (
-        <button key={c} disabled={busy} className={button} onClick={() => confirm(`Book a real parcel with ${c}?`) && send(`/api/courier/${c}`, "POST", { orderId: id }, "Parcel booked")}>
-          Book {c}
-        </button>
+      {open && !booked && (["steadfast", "carrybee"] as const).map((c) => (
+        <Button key={c} size="sm" disabled={busy} onClick={() => book(c)}>
+          Book {statusLabel(c)}
+        </Button>
       ))}
-      <a className={button} target="_blank" rel="noreferrer" href={`/print/orders/${id}/packing-slip`}>Packing slip</a>
+      <a className={buttonClass("secondary", "sm")} target="_blank" rel="noreferrer" href={`/print/orders/${id}/packing-slip`}>Packing slip</a>
     </div>
   )
 }

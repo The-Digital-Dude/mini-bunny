@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/admin/ui/AdminPageHeader"
 import prisma from "@/lib/prisma"
 import { requireAdmin } from "@/lib/auth"
 import { redirect } from "next/navigation"
@@ -18,11 +19,8 @@ export default async function MembershipsPage() {
     return { id: p.id, name: [u?.name, u?.phone, u?.email].filter(Boolean).join(" · "), plan: p.plan.name, price: Number(p.plan.price) }
   })
   return (
-    <div className="p-6 space-y-6 max-w-5xl mx-auto">
-      <div>
-        <h1 className="text-2xl font-bold">Membership Plans</h1>
-        <p className="text-sm text-muted-foreground mt-1">Create tiered membership plans with exclusive discounts and perks.</p>
-      </div>
+    <div>
+      <PageHeader title="Membership plans" description="Paid plans with their own discounts and perks." />
       <PendingMembers rows={rows} />
       <MembershipsClient data={JSON.parse(JSON.stringify(plans))} />
     </div>

@@ -1,5 +1,6 @@
 "use client"
 
+import { confirmDialog } from "@/components/admin/ui/ConfirmDialog"
 import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
@@ -126,9 +127,10 @@ function SizeGuideEditor({ categoryId, onClose }: { categoryId: string; onClose:
       <div className="flex items-center gap-3">
         <label className="text-sm font-medium">Unit</label>
         <select
+          aria-label="Unit"
           value={guide.unit}
           onChange={(e) => setGuide((g) => ({ ...g, unit: e.target.value }))}
-          className="border border-input rounded-md px-2 py-1 text-sm bg-white"
+          className="border border-input rounded-md px-2 py-1 text-sm bg-card"
         >
           <option value="cm">cm & kg</option>
           <option value="inches">inches & lbs</option>
@@ -140,28 +142,28 @@ function SizeGuideEditor({ categoryId, onClose }: { categoryId: string; onClose:
           <thead>
             <tr>
               {guide.columns.map((col, ci) => (
-                <th key={ci} className="border border-gray-200 px-2.5 py-1.5 text-left text-xs font-bold bg-gray-50 text-gray-700">
+                <th key={ci} className="border border-border px-2.5 py-1.5 text-left text-xs font-bold bg-muted text-foreground">
                   {col}
                 </th>
               ))}
-              <th className="border border-gray-200 px-2 py-1.5 w-8" />
+              <th className="border border-border px-2 py-1.5 w-8" />
             </tr>
           </thead>
           <tbody>
             {guide.rows.map((row, ri) => (
               <tr key={ri}>
                 {row.map((cell, ci) => (
-                  <td key={ci} className="border border-gray-200 p-0">
+                  <td key={ci} className="border border-border p-0">
                     <input
                       value={cell}
                       onChange={(e) => updateCell(ri, ci, e.target.value)}
                       placeholder={ci === 0 ? "0-3M" : "e.g. 55-61"}
-                      className="w-full px-2.5 py-1.5 text-xs focus:outline-none focus:bg-sky-50 min-w-[70px]"
+                      className="w-full px-2.5 py-1.5 text-xs focus:outline-none focus:bg-secondary min-w-[70px]"
                     />
                   </td>
                 ))}
-                <td className="border border-gray-200 px-1 text-center">
-                  <button onClick={() => removeRow(ri)} className="text-gray-500 hover:text-red-500 transition-colors">
+                <td className="border border-border px-1 text-center">
+                  <button type="button" aria-label={`Remove row ${ri + 1}`} onClick={async () => { if (await confirmDialog({ title: "Remove this size row?", confirmLabel: "Remove", tone: "danger" })) removeRow(ri) }} className="text-muted-foreground hover:text-danger transition-colors">
                     <X className="w-3.5 h-3.5" />
                   </button>
                 </td>
@@ -176,11 +178,11 @@ function SizeGuideEditor({ categoryId, onClose }: { categoryId: string; onClose:
       </Button>
 
       <div>
-        <label className="text-xs font-medium text-gray-700">Parent Notes / Care Guidance</label>
+        <label className="text-xs font-medium text-foreground">Parent Notes / Care Guidance</label>
         <Input
           value={guide.notes}
           onChange={(e) => setGuide((g) => ({ ...g, notes: e.target.value }))}
-          placeholder="e.g. If between sizes, choose the larger size for growth room."
+          placeholder="e.g. If between sizes, choose the larger size for growth room." aria-label="e.g. If between sizes, choose the larger size for growth room"
           className="mt-1 text-xs"
         />
       </div>
@@ -293,7 +295,7 @@ export function CategoryClient({ data }: { data: Category[] }) {
   }
 
   async function handleDelete(id: string) {
-    if (!confirm("Delete this category? If it has subcategories or products, please verify first.")) return
+    if (!(await confirmDialog({ title: `Delete the category ${data.find((c) => c.id === id)?.name ?? ""}?`, description: "Check its subcategories and products first. This cannot be undone.", confirmLabel: "Delete", tone: "danger" }))) return
     setDeleting(id)
     try {
       const res = await fetch(`/api/admin/categories/${id}`, { method: "DELETE" })
@@ -342,10 +344,10 @@ export function CategoryClient({ data }: { data: Category[] }) {
   return (
     <div className="space-y-4">
       {/* Action Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-gray-200">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-card p-4 rounded-2xl border border-border">
         <div>
-          <span className="text-xs font-bold text-[#17639B] uppercase tracking-wider">Hierarchy & Organization</span>
-          <p className="text-xs text-gray-500 mt-0.5">
+          <span className="text-xs font-bold text-bunny-blue uppercase tracking-wider">Hierarchy & Organization</span>
+          <p className="text-xs text-muted-foreground mt-0.5">
             Create main categories and nest subcategories under them for clean navigation.
           </p>
         </div>
@@ -361,7 +363,7 @@ export function CategoryClient({ data }: { data: Category[] }) {
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <Ruler className="h-4 w-4 text-[#17639B]" /> Baby Sizing & Measurements Editor
+              <Ruler className="h-4 w-4 text-bunny-blue" /> Baby Sizing & Measurements Editor
             </DialogTitle>
           </DialogHeader>
           {sizeGuideId && <SizeGuideEditor categoryId={sizeGuideId} onClose={() => setSizeGuideId(null)} />}
@@ -373,13 +375,13 @@ export function CategoryClient({ data }: { data: Category[] }) {
         <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <Tag className="h-4 w-4 text-[#17639B]" /> {editingId ? "Edit Category" : form.parentId ? "New Subcategory" : "New Category"}
+              <Tag className="h-4 w-4 text-bunny-blue" /> {editingId ? "Edit Category" : form.parentId ? "New Subcategory" : "New Category"}
             </DialogTitle>
           </DialogHeader>
           <form onSubmit={handleSave} className="space-y-4 mt-2">
             {/* Parent Category Selection */}
             <div>
-              <label className="text-xs font-bold uppercase tracking-wider text-gray-700">Parent Category (Optional)</label>
+              <label className="text-xs font-bold uppercase tracking-wider text-foreground">Parent Category (Optional)</label>
               <select
                 value={form.parentId || ""}
                 onChange={(e) => {
@@ -387,7 +389,7 @@ export function CategoryClient({ data }: { data: Category[] }) {
                   const last = siblingsOf(parentId).filter((x) => x.id !== editingId).at(-1)?.id || ""
                   setForm((f) => ({ ...f, parentId, after: last }))
                 }}
-                className="w-full mt-1.5 h-10 px-3 border border-gray-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#1F74B2]"
+                className="w-full mt-1.5 h-10 px-3 border border-border rounded-xl text-sm bg-card focus:outline-none focus:ring-2 focus:ring-[#1F74B2]"
               >
                 <option value="">None (Top-Level Parent Category)</option>
                 {parentOptions.map((p) => (
@@ -396,57 +398,57 @@ export function CategoryClient({ data }: { data: Category[] }) {
                   </option>
                 ))}
               </select>
-              <p className="text-[11px] text-gray-500 mt-1">
+              <p className="text-xs text-muted-foreground mt-1">
                 Select a parent if this is a subcategory (e.g. "Kimono Rompers" under "Rompers & Onesies").
               </p>
             </div>
 
             <div>
-              <label className="text-xs font-bold uppercase tracking-wider text-gray-700">Name *</label>
+              <label className="text-xs font-bold uppercase tracking-wider text-foreground">Name *</label>
               <Input
                 value={form.name}
                 onChange={(e) => onNameChange(e.target.value)}
-                placeholder="e.g. Rompers & Onesies or Newborn Knots"
+                placeholder="e.g. Rompers & Onesies or Newborn Knots" aria-label="e.g. Rompers & Onesies or Newborn Knots"
                 required
-                className={`mt-1.5 rounded-xl ${error && !form.name.trim() ? "border-red-500 focus-visible:ring-red-500" : ""}`}
+                className={`mt-1.5 rounded-xl ${error && !form.name.trim() ? "border-danger focus-visible:ring-danger" : ""}`}
               />
             </div>
 
             <div>
-              <label className="text-xs font-bold uppercase tracking-wider text-gray-700">Slug (URL Path) *</label>
+              <label className="text-xs font-bold uppercase tracking-wider text-foreground">Slug (URL Path) *</label>
               <Input
                 value={form.slug}
                 onChange={(e) => setForm((f) => ({ ...f, slug: e.target.value }))}
-                placeholder="rompers-onesies"
+                placeholder="rompers-onesies" aria-label="rompers-onesies"
                 required
-                className={`mt-1.5 rounded-xl ${error && !form.slug.trim() ? "border-red-500 focus-visible:ring-red-500" : ""}`}
+                className={`mt-1.5 rounded-xl ${error && !form.slug.trim() ? "border-danger focus-visible:ring-danger" : ""}`}
               />
-              <p className="text-[11px] text-gray-500 mt-1">Shop link: /shop?category={form.slug || "slug"}</p>
+              <p className="text-xs text-muted-foreground mt-1">Shop link: /shop?category={form.slug || "slug"}</p>
             </div>
 
             <div>
-              <label className="text-xs font-bold uppercase tracking-wider text-gray-700">Description</label>
+              <label className="text-xs font-bold uppercase tracking-wider text-foreground">Description</label>
               <Input
                 value={form.description}
                 onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
-                placeholder="Optional short description for parent guide"
+                placeholder="Optional short description for parent guide" aria-label="Optional short description for parent guide"
                 className="mt-1.5 rounded-xl"
               />
             </div>
 
             <div>
-              <label className="text-xs font-bold uppercase tracking-wider text-gray-700">Category Cover Photo</label>
+              <label className="text-xs font-bold uppercase tracking-wider text-foreground">Category Cover Photo</label>
               <div className="mt-1.5">
                 <ImagePicker value={form.image} onChange={(url) => setForm((f) => ({ ...f, image: url }))} bucket="category-images" />
               </div>
             </div>
 
             <div>
-              <label className="text-xs font-bold uppercase tracking-wider text-gray-700">Position</label>
+              <label className="text-xs font-bold uppercase tracking-wider text-foreground">Position</label>
               <select
                 value={form.after}
                 onChange={(e) => setForm((f) => ({ ...f, after: e.target.value }))}
-                className="w-full mt-1.5 h-10 px-3 border border-gray-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#1F74B2]"
+                className="w-full mt-1.5 h-10 px-3 border border-border rounded-xl text-sm bg-card focus:outline-none focus:ring-2 focus:ring-[#1F74B2]"
               >
                 <option value="">First</option>
                 {siblingsOf(form.parentId || null).filter((x) => x.id !== editingId).map((x, i, all) => (
@@ -455,20 +457,20 @@ export function CategoryClient({ data }: { data: Category[] }) {
                   </option>
                 ))}
               </select>
-              <p className="text-[11px] text-gray-500 mt-1">You can also use the arrows in the list.</p>
+              <p className="text-xs text-muted-foreground mt-1">You can also use the arrows in the list.</p>
             </div>
 
-            <div className="grid grid-cols-3 gap-3 p-3 bg-gray-50 rounded-xl border border-gray-100">
+            <div className="grid grid-cols-3 gap-3 p-3 bg-muted rounded-xl border border-border">
               <div className="flex flex-col items-start gap-1.5">
-                <label className="text-[11px] font-semibold text-gray-700">Active</label>
+                <label className="text-xs font-semibold text-foreground">Active</label>
                 <Switch checked={form.isActive} onCheckedChange={(v) => setForm((f) => ({ ...f, isActive: v }))} />
               </div>
               <div className="flex flex-col items-start gap-1.5">
-                <label className="text-[11px] font-semibold text-gray-700">Show on Navbar</label>
+                <label className="text-xs font-semibold text-foreground">Show on Navbar</label>
                 <Switch checked={form.showOnNavbar} onCheckedChange={(v) => setForm((f) => ({ ...f, showOnNavbar: v }))} />
               </div>
               <div className="flex flex-col items-start gap-1.5">
-                <label className="text-[11px] font-semibold text-gray-700">Show on Home</label>
+                <label className="text-xs font-semibold text-foreground">Show on Home</label>
                 <Switch checked={form.showOnHomepage} onCheckedChange={(v) => setForm((f) => ({ ...f, showOnHomepage: v }))} />
               </div>
             </div>
@@ -481,15 +483,15 @@ export function CategoryClient({ data }: { data: Category[] }) {
       </Dialog>
 
       {/* Table */}
-      <div className="rounded-2xl border border-gray-200 bg-white overflow-hidden shadow-xs">
-        <Table>
-          <TableHeader className="bg-gray-50/80 text-xs font-semibold uppercase text-gray-500">
+      <div className="rounded-2xl border border-border bg-card overflow-hidden shadow-xs">
+        <Table className="admin-table-cards">
+          <TableHeader className="bg-muted/80 text-xs font-semibold uppercase text-muted-foreground">
             <TableRow>
               <TableHead className="py-3.5 px-4">Category & Subcategories</TableHead>
               <TableHead className="py-3.5">Cover Image</TableHead>
               <TableHead className="py-3.5">Products</TableHead>
               <TableHead className="py-3.5">Active</TableHead>
-              <TableHead className="py-3.5">Navbar</TableHead>
+              <TableHead className="py-3.5">In menu</TableHead>
               <TableHead className="py-3.5">Homepage</TableHead>
               <TableHead className="py-3.5 text-right px-4">Actions</TableHead>
             </TableRow>
@@ -497,13 +499,13 @@ export function CategoryClient({ data }: { data: Category[] }) {
           <TableBody>
             {treeRows.length === 0 && (
               <TableRow>
-                <TableCell colSpan={7} className="text-center text-gray-500 py-12 text-sm">
+                <TableCell colSpan={7} className="text-center text-muted-foreground py-12 text-sm">
                   No categories yet — click "Add Main Category" to create your first baby boutique category.
                 </TableCell>
               </TableRow>
             )}
             {treeRows.map(({ category: c, isChild }) => (
-              <TableRow key={c.id} className={isChild ? "bg-sky-50/20 hover:bg-sky-50/40" : "hover:bg-gray-50/50"}>
+              <TableRow key={c.id} className={isChild ? "bg-secondary hover:bg-secondary" : "hover:bg-muted/50"}>
                 <TableCell className="py-3.5 px-4">
                   <div className={`flex items-center gap-2 ${isChild ? "pl-6" : ""}`}>
                     <div className={`flex flex-col shrink-0`}>
@@ -518,7 +520,7 @@ export function CategoryClient({ data }: { data: Category[] }) {
                             aria-label={`Move ${c.name} ${step === -1 ? "up" : "down"}`}
                             disabled={step === -1 ? i === 0 : i === siblings.length - 1}
                             onClick={() => move(c, step)}
-                            className="h-4 w-5 flex items-center justify-center text-gray-500 hover:text-[#17639B] disabled:opacity-25"
+                            className="h-6 w-8 flex items-center justify-center text-muted-foreground hover:text-bunny-blue disabled:opacity-25"
                           >
                             <Arrow className="h-3.5 w-3.5" />
                           </button>
@@ -526,51 +528,51 @@ export function CategoryClient({ data }: { data: Category[] }) {
                       })}
                     </div>
                     {isChild ? (
-                      <CornerDownRight className="w-4 h-4 text-[#17639B] shrink-0" />
+                      <CornerDownRight className="w-4 h-4 text-bunny-blue shrink-0" />
                     ) : (
-                      <Layers className="w-4 h-4 text-gray-500 shrink-0" />
+                      <Layers className="w-4 h-4 text-muted-foreground shrink-0" />
                     )}
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className={`font-semibold text-sm ${isChild ? "text-gray-800" : "text-gray-900"}`}>{c.name}</span>
+                        <span className={`font-semibold text-sm ${isChild ? "text-foreground" : "text-foreground"}`}>{c.name}</span>
                         {isChild ? (
-                          <span className="text-[11px] font-medium bg-sky-100 text-[#2B5B7D] px-2 py-0.5 rounded-full">
+                          <span className="text-xs font-medium bg-secondary text-primary px-2 py-0.5 rounded-full">
                             Sub of {c.parentName || "Parent"}
                           </span>
                         ) : c.children && c.children.length > 0 ? (
-                          <span className="text-[11px] font-semibold bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">
+                          <span className="text-xs font-semibold bg-muted text-muted-foreground px-2 py-0.5 rounded-full">
                             {c.children.length} subcategories
                           </span>
                         ) : null}
                       </div>
-                      <span className="text-xs text-gray-500 font-mono">/shop?category={c.slug}</span>
+                      <span className="text-xs text-muted-foreground font-mono">/shop?category={c.slug}</span>
                     </div>
                   </div>
                 </TableCell>
-                <TableCell className="py-3.5">
+                <TableCell data-label="Cover Image" className="py-3.5">
                   {c.image ? (
-                    <div className="relative w-10 h-10 rounded-xl overflow-hidden border border-gray-100 shadow-xs">
+                    <div className="relative w-10 h-10 rounded-xl overflow-hidden border border-border shadow-xs">
                       <Image src={c.image} alt={c.name} fill className="object-cover" unoptimized />
                     </div>
                   ) : (
-                    <div className="w-10 h-10 rounded-xl border border-gray-100 flex items-center justify-center text-gray-500 text-xs bg-gray-50">
+                    <div className="w-10 h-10 rounded-xl border border-border flex items-center justify-center text-muted-foreground text-xs bg-muted">
                       {c.name.charAt(0)}
                     </div>
                   )}
                 </TableCell>
-                <TableCell className="py-3.5">
-                  <span className="text-xs font-bold text-gray-700 bg-gray-100 px-2 py-1 rounded-lg">
+                <TableCell data-label="Products" className="py-3.5">
+                  <span className="text-xs font-bold text-foreground bg-muted px-2 py-1 rounded-lg">
                     {c.productCount}
                   </span>
                 </TableCell>
-                <TableCell className="py-3.5">
-                  <Switch checked={c.isActive} onCheckedChange={(v) => toggleField(c.id, "isActive", v)} />
+                <TableCell data-label="Active" className="py-3.5">
+                  <Switch aria-label={`${c.name} active`} checked={c.isActive} onCheckedChange={(v) => toggleField(c.id, "isActive", v)} />
                 </TableCell>
-                <TableCell className="py-3.5">
-                  <Switch checked={c.showOnNavbar} onCheckedChange={(v) => toggleField(c.id, "showOnNavbar", v)} />
+                <TableCell data-label="In menu" className="py-3.5">
+                  <Switch aria-label={`Show ${c.name} in menu`} checked={c.showOnNavbar} onCheckedChange={(v) => toggleField(c.id, "showOnNavbar", v)} />
                 </TableCell>
-                <TableCell className="py-3.5">
-                  <Switch checked={c.showOnHomepage} onCheckedChange={(v) => toggleField(c.id, "showOnHomepage", v)} />
+                <TableCell data-label="Homepage" className="py-3.5">
+                  <Switch aria-label={`Show ${c.name} on homepage`} checked={c.showOnHomepage} onCheckedChange={(v) => toggleField(c.id, "showOnHomepage", v)} />
                 </TableCell>
                 <TableCell className="py-3.5 text-right px-4">
                   <div className="flex items-center justify-end gap-1.5">
@@ -580,16 +582,16 @@ export function CategoryClient({ data }: { data: Category[] }) {
                         size="sm"
                         onClick={() => openAdd(c.id)}
                         title="Add subcategory under this category"
-                        className="h-8 text-xs font-semibold text-[#17639B] border-sky-200 hover:bg-sky-50 gap-1 rounded-lg"
+                        className="h-8 text-xs font-semibold text-bunny-blue border-border hover:bg-secondary gap-1 rounded-lg"
                       >
                         <FolderPlus className="h-3.5 w-3.5" /> + Sub
                       </Button>
                     )}
-                    <Button variant="outline" size="sm" onClick={() => setSizeGuideId(c.id)} title="Edit Size Guide" className="h-8 w-8 p-0 rounded-lg">
-                      <Ruler className="h-3.5 w-3.5 text-gray-600" />
+                    <Button variant="outline" size="sm" onClick={() => setSizeGuideId(c.id)} title="Edit Size Guide" aria-label={`Size guide for ${c.name}`} className="h-10 w-10 p-0 rounded-xl">
+                      <Ruler className="h-3.5 w-3.5 text-muted-foreground" />
                     </Button>
-                    <Button variant="outline" size="sm" onClick={() => openEdit(c)} title="Edit" className="h-8 w-8 p-0 rounded-lg">
-                      <Pencil className="h-3.5 w-3.5 text-gray-600" />
+                    <Button variant="outline" size="sm" onClick={() => openEdit(c)} title="Edit" aria-label={`Edit ${c.name}`} className="h-10 w-10 p-0 rounded-xl">
+                      <Pencil className="h-3.5 w-3.5 text-muted-foreground" />
                     </Button>
                     <Button
                       variant="destructive"
@@ -597,7 +599,8 @@ export function CategoryClient({ data }: { data: Category[] }) {
                       disabled={deleting === c.id}
                       onClick={() => handleDelete(c.id)}
                       title="Delete"
-                      className="h-8 w-8 p-0 rounded-lg"
+                      aria-label={`Delete ${c.name}`}
+                      className="h-10 w-10 p-0 rounded-xl"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </Button>
