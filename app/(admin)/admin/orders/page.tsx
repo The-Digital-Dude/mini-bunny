@@ -54,7 +54,10 @@ export default async function OrdersPage({
     prisma.order
       .findMany({
         where,
-        include: { user: true },
+        include: {
+          user: true,
+          items: { select: { id: true, productName: true, size: true, color: true, quantity: true, product: { select: { images: { take: 1, orderBy: { sortOrder: "asc" }, select: { url: true } } } } } },
+        },
         orderBy: [{ createdAt: "desc" }, { id: "desc" }],
         skip,
         take: PAGE_SIZE,

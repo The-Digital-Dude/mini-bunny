@@ -28,6 +28,7 @@ type Order = {
   paymentStatus: string
   status: string
   user?: { name: string; email?: string } | null
+  items?: { id: string; productName: string; size: string | null; color: string | null; quantity: number; product?: { images: { url: string }[] } | null }[]
 }
 
 type RiskInfo = { riskLevel: string; successRate: number }
@@ -240,7 +241,7 @@ export default function OrdersBulkClient({
               </th>
               <th className="py-3.5 px-3">Order</th>
               <th className="py-3.5 px-3">Customer</th>
-              <th className="py-3.5 px-3">Date</th>
+              <th className="py-3.5 px-3">Items</th>
               <th className="py-3.5 px-3">Total</th>
               <th className="py-3.5 px-3">Payment</th>
               <th className="py-3.5 px-3">Status</th>
@@ -296,6 +297,15 @@ export default function OrdersBulkClient({
                       {order.channel && order.channel !== "WEBSITE" && (
                         <span className={cn("ml-2 rounded-full px-2 py-0.5 text-[11px] font-semibold", CHANNEL_COLOR[order.channel] || CHANNEL_COLOR.OTHER)}>{CHANNEL_LABEL[order.channel] || order.channel}</span>
                       )}
+                      <p className="mt-0.5 whitespace-nowrap text-[11px] font-normal text-muted-foreground">
+                        {new Date(order.createdAt).toLocaleDateString("en-US", {
+                          timeZone: "Asia/Dhaka",
+                          month: "short",
+                          day: "numeric",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
+                      </p>
                     </td>
                     <td data-label="Customer" className="py-3.5 px-3">
                       <div className="ml-auto md:ml-0 font-semibold text-foreground truncate max-w-[180px]">
@@ -307,14 +317,28 @@ export default function OrdersBulkClient({
                         </div>
                       )}
                     </td>
-                    <td data-label="Date" className="py-3.5 px-3 text-muted-foreground whitespace-nowrap">
-                      {new Date(order.createdAt).toLocaleDateString("en-US", {
-                        timeZone: "Asia/Dhaka",
-                        month: "short",
-                        day: "numeric",
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })}
+                    <td data-label="Items" className="py-3.5 px-3">
+                      <ul className="ml-auto md:ml-0 min-w-0 max-w-[260px] space-y-1.5">
+                        {(order.items || []).slice(0, 3).map((item) => (
+                          <li key={item.id} className="flex items-center gap-2 text-left">
+                            <img
+                              src={item.product?.images[0]?.url || "/placeholder.jpg"}
+                              alt=""
+                              loading="lazy"
+                              className="h-10 w-10 shrink-0 rounded-lg bg-muted object-cover"
+                            />
+                            <div className="min-w-0">
+                              <p className="line-clamp-1 font-medium" title={item.productName}>{item.productName}</p>
+                              <p className="text-[11px] text-muted-foreground">
+                                {[item.size, item.color].filter((x) => x && x !== "Default" && x !== "One Size").join(" / ")} × {item.quantity}
+                              </p>
+                            </div>
+                          </li>
+                        ))}
+                        {(order.items?.length || 0) > 3 && (
+                          <li className="text-[11px] font-semibold text-muted-foreground">+{order.items!.length - 3} more</li>
+                        )}
+                      </ul>
                     </td>
                     <td data-label="Total" className="py-3.5 px-3 font-heading font-bold text-foreground whitespace-nowrap">
                       ৳{Number(order.total).toLocaleString()}

@@ -42,6 +42,7 @@ type LineItem = {
   price: number
   quantity: number
   stock: number
+  image?: string
 }
 
 const RISK_COLORS: Record<string, string> = {
@@ -130,7 +131,7 @@ export default function ManualOrderForm({ defaultChannel = "FACEBOOK" }: { defau
       if (!hit || hit.v.stock < 1) { missed.push(hit ? `${code} (out of stock)` : code); continue }
       const { p, v } = hit
       const take = Math.min(quantity, v.stock)
-      setItems((all) => [...all.filter((i) => i.variantId !== v.id), { productId: p.id, variantId: v.id, name: p.name, size: v.size, color: v.color, price: Number(v.price ?? p.price), quantity: take, stock: v.stock }])
+      setItems((all) => [...all.filter((i) => i.variantId !== v.id), { productId: p.id, variantId: v.id, name: p.name, size: v.size, color: v.color, price: Number(v.price ?? p.price), quantity: take, stock: v.stock, image: p.images[0]?.url }])
     }
     setReading(false)
     if (missed.length) toast.error(`Add by hand: ${missed.join(", ")}`)
@@ -149,6 +150,7 @@ export default function ManualOrderForm({ defaultChannel = "FACEBOOK" }: { defau
           productId: product.id,
           variantId: variant.id,
           name: product.name,
+          image: product.images[0]?.url,
           size: variant.size,
           color: variant.color,
           price: Number(variant.price ?? product.price),
@@ -500,7 +502,24 @@ export default function ManualOrderForm({ defaultChannel = "FACEBOOK" }: { defau
         <Card>
           <CardHeader><CardTitle>Summary</CardTitle></CardHeader>
           <CardContent className="space-y-2 text-sm">
-            <div className="flex justify-between"><span className="text-muted-foreground">Items</span><span>{items.length}</span></div>
+            <div className="flex justify-between"><span className="text-muted-foreground">Items</span><span>{items.reduce((n, i) => n + i.quantity, 0)}</span></div>
+            {items.length > 0 && (
+              <ul className="max-h-64 space-y-2 overflow-y-auto border-y border-border py-2">
+                {items.map((i) => (
+                  <li key={i.variantId} className="flex items-center gap-2">
+                    <img src={i.image || "/placeholder.jpg"} alt="" className="h-12 w-12 shrink-0 rounded-lg bg-muted object-cover" />
+                    <div className="min-w-0 flex-1">
+                      <p className="line-clamp-2 text-xs font-medium">{i.name}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {[i.size, i.color].filter((x) => x && x !== "Default" && x !== "One Size").join(" / ")}{" "}
+                        {i.quantity} × ৳{i.price.toLocaleString()}
+                      </p>
+                    </div>
+                    <span className="shrink-0 text-xs font-semibold">৳{(i.price * i.quantity).toLocaleString()}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
             <div className="flex justify-between"><span className="text-muted-foreground">Subtotal</span><span>৳{subtotal.toLocaleString()}</span></div>
             {discountNum > 0 && <div className="flex justify-between text-bunny-error"><span>Discount</span><span>-৳{discountNum.toLocaleString()}</span></div>}
             {!isCounter && <div className="flex justify-between"><span className="text-muted-foreground">Shipping</span><span>৳{shippingNum.toLocaleString()}</span></div>}
