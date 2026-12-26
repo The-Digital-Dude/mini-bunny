@@ -2,7 +2,7 @@
   "expo": {
     "name": "Mini Bunny Admin",
     "slug": "mini-bunny-admin",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -12,16 +12,30 @@
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#1f74b2"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "runtimeVersion": {
+        "policy": "appVersion"
+      }
     },
     "plugins": [
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Allow $(PRODUCT_NAME) to take product photos.",
+          "photosPermission": "Allow $(PRODUCT_NAME) to choose product photos.",
+          "microphonePermission": false
+        }
+      ]
     ],
     "extra": {
       "eas": {
         "projectId": "8c526c3c-a241-4e8d-83e6-fcf31ea365de"
       }
     },
-    "owner": "toshiro.neil"
+    "owner": "toshiro.neil",
+    "updates": {
+      "url": "https://u.expo.dev/8c526c3c-a241-4e8d-83e6-fcf31ea365de"
+    }
   }
 }
