@@ -2,6 +2,8 @@ import prisma from "@/lib/prisma"
 import { bdDate } from "@/lib/bdTime"
 import { heldQty } from "@/lib/orderAdmin"
 import { reorderRows } from "@/lib/reorder"
+import { cartReminderSettings } from "@/lib/cartReminder"
+import { cartWhatsAppLink } from "@/lib/cartWhatsApp"
 
 const DAY = 86_400_000
 const sum = <T>(rows: T[], f: (r: T) => number) => rows.reduce((s, r) => s + f(r), 0)
@@ -15,7 +17,7 @@ export async function dashboardCards(now = new Date()) {
   const sold = { notIn: ["CANCELLED", "RETURNED"] as ("CANCELLED" | "RETURNED")[] }
   const carts = { isRecovered: false, phone: { not: null }, updatedAt: { gte: new Date(now.getTime() - 7 * DAY), lte: new Date(now.getTime() - 3_600_000) } }
 
-  const [monthOrders, todayOrders, monthExpenses, codOpen, owed, outcomes, weekItems, reorder, cartCount, cartRows, noPhoto, noCost] = await Promise.all([
+  const [monthOrders, todayOrders, monthExpenses, codOpen, owed, outcomes, weekItems, reorder, cartCount, cartRows, noPhoto, noCost, reminderRows] = await Promise.all([
     prisma.order.findMany({ where: { createdAt: { gte: monthStart }, status: { in: ["DELIVERED", "PARTIALLY_DELIVERED"] } }, include: { items: true, delivery: true } }),
     prisma.order.findMany({ where: { createdAt: { gte: todayStart }, status: sold }, include: { items: true } }),
     prisma.expense.findMany({ where: { date: { gte: monthStart } }, select: { amount: true, date: true } }),
@@ -25,9 +27,10 @@ export async function dashboardCards(now = new Date()) {
     prisma.orderItem.groupBy({ by: ["productId"], where: { order: { createdAt: { gte: new Date(todayStart.getTime() - 6 * DAY) }, status: sold } }, _sum: { quantity: true }, orderBy: { _sum: { quantity: "desc" } }, take: 5 }),
     reorderRows(30, 30),
     prisma.abandonedCart.count({ where: carts }),
-    prisma.abandonedCart.findMany({ where: carts, orderBy: { updatedAt: "desc" }, take: 3, select: { id: true, name: true, phone: true, subtotal: true } }),
+    prisma.abandonedCart.findMany({ where: carts, orderBy: { updatedAt: "desc" }, take: 3, select: { id: true, name: true, phone: true, subtotal: true, sessionId: true, items: true } }),
     prisma.product.count({ where: { isActive: true, images: { none: {} } } }),
     prisma.product.count({ where: { isActive: true, variants: { some: { costPrice: { lte: 0 } } } } }),
+    prisma.setting.findMany({ where: { key: { startsWith: "abandoned_" } } }),
   ])
 
   const variantIds = [...new Set([...monthOrders, ...todayOrders].flatMap((o) => o.items.map((i) => i.variantId)))]
@@ -50,6 +53,8 @@ export async function dashboardCards(now = new Date()) {
   const returned = count("RETURNED")
   const finished = returned + count("DELIVERED") + count("PARTIALLY_DELIVERED")
 
+  const reminder = cartReminderSettings(reminderRows).abandoned_whatsapp_message
+
   return {
     profit: { today: Math.round(today), month: Math.round(month), costMissing: variants.some((v) => !Number(v.costPrice)) },
     cod: { onRoad: sum(codOpen.filter((o) => o.status === "SHIPPED"), balance), delivered: sum(codOpen.filter((o) => o.status === "DELIVERED"), balance), parcels: codOpen.length },
@@ -60,7 +65,7 @@ export async function dashboardCards(now = new Date()) {
       return p ? [{ id: p.id, name: p.name, sold: i._sum.quantity ?? 0, stock: sum(p.variants, (v) => v.stock) }] : []
     }),
     reorder: { count: reorder.length, rows: reorder.slice(0, 4).map((r) => ({ id: r.v.id, name: named(r.v), stock: r.v.stock, suggested: r.suggested })) },
-    carts: { count: cartCount, rows: cartRows.map((c) => ({ id: c.id, name: c.name || "No name", phone: c.phone!, total: Number(c.subtotal) })) },
+    carts: { count: cartCount, rows: cartRows.map((c) => ({ id: c.id, name: c.name || "No name", phone: c.phone!, total: Number(c.subtotal), whatsapp: cartWhatsAppLink(reminder, { ...c, phone: c.phone! }) })) },
     missing: { noPhoto, noCost },
   }
 }

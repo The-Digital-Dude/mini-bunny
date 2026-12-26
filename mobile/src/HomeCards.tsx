@@ -1,5 +1,5 @@
 import { Linking, Pressable, View } from "react-native"
-import { Card, colors, Icon, money, T } from "./ui"
+import { Button, Card, colors, Icon, money, T } from "./ui"
 
 export type Cards = {
   profit: { today: number; month: number; costMissing: boolean }
@@ -8,7 +8,7 @@ export type Cards = {
   returns: { returned: number; finished: number; rate: number }
   best: { id: string; name: string; sold: number; stock: number }[]
   reorder: { count: number; rows: { id: string; name: string; stock: number; suggested: number }[] }
-  carts: { count: number; rows: { id: string; name: string; phone: string; total: number }[] }
+  carts: { count: number; rows: { id: string; name: string; phone: string; total: number; whatsapp?: string }[] }
   missing: { noPhoto: number; noCost: number }
 }
 
@@ -54,7 +54,20 @@ export default function HomeCards({ cards, onMoney, onProducts, onStockRoom, onP
       </View>
       {list("Best sellers this week", cards.best, (p) => [p.name, `${p.sold} sold, ${p.stock} left`], (p) => onProduct(p.id))}
       {list(`Reorder now (${cards.reorder.count})`, cards.reorder.rows, (r) => [r.name, `${r.stock} left, order ${r.suggested}`], onStockRoom, onStockRoom)}
-      {list(`Unfinished carts (${cards.carts.count}), tap to call`, cards.carts.rows, (c) => [`${c.name}, ${money(c.total)}`, c.phone], (c) => Linking.openURL(`tel:${c.phone}`))}
+      {cards.carts.rows.length > 0 && (
+        <Card>
+          <T w="bold">Unfinished carts ({cards.carts.count})</T>
+          {cards.carts.rows.map((c) => (
+            <View key={c.id} style={{ gap: 6, paddingTop: 8, borderTopWidth: 1, borderColor: colors.line }}>
+              <T size={14} numberOfLines={1}>{c.name}, {money(c.total)}, {c.phone}</T>
+              <View style={{ flexDirection: "row", gap: 8 }}>
+                <Button title="Call" icon="phone" tone="plain" style={{ flex: 1 }} onPress={() => Linking.openURL(`tel:${c.phone}`)} />
+                {!!c.whatsapp && <Button title="WhatsApp" icon="message-circle" tone="soft" style={{ flex: 1 }} onPress={() => Linking.openURL(c.whatsapp!)} />}
+              </View>
+            </View>
+          ))}
+        </Card>
+      )}
     </>
   )
 }

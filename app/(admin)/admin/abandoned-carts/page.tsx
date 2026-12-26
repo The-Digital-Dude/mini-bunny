@@ -5,9 +5,9 @@ import { requireAdmin } from "@/lib/auth"
 import { redirect } from "next/navigation"
 import { Badge } from "@/components/ui/badge"
 import AdminPagination from "@/components/admin/AdminPagination"
-import { buildWaLink } from "@/lib/whatsapp"
-import { APP_URL } from "@/lib/appUrl"
-import { cartReminderSettings, fillReminder, itemSummary } from "@/lib/cartReminder"
+import { MessageCircle } from "lucide-react"
+import { cartReminderSettings } from "@/lib/cartReminder"
+import { cartWhatsAppLink } from "@/lib/cartWhatsApp"
 
 export const dynamic = "force-dynamic"
 
@@ -89,17 +89,12 @@ export default async function AbandonedCartsPage({ searchParams }: { searchParam
                   <td data-label="Remind" className="px-4 py-3">
                     {cart.phone && !cart.recoveredAt ? (
                       <a
-                        href={buildWaLink(cart.phone, fillReminder(text.abandoned_whatsapp_message, {
-                          name: cart.name || "there",
-                          items: itemSummary(items),
-                          total: Number(cart.subtotal).toLocaleString(),
-                          link: `${APP_URL}/checkout?recover=${cart.sessionId}`,
-                        }))}
+                        href={cartWhatsAppLink(text.abandoned_whatsapp_message, { ...cart, phone: cart.phone })}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-xs font-semibold text-primary underline"
+                        className="inline-flex min-h-10 items-center gap-2 rounded-full border border-border px-4 text-sm font-semibold hover:border-primary"
                       >
-                        WhatsApp
+                        <MessageCircle className="h-4 w-4" />WhatsApp
                       </a>
                     ) : (
                       <span className="text-xs text-muted-foreground">—</span>

@@ -119,7 +119,10 @@ export default async function DashboardPage() {
           {cards.carts.rows.length === 0 ? <p className="text-sm text-muted-foreground">None in the last 7 days.</p> : (
             <ul className="space-y-2 text-sm">
               {cards.carts.rows.map((c) => (
-                <li key={c.id} className="flex justify-between gap-3"><span className="truncate">{c.name}, {money(c.total)}</span><a href={`tel:${c.phone}`} className="shrink-0 font-semibold text-bunny-blue">{c.phone}</a></li>
+                <li key={c.id} className="flex justify-between gap-3"><span className="truncate">{c.name}, {money(c.total)}</span><span className="flex shrink-0 items-center gap-3">
+                    <a href={`tel:${c.phone}`} className="font-semibold text-bunny-blue">{c.phone}</a>
+                    <a href={c.whatsapp} target="_blank" rel="noreferrer" aria-label={`WhatsApp ${c.name}`} className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-border hover:border-primary"><MessageCircle className="h-4 w-4" /></a>
+                  </span></li>
               ))}
             </ul>
           )}
