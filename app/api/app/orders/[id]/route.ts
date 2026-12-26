@@ -1,0 +1,45 @@
+import { NextResponse } from "next/server"
+import prisma from "@/lib/prisma"
+import { requireOrderStaff } from "@/lib/adminAuth"
+import { codAmountFor } from "@/lib/codAmount"
+import { getCustomerRiskBatch } from "@/lib/customerRisk"
+
+/** One order for the app. Fields are listed by hand so cost prices never leave the server. */
+export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { error } = await requireOrderStaff()
+  if (error) return error
+  const { id } = await params
+  const order = await prisma.order.findUnique({
+    where: { id },
+    include: {
+      delivery: true,
+      items: { include: { product: { select: { images: { take: 1, orderBy: { sortOrder: "asc" }, select: { url: true } } } } } },
+    },
+  })
+  if (!order) return NextResponse.json({ error: "Order not found" }, { status: 404 })
+  const risk = await getCustomerRiskBatch([order.shippingPhone ?? ""]).then((m) => m.get(order.shippingPhone ?? "")).catch(() => undefined)
+
+  return NextResponse.json({
+    id: order.id,
+    orderNumber: order.orderNumber,
+    createdAt: order.createdAt,
+    status: order.status,
+    paymentMethod: order.paymentMethod,
+    paymentStatus: order.paymentStatus,
+    name: order.shippingName,
+    phone: order.shippingPhone,
+    address: [order.shippingAddress, order.shippingArea, order.shippingDistrict].filter(Boolean).join(", "),
+    note: order.note,
+    shippingCharge: Number(order.shippingCharge),
+    total: Number(order.total),
+    cod: codAmountFor(order),
+    risk: risk?.riskLevel ?? null,
+    courier: order.delivery?.consignmentId
+      ? { name: order.delivery.courier, tracking: order.delivery.trackingCode, status: order.delivery.status }
+      : null,
+    items: order.items.map((i) => ({
+      id: i.id, name: i.productName, size: i.size, color: i.color, quantity: i.quantity, price: Number(i.price),
+      image: i.product?.images[0]?.url ?? null,
+    })),
+  })
+}

@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server"
 import prisma from "@/lib/prisma"
+import { headers } from "next/headers"
 
 export type AuthSession = {
   user: {
@@ -24,9 +25,12 @@ export async function requireAdmin(): Promise<AuthSession> {
 
 export async function auth(): Promise<AuthSession> {
   const supabase = await createClient()
+  // the Android app sends its token in a header; the website uses cookies
+  const header = (await headers()).get("authorization")
+  const token = header?.startsWith("Bearer ") ? header.slice(7) : undefined
   const {
     data: { user },
-  } = await supabase.auth.getUser()
+  } = await supabase.auth.getUser(token)
 
   if (!user) return null
 

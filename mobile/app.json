@@ -1,0 +1,27 @@
+{
+  "expo": {
+    "name": "Mini Bunny Admin",
+    "slug": "mini-bunny-admin",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "android": {
+      "package": "com.minibunnybd.admin",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon.png",
+        "backgroundColor": "#ffffff"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "plugins": [
+      "expo-secure-store"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "8c526c3c-a241-4e8d-83e6-fcf31ea365de"
+      }
+    },
+    "owner": "toshiro.neil"
+  }
+}
