@@ -19,11 +19,16 @@ import ProductEdit from "./src/ProductEdit"
 import ProductNew from "./src/ProductNew"
 import Alerts from "./src/Alerts"
 import More from "./src/More"
+import Customers from "./src/Customers"
+import Customer from "./src/Customer"
+import Inbox, { type InboxTab } from "./src/Inbox"
+import Exchange, { type ExchangeItem } from "./src/Exchange"
 import { Button, colors, Icon, IconName, T, ToastProvider } from "./src/ui"
 
 export type Me = { name: string | null; email: string; role: "ADMIN" | "STAFF" }
 type Tab = "today" | "orders" | "new" | "products" | "more"
-type Page = { name: "order" | "product"; id: string } | { name: "alerts" | "newProduct" }
+type Page = { name: "order" | "product"; id: string } | { name: "alerts" | "newProduct" | "customers" }
+  | { name: "customer"; phone: string } | { name: "inbox"; tab: InboxTab } | { name: "exchange"; orderId: string; items: ExchangeItem[] }
 const TABS: [Tab, IconName, string][] = [["today", "home", "Today"], ["orders", "package", "Orders"], ["new", "plus", "New order"], ["products", "tag", "Products"], ["more", "menu", "More"]]
 
 /** Fetches a newer version of the app, if one was published, and restarts into it. */
@@ -138,18 +143,23 @@ function Shell() {
         <View style={show("today")}>
           <Today admin={admin} reload={reload} onAlerts={() => open({ name: "alerts" })}
             onOrders={(f) => { setFilter(f); go("orders") }} onStock={() => { setProductView("low"); go("products") }}
-            onNewOrder={() => go("new")} onNewProduct={() => open({ name: "newProduct" })} />
+            onNewOrder={() => go("new")} onNewProduct={() => open({ name: "newProduct" })} onInbox={() => open({ name: "inbox", tab: "messages" })} />
         </View>
         <View style={show("orders")}><Orders filter={filter} setFilter={setFilter} reload={reload} onOpen={(id) => open({ name: "order", id })} /></View>
         {admin && <View style={show("new")}><NewOrder active={tab === "new" && !page} onDone={(id) => { go("orders"); open({ name: "order", id }) }} /></View>}
         {admin && <View style={show("products")}><Products view={productView} setView={setProductView} reload={reload} onOpen={(id) => open({ name: "product", id })} onNew={() => open({ name: "newProduct" })} /></View>}
-        <View style={show("more")}><More me={me} alertProblem={alertProblem} onSignOut={signOut} /></View>
+        <View style={show("more")}><More me={me} alertProblem={alertProblem} onSignOut={signOut} onCustomers={() => open({ name: "customers" })} onInbox={(tab) => open({ name: "inbox", tab })} /></View>
       </View>
 
-      {page?.name === "order" && <OrderDetail key={page.id} id={page.id} admin={admin} onBack={back} />}
+      {/* the order stays open underneath while an exchange is being made */}
+      {page?.name === "order" && <OrderDetail key={page.id} id={page.id} admin={admin} onBack={back} onCustomer={(phone) => open({ name: "customer", phone })} onOrder={(id) => open({ name: "order", id })} onExchange={(orderId, items) => open({ name: "exchange", orderId, items })} />}
+      {page?.name === "exchange" && <Exchange orderId={page.orderId} items={page.items} onBack={back} onDone={(id) => setPages((all) => [...all.slice(0, -1), { name: "order", id }])} />}
+      {page?.name === "customers" && <Customers onBack={back} onOpen={(phone) => open({ name: "customer", phone })} />}
+      {page?.name === "customer" && <Customer key={page.phone} phone={page.phone} onBack={back} onOrder={(id) => open({ name: "order", id })} />}
+      {page?.name === "inbox" && <Inbox start={page.tab} onBack={back} onOrder={(id) => open({ name: "order", id })} />}
       {page?.name === "product" && <ProductEdit key={page.id} id={page.id} onBack={back} />}
       {page?.name === "newProduct" && <ProductNew onBack={back} onDone={(id) => setPages([{ name: "product", id }])} />}
-      {page?.name === "alerts" && <Alerts onBack={back} onOrder={(id) => open({ name: "order", id })} />}
+      {page?.name === "alerts" && <Alerts onBack={back} onOrder={(id) => open({ name: "order", id })} onInbox={(tab) => open({ name: "inbox", tab })} />}
 
       {!page && (
         <View style={[styles.nav, { paddingBottom: insets.bottom + 6 }]}>

@@ -2,18 +2,19 @@ import { useCallback, useEffect, useState } from "react"
 import { Alert, Image, Linking, RefreshControl, ScrollView, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { api } from "./api"
+import type { ExchangeItem } from "./Exchange"
 import { Button, Card, colors, Header, Icon, money, Problem, RoundButton, Sheet, Skeleton, STATUS, T, Tag, Track, useToast, when } from "./ui"
 
 type Order = {
   id: string; orderNumber: string; createdAt: string; status: string; paymentMethod: string; paymentStatus: string
-  name: string; phone: string; address: string; note: string | null; shippingCharge: number; total: number; cod: number; risk: string | null; calls: number
+  name: string; phone: string; address: string; note: string | null; shippingCharge: number; total: number; cod: number; risk: string | null; calls: number; isExchange: boolean; canExchange: boolean; refundDue: number
   courier: { name: string; tracking: string; status: string } | null
-  items: { id: string; name: string; size: string; color: string; quantity: number; price: number; image: string | null }[]
+  items: { id: string; productId: string; variantId: string; awaitingBack: boolean; name: string; size: string; color: string; quantity: number; price: number; image: string | null }[]
 }
 
 const FLOW = ["PENDING", "CONFIRMED", "PROCESSING", "PACKED", "SHIPPED", "DELIVERED"]
 
-export default function OrderDetail({ id, admin, onBack }: { id: string; admin: boolean; onBack: () => void }) {
+export default function OrderDetail({ id, admin, onBack, onCustomer, onOrder, onExchange }: { id: string; admin: boolean; onBack: () => void; onCustomer: (phone: string) => void; onOrder: (id: string) => void; onExchange: (orderId: string, items: ExchangeItem[]) => void }) {
   const [order, setOrder] = useState<Order | null>(null)
   const [error, setError] = useState("")
   const [busy, setBusy] = useState("")
@@ -21,10 +22,17 @@ export default function OrderDetail({ id, admin, onBack }: { id: string; admin: 
   const toast = useToast()
   const bottom = useSafeAreaInsets().bottom
 
+  const [linked, setLinked] = useState<{ id: string; orderNumber: string; label: string }[]>([])
+
   const load = useCallback(() => {
     setError("")
+    if (admin) {
+      api<{ parent: any; exchanges: any[] }>(`/api/admin/orders/${id}/exchange`)
+        .then((r) => setLinked([...(r.parent ? [{ id: r.parent.id, orderNumber: r.parent.orderNumber, label: "Original order" }] : []), ...r.exchanges.map((e) => ({ id: e.id, orderNumber: e.orderNumber, label: "Exchange" }))]))
+        .catch(() => {})
+    }
     return api<Order>(`/api/app/orders/${id}`).then(setOrder).catch((e) => setError(e.message))
-  }, [id])
+  }, [id, admin])
   useEffect(() => { load() }, [load])
 
   if (!order) {
@@ -85,7 +93,10 @@ export default function OrderDetail({ id, admin, onBack }: { id: string; admin: 
         <Card><Track status={order.status} labels />{order.status !== "PENDING" && <T size={13} color={colors.muted}>Now: {STATUS[order.status] ?? order.status}</T>}</Card>
 
         <Card>
-          <T w="bold" size={17}>{order.name}</T>
+          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+            <T w="bold" size={17} style={{ flex: 1 }}>{order.name}</T>
+            {admin && <T w="bold" size={13} color={colors.blue} onPress={() => onCustomer(order.phone)}>History</T>}
+          </View>
           <T selectable>{order.phone}</T>
           <T selectable size={13} color={colors.muted}>{order.address}</T>
           {!!order.note && <T size={13} color={colors.muted}>Note: {order.note}</T>}
@@ -113,6 +124,26 @@ export default function OrderDetail({ id, admin, onBack }: { id: string; admin: 
           <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}><T w="bold">Collect from customer</T><T w="display" size={22}>{money(order.cod)}</T></View>
         </Card>
 
+        {admin && order.canExchange && <Button title="Exchange items" icon="repeat" tone="plain" onPress={() => onExchange(order.id, order.items)} />}
+        {linked.map((l) => <Button key={l.id} title={`${l.label}: ${l.orderNumber}`} icon="link" tone="soft" onPress={() => onOrder(l.id)} />)}
+        {admin && order.isExchange && order.status !== "CANCELLED" && (order.items.some((i) => i.awaitingBack) || order.refundDue > 0) && (
+          <Card>
+            <T w="bold">Exchange follow-up</T>
+            {order.items.filter((i) => i.awaitingBack).map((i) => (
+              <Button key={i.id} title={`Old item for ${i.name} is back`} tone="plain" disabled={!!busy} onPress={() =>
+                Alert.alert("Old item received", "Can it be sold again?", [
+                  { text: "Cancel" },
+                  { text: "Damaged", onPress: () => run("back", "Noted as damaged", () => api(`/api/admin/orders/${order.id}/exchange`, "PATCH", { action: "received", itemId: i.id, resellable: false })) },
+                  { text: "Yes, restock", onPress: () => run("back", "Back in stock", () => api(`/api/admin/orders/${order.id}/exchange`, "PATCH", { action: "received", itemId: i.id, resellable: true })) },
+                ])} />
+            ))}
+            {order.refundDue > 0 && ["BKASH", "NAGAD", "CASH"].map((method) => (
+              <Button key={method} title={`Paid back ${money(order.refundDue)} by ${method === "BKASH" ? "bKash" : method === "NAGAD" ? "Nagad" : "cash"}`} tone="plain" disabled={!!busy} onPress={() =>
+                confirm("Refund paid?", "Send the money first.", () => run("refund", "Refund recorded", () => api(`/api/admin/orders/${order.id}/exchange`, "PATCH", { action: "refund_paid", method })))} />
+            ))}
+          </Card>
+        )}
+
         <Card style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
           <Icon name="truck" />
           <View style={{ flex: 1 }}>
@@ -137,7 +168,7 @@ export default function OrderDetail({ id, admin, onBack }: { id: string; admin: 
       </Sheet>
       <Sheet visible={sheet === "more"} onClose={() => setSheet("")} title="More actions">
         {canAdvance && <Button title={`Mark as ${STATUS[next!].toLowerCase()}`} tone="plain" onPress={() => ask(next!)} />}
-        {admin && open && <Button title="Cancel order" icon="x-circle" tone="danger" onPress={() => { setSheet(""); ask("CANCELLED") }} />}
+        {admin && open && <Button title={order.isExchange ? "Cancel exchange" : "Cancel order"} icon="x-circle" tone="danger" onPress={() => { setSheet(""); ask("CANCELLED") }} />}
       </Sheet>
     </View>
   )

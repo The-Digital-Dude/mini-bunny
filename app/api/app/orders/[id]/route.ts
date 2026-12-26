@@ -36,11 +36,14 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     cod: codAmountFor(order),
     risk: risk?.riskLevel ?? null,
     calls: order._count.statusLogs,
+    isExchange: order.orderType === "EXCHANGE",
+    canExchange: order.orderType !== "EXCHANGE" && (order.status === "DELIVERED" || (order.status === "PARTIALLY_DELIVERED" && order.partialItemsConfirmed)),
+    refundDue: order.exchangeRefundPaidAt ? 0 : Number(order.exchangeRefundAmount ?? 0),
     courier: order.delivery?.consignmentId
       ? { name: order.delivery.courier, tracking: order.delivery.trackingCode, status: order.delivery.status }
       : null,
     items: order.items.map((i) => ({
-      id: i.id, name: i.productName, size: i.size, color: i.color, quantity: i.quantity, price: Number(i.price),
+      id: i.id, productId: i.productId, variantId: i.variantId, awaitingBack: i.exchangeReturnStatus === "PENDING_PICKUP", name: i.productName, size: i.size, color: i.color, quantity: i.quantity, price: Number(i.price),
       image: i.product?.images[0]?.url ?? null,
     })),
   })

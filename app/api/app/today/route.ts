@@ -25,13 +25,18 @@ export async function GET() {
   const week = Array.from({ length: 7 }, (_, i) => new Date(start.getTime() - (6 - i) * 86_400_000))
   if (admin) {
     const settings = await getAlertSettings()
-    const [sales, lowStock, unread, recent] = await Promise.all([
+    const [sales, lowStock, unread, recent, ...inbox] = await Promise.all([
       prisma.order.aggregate({ where: { createdAt: { gte: start }, status: { notIn: ["CANCELLED", "RETURNED"] } }, _sum: { total: true }, _count: true }),
       prisma.productVariant.count({ where: { stock: { lte: settings.lowStock }, product: { isActive: true } } }),
       prisma.adminNotification.count({ where: { readAt: null } }),
       prisma.order.findMany({ where: { createdAt: { gte: week[0] }, status: { notIn: ["CANCELLED", "RETURNED"] } }, select: { createdAt: true, total: true } }),
+      prisma.contactMessage.count({ where: { isReplied: false } }),
+      prisma.reviewQA.count({ where: { answer: null } }),
+      prisma.review.count({ where: { isApproved: false } }),
+      prisma.returnRequest.count({ where: { status: "PENDING" } }),
     ])
     extra = { sales: Number(sales._sum.total ?? 0), orders: sales._count, lowStock, unread,
+      inbox: inbox.reduce((a, b) => a + b, 0),
       week: week.map((from) => ({
         date: from.toISOString(),
         total: recent.filter((o) => o.createdAt >= from && o.createdAt.getTime() < from.getTime() + 86_400_000).reduce((s, o) => s + Number(o.total), 0),

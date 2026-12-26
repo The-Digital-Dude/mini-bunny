@@ -4,9 +4,9 @@ import { api } from "./api"
 import type { OrderFilter } from "./Orders"
 import { Card, colors, day, Header, Icon, IconName, money, Problem, RoundButton, Skeleton, T, Tag, time, todayLong, Track } from "./ui"
 
-type Data = { toConfirm: number; oldest: string | null; toBook: number; held: number; onRoad: number; sales?: number; orders?: number; lowStock?: number; unread?: number; week?: { date: string; total: number }[] }
+type Data = { toConfirm: number; oldest: string | null; toBook: number; held: number; onRoad: number; sales?: number; orders?: number; lowStock?: number; unread?: number; inbox?: number; week?: { date: string; total: number }[] }
 
-export default function Today({ admin, reload, onOrders, onStock, onAlerts, onNewOrder, onNewProduct }: { admin: boolean; reload: number; onOrders: (f: OrderFilter) => void; onStock: () => void; onAlerts: () => void; onNewOrder: () => void; onNewProduct: () => void }) {
+export default function Today({ admin, reload, onOrders, onStock, onAlerts, onNewOrder, onNewProduct, onInbox }: { admin: boolean; reload: number; onOrders: (f: OrderFilter) => void; onStock: () => void; onAlerts: () => void; onNewOrder: () => void; onNewProduct: () => void; onInbox: () => void }) {
   const [data, setData] = useState<Data | null>(null)
   const [error, setError] = useState("")
   const [busy, setBusy] = useState(false)
@@ -24,7 +24,7 @@ export default function Today({ admin, reload, onOrders, onStock, onAlerts, onNe
       <Icon name="chevron-right" />
     </Pressable>
   )
-  const nothing = data && !data.toConfirm && !data.toBook && !data.held && !data.lowStock
+  const nothing = data && !data.toConfirm && !data.toBook && !data.held && !data.lowStock && !data.inbox
 
   const quick: [IconName, string, () => void][] = [
     ["plus", "New order", onNewOrder], ["camera", "Add product", onNewProduct], ["truck", "Book courier", () => onOrders({ view: "book" })], ["tag", "Low stock", onStock],
@@ -72,6 +72,7 @@ export default function Today({ admin, reload, onOrders, onStock, onAlerts, onNe
               <T w="bold" style={{ paddingBottom: 6 }}>Needs you</T>
               {todo(data.toBook, colors.blue, "Book a courier", "Confirmed, not booked", () => onOrders({ view: "book" }))}
               {todo(data.held, colors.red, "Courier holding parcels", "Call the customer", () => onOrders({ view: "held" }))}
+              {todo(data.inbox ?? 0, colors.pink, "Waiting in the inbox", "Messages, questions, reviews, returns", onInbox)}
               {todo(data.lowStock ?? 0, colors.ink, "Sizes low or sold out", "Restock or hide", onStock)}
               {nothing && <View style={{ flexDirection: "row", gap: 10, paddingTop: 8 }}><Icon name="check-circle" color={colors.green} /><T color={colors.muted}>Nothing waiting. All caught up.</T></View>}
             </Card>
