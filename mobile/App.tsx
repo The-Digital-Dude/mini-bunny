@@ -1,22 +1,30 @@
 import { useEffect, useState } from "react"
-import { ActivityIndicator, AppState, BackHandler, Pressable, StyleSheet, Text, View } from "react-native"
-import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context"
+import { ActivityIndicator, AppState, BackHandler, KeyboardAvoidingView, Pressable, StyleSheet, View } from "react-native"
+import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context"
 import { StatusBar } from "expo-status-bar"
 import * as Updates from "expo-updates"
+import { useFonts } from "expo-font"
+import { HindSiliguri_400Regular, HindSiliguri_500Medium, HindSiliguri_700Bold } from "@expo-google-fonts/hind-siliguri"
+import { Nunito_800ExtraBold, Nunito_900Black } from "@expo-google-fonts/nunito"
 import { api } from "./src/api"
 import { supabase } from "./src/supabase"
+import { forgetPush, onAlertTap, registerPush } from "./src/push"
 import SignIn from "./src/SignIn"
-import Orders from "./src/Orders"
+import Today from "./src/Today"
+import Orders, { type OrderFilter } from "./src/Orders"
 import OrderDetail from "./src/OrderDetail"
 import NewOrder from "./src/NewOrder"
 import Products from "./src/Products"
 import ProductEdit from "./src/ProductEdit"
 import ProductNew from "./src/ProductNew"
-import { Button, colors } from "./src/ui"
+import Alerts from "./src/Alerts"
+import More from "./src/More"
+import { Button, colors, Icon, IconName, T, ToastProvider } from "./src/ui"
 
-type Me = { name: string | null; email: string; role: "ADMIN" | "STAFF" }
-type Tab = "orders" | "new" | "products"
-const TABS: [Tab, string][] = [["orders", "Orders"], ["new", "New order"], ["products", "Products"]]
+export type Me = { name: string | null; email: string; role: "ADMIN" | "STAFF" }
+type Tab = "today" | "orders" | "new" | "products" | "more"
+type Page = { name: "order" | "product"; id: string } | { name: "alerts" | "newProduct" }
+const TABS: [Tab, IconName, string][] = [["today", "home", "Today"], ["orders", "package", "Orders"], ["new", "plus", "New order"], ["products", "tag", "Products"], ["more", "menu", "More"]]
 
 /** Fetches a newer version of the app, if one was published, and restarts into it. */
 async function takeUpdate() {
@@ -31,19 +39,36 @@ async function takeUpdate() {
 }
 
 export default function App() {
+  const [fonts, fontError] = useFonts({ HindSiliguri_400Regular, HindSiliguri_500Medium, HindSiliguri_700Bold, Nunito_800ExtraBold, Nunito_900Black })
+  // only at start-up, so nobody loses something half typed
+  useEffect(() => { takeUpdate() }, [])
+  if (!fonts && !fontError) return <View style={[styles.centre, { backgroundColor: colors.navy }]} />
+  return (
+    <SafeAreaProvider>
+      <StatusBar style="light" />
+      <ToastProvider><Shell /></ToastProvider>
+    </SafeAreaProvider>
+  )
+}
+
+function Shell() {
+  const insets = useSafeAreaInsets()
   const [userId, setUserId] = useState<string | null | undefined>(undefined)
   const [me, setMe] = useState<Me | null>(null)
   const [problem, setProblem] = useState("")
   const [refused, setRefused] = useState("")
   const [attempt, setAttempt] = useState(0)
-  const [open, setOpen] = useState<string | null>(null)
+  const [tab, setTab] = useState<Tab>("today")
+  const [pages, setPages] = useState<Page[]>([])
   const [reload, setReload] = useState(0)
-  const [tab, setTab] = useState<Tab>("orders")
-  // an open product id, or "new" for the add-product screen
-  const [product, setProduct] = useState<string | null>(null)
+  const [filter, setFilter] = useState<OrderFilter>({})
+  const [productView, setProductView] = useState("")
+  const [alertProblem, setAlertProblem] = useState("")
+  const page = pages[pages.length - 1]
 
-  // only at start-up, so nobody loses something half typed
-  useEffect(() => { takeUpdate() }, [])
+  const open = (p: Page) => setPages((all) => [...all, p])
+  const back = () => { setPages((all) => all.slice(0, -1)); setReload((n) => n + 1) }
+  const go = (t: Tab) => { setTab(t); setPages([]); setReload((n) => n + 1) }
 
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((_event, session) => setUserId(session?.user.id ?? null))
@@ -55,9 +80,8 @@ export default function App() {
   useEffect(() => {
     setMe(null)
     setProblem("")
-    setOpen(null)
-    setProduct(null)
-    setTab("orders")
+    setPages([])
+    setTab("today")
     if (!userId) return
     api<Me>("/api/app/me").then(setMe).catch(async (e) => {
       if (/forbidden/i.test(e.message)) {
@@ -67,82 +91,83 @@ export default function App() {
     })
   }, [userId, attempt])
 
-  const close = () => {
-    setOpen(null)
-    setProduct(null)
-    setReload((n) => n + 1)
-  }
-
   useEffect(() => {
-    const back = BackHandler.addEventListener("hardwareBackPress", () => {
-      if (!open && !product) return false
-      close()
+    const listener = BackHandler.addEventListener("hardwareBackPress", () => {
+      if (pages.length) back()
+      else if (tab !== "today") go("today")
+      else return false
       return true
     })
-    return () => back.remove()
-  }, [open, product])
+    return () => listener.remove()
+  }, [pages.length, tab])
 
-  const signOut = () => { setRefused(""); supabase.auth.signOut() }
+  useEffect(() => {
+    if (!me) return
+    registerPush().then(setAlertProblem)
+    return onAlertTap((orderId) => {
+      setPages([orderId ? { name: "order", id: orderId } : { name: "alerts" }])
+      setReload((n) => n + 1)
+    })
+  }, [me])
+
+  const signOut = async () => { setRefused(""); await forgetPush(); await supabase.auth.signOut() }
+
+  if (userId === null) return <SignIn message={refused} />
+  if (!me) {
+    return (
+      <View style={[styles.centre, { backgroundColor: colors.paper }]}>
+        {problem ? (
+          <>
+            <T color={colors.red} style={{ textAlign: "center" }}>{problem}</T>
+            <Button title="Try again" onPress={() => setAttempt((n) => n + 1)} />
+            <Button title="Sign out" tone="plain" onPress={signOut} />
+          </>
+        ) : <ActivityIndicator color={colors.navy} size="large" />}
+      </View>
+    )
+  }
+
+  const admin = me.role === "ADMIN"
+  const tabs = admin ? TABS : TABS.filter(([t]) => t === "today" || t === "orders" || t === "more")
+  const show = (t: Tab) => [{ flex: 1 }, tab !== t && { display: "none" as const }]
 
   return (
-    <SafeAreaProvider>
-      <SafeAreaView style={styles.screen}>
-        <StatusBar style="dark" />
-        {userId === null ? (
-          <SignIn message={refused} />
-        ) : !me ? (
-          <View style={styles.centre}>
-            {problem ? (
-              <>
-                <Text style={{ color: colors.red, textAlign: "center" }}>{problem}</Text>
-                <Button title="Try again" onPress={() => setAttempt((n) => n + 1)} />
-                <Button title="Sign out" tone="plain" onPress={signOut} />
-              </>
-            ) : <ActivityIndicator color={colors.navy} size="large" />}
-          </View>
-        ) : (
-          <>
-            <View style={styles.header}>
-              {open || product ? (
-                <Pressable accessibilityRole="button" onPress={close} style={styles.headerButton}><Text style={styles.link}>‹ Back</Text></Pressable>
-              ) : <Text style={styles.title}>{TABS.find(([t]) => t === tab)![1]}</Text>}
-              <Pressable accessibilityRole="button" onPress={signOut} style={styles.headerButton}><Text style={styles.link}>Sign out</Text></Pressable>
-            </View>
-            {/* screens stay mounted so lists keep their place and a half-typed order is not lost */}
-            <View style={[{ flex: 1 }, open || product ? { display: "none" } : null]}>
-              <View style={[{ flex: 1 }, tab !== "orders" ? { display: "none" } : null]}><Orders onOpen={setOpen} reload={reload} /></View>
-              {me.role === "ADMIN" && (
-                <>
-                  <View style={[{ flex: 1 }, tab !== "new" ? { display: "none" } : null]}><NewOrder onDone={(id) => { setReload((n) => n + 1); setTab("orders"); setOpen(id) }} /></View>
-                  {tab === "products" && <Products onOpen={setProduct} onNew={() => setProduct("new")} reload={reload} />}
-                </>
-              )}
-            </View>
-            {open && <OrderDetail id={open} admin={me.role === "ADMIN"} />}
-            {product === "new" ? <ProductNew onDone={(id) => setProduct(id)} /> : product ? <ProductEdit key={product} id={product} /> : null}
-            {me.role === "ADMIN" && !open && !product && (
-              <View style={styles.tabs}>
-                {TABS.map(([t, label]) => (
-                  <Pressable key={t} accessibilityRole="tab" accessibilityState={{ selected: tab === t }} onPress={() => setTab(t)} style={styles.tab}>
-                    <Text style={{ fontWeight: "700", color: tab === t ? colors.navy : colors.muted }}>{label}</Text>
-                  </Pressable>
-                ))}
-              </View>
-            )}
-          </>
-        )}
-      </SafeAreaView>
-    </SafeAreaProvider>
+    <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: colors.paper }}>
+      {/* tabs stay mounted so lists keep their place and a half-typed order is not lost */}
+      <View style={{ flex: 1, display: page ? "none" : "flex" }}>
+        <View style={show("today")}>
+          <Today admin={admin} reload={reload} onAlerts={() => open({ name: "alerts" })}
+            onOrders={(f) => { setFilter(f); go("orders") }} onStock={() => { setProductView("low"); go("products") }}
+            onNewOrder={() => go("new")} onNewProduct={() => open({ name: "newProduct" })} />
+        </View>
+        <View style={show("orders")}><Orders filter={filter} setFilter={setFilter} reload={reload} onOpen={(id) => open({ name: "order", id })} /></View>
+        {admin && <View style={show("new")}><NewOrder active={tab === "new" && !page} onDone={(id) => { go("orders"); open({ name: "order", id }) }} /></View>}
+        {admin && <View style={show("products")}><Products view={productView} setView={setProductView} reload={reload} onOpen={(id) => open({ name: "product", id })} onNew={() => open({ name: "newProduct" })} /></View>}
+        <View style={show("more")}><More me={me} alertProblem={alertProblem} onSignOut={signOut} /></View>
+      </View>
+
+      {page?.name === "order" && <OrderDetail key={page.id} id={page.id} admin={admin} onBack={back} />}
+      {page?.name === "product" && <ProductEdit key={page.id} id={page.id} onBack={back} />}
+      {page?.name === "newProduct" && <ProductNew onBack={back} onDone={(id) => setPages([{ name: "product", id }])} />}
+      {page?.name === "alerts" && <Alerts onBack={back} onOrder={(id) => open({ name: "order", id })} />}
+
+      {!page && (
+        <View style={[styles.nav, { paddingBottom: insets.bottom + 6 }]}>
+          {tabs.map(([t, icon, label]) => (
+            <Pressable key={t} accessibilityRole="tab" accessibilityState={{ selected: tab === t }} onPress={() => (t === tab ? setReload((n) => n + 1) : go(t))} style={styles.tab}>
+              {t === "new" ? <View style={styles.fab}><Icon name={icon} size={28} color="#fff" /></View> : <Icon name={icon} color={tab === t ? colors.blue : colors.muted} />}
+              <T w="medium" size={11} color={tab === t ? colors.blue : colors.muted}>{label}</T>
+            </Pressable>
+          ))}
+        </View>
+      )}
+    </KeyboardAvoidingView>
   )
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg },
   centre: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24, gap: 14 },
-  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 14, paddingVertical: 4 },
-  headerButton: { minHeight: 44, justifyContent: "center" },
-  title: { fontSize: 22, fontWeight: "800", color: colors.navy },
-  link: { color: colors.blue, fontWeight: "700" },
-  tabs: { flexDirection: "row", borderTopWidth: 1, borderColor: colors.line, backgroundColor: colors.card },
-  tab: { flex: 1, minHeight: 52, alignItems: "center", justifyContent: "center" },
+  nav: { flexDirection: "row", alignItems: "flex-end", paddingTop: 8, backgroundColor: colors.card, borderTopWidth: 1, borderColor: colors.line },
+  tab: { flex: 1, alignItems: "center", gap: 3, minHeight: 48, justifyContent: "flex-end" },
+  fab: { width: 58, height: 58, borderRadius: 20, backgroundColor: colors.blue, alignItems: "center", justifyContent: "center", marginTop: -26, borderWidth: 4, borderColor: colors.card },
 })

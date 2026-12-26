@@ -1,6 +1,7 @@
 import prisma from "@/lib/prisma"
 import { parseAlertSettings, type AlertSettings } from "@/lib/alertSettings"
 import { sendMail } from "@/lib/email"
+import { sendAppPush } from "@/lib/appPush"
 
 export type Alert = { id: string; type: string; title: string; message: string; href: string; severity: string }
 
@@ -39,6 +40,9 @@ async function currentAlerts(s: AlertSettings): Promise<Alert[]> {
   // one summary each, so a large backlog does not flood the bell
   if (unbooked.length) add("stuck-book", "stuck", `${unbooked.length} order(s) not booked`, `Confirmed over ${s.bookDays} day(s) ago with no courier`, "/admin/orders?status=CONFIRMED")
   if (unfinished.length) add("stuck-ship", "stuck", `${unfinished.length} parcel(s) with no result`, `Shipped over ${s.shipDays} day(s) ago`, "/admin/orders?status=SHIPPED")
+
+  const unreadContact = await prisma.contactMessage.count({ where: { isRead: false } })
+  if (unreadContact) add("contact", "message", `${unreadContact} unread message(s)`, "From the contact form", "/admin/contact", "info")
 
   const active = { product: { isActive: true } }
   const [outCount, lowCount, returns, exchangeItems, refunds, gifts, reviews, questions, stockAsks, carts] = await Promise.all([
@@ -85,6 +89,7 @@ export async function syncAlerts() {
     })
     if (r.count) added.push(a)
   }
+  await sendAppPush(added).catch((e) => console.error("App notification failed", e))
   const important = added.filter((a) => a.severity === "danger" || a.type === "order")
   if (!settings.email || !important.length) return
   const to = (await prisma.setting.findUnique({ where: { key: "support_email" } }))?.value

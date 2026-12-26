@@ -1,18 +1,24 @@
 import { useCallback, useEffect, useState } from "react"
-import { Alert, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native"
+import { Alert, Pressable, ScrollView, Switch, View } from "react-native"
+import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { api } from "./api"
 import PhotoRow from "./PhotoRow"
 import { Product, variantLabel } from "./types"
-import { Button, Card, colors, Field } from "./ui"
+import { Button, Card, colors, Field, Header, Icon, Problem, Skeleton, Stepper, T, useToast } from "./ui"
 
-export default function ProductEdit({ id }: { id: string }) {
+type Added = { size: string; color: string; stock: string }
+
+export default function ProductEdit({ id, onBack }: { id: string; onBack: () => void }) {
   const [product, setProduct] = useState<Product | null>(null)
   const [error, setError] = useState("")
   const [name, setName] = useState("")
   const [price, setPrice] = useState("")
   const [active, setActive] = useState(true)
-  const [stock, setStock] = useState<Record<string, string>>({})
+  const [stock, setStock] = useState<Record<string, number>>({})
+  const [added, setAdded] = useState<Added[]>([])
   const [busy, setBusy] = useState(false)
+  const toast = useToast()
+  const bottom = useSafeAreaInsets().bottom
 
   const load = useCallback(async () => {
     setError("")
@@ -22,7 +28,8 @@ export default function ProductEdit({ id }: { id: string }) {
       setName(p.name)
       setPrice(String(p.price))
       setActive(p.isActive)
-      setStock(Object.fromEntries(p.variants.map((v) => [v.id, String(v.stock)])))
+      setStock(Object.fromEntries(p.variants.map((v) => [v.id, v.stock])))
+      setAdded([])
     } catch (e: any) {
       setError(e.message)
     }
@@ -31,71 +38,89 @@ export default function ProductEdit({ id }: { id: string }) {
 
   if (!product) {
     return (
-      <View style={{ padding: 20, gap: 12 }}>
-        <Text style={{ color: error ? colors.red : colors.muted }}>{error || "Loading…"}</Text>
-        {!!error && <Button title="Try again" tone="plain" onPress={load} />}
+      <View style={{ flex: 1 }}>
+        <Header title="Product" onBack={onBack} />
+        <View style={{ padding: 14 }}>{error ? <Problem text={error} onRetry={load} /> : <Skeleton rows={3} height={120} />}</View>
       </View>
     )
   }
 
+  const patch = (body: object) => api(`/api/app/products/${id}`, "PATCH", body)
+  const confirm = (title: string, message: string, then: () => void) => Alert.alert(title, message, [{ text: "No" }, { text: "Yes", onPress: then }])
+
   async function save() {
-    const variants = product!.variants
-      .filter((v) => stock[v.id] !== String(v.stock))
-      .map((v) => ({ id: v.id, stock: Number(stock[v.id] || NaN), was: v.stock }))
-    if (variants.some((v) => !Number.isInteger(v.stock) || v.stock < 0)) return Alert.alert("Check the stock", "Every stock box needs a whole number.")
+    const variants = product!.variants.filter((v) => stock[v.id] !== v.stock).map((v) => ({ id: v.id, stock: stock[v.id], was: v.stock }))
     setBusy(true)
     try {
-      await api(`/api/app/products/${id}`, "PATCH", {
+      await patch({
         // only what was changed is sent
         ...(name !== product!.name ? { name } : {}),
         ...(Number(price) !== product!.price ? { price: Number(price) } : {}),
         ...(active !== product!.isActive ? { isActive: active } : {}),
         variants,
+        addVariants: added.map((a) => ({ size: a.size, color: a.color, stock: Number(a.stock) || 0 })),
       })
-      Alert.alert("Saved")
+      toast("Saved")
+      await load()
     } catch (e: any) {
-      Alert.alert("Not saved", e.message)
+      toast(e.message, true)
     }
-    await load()
     setBusy(false)
   }
 
+  // photos and removals are saved straight away; only that part is refreshed, so typed changes stay
+  const removePhoto = (url: string) => confirm("Remove this photo?", "It disappears from the shop.", async () => {
+    try {
+      await patch({ removeImages: [url] })
+      setProduct((p) => (p ? { ...p, images: p.images.filter((u) => u !== url) } : p))
+      toast("Photo removed")
+    } catch (e: any) { toast(e.message, true) }
+  })
+  const removeSize = (variantId: string, label: string) => confirm(`Remove ${label}?`, "This size is deleted from the product.", async () => {
+    try {
+      await patch({ removeVariants: [variantId] })
+      setProduct((p) => (p ? { ...p, variants: p.variants.filter((v) => v.id !== variantId) } : p))
+      toast("Size removed")
+    } catch (e: any) { toast(e.message, true) }
+  })
+  const change = (i: number, value: Partial<Added>) => setAdded((all) => all.map((a, j) => (j === i ? { ...a, ...value } : a)))
+
   return (
-    <ScrollView contentContainerStyle={{ padding: 14, gap: 12 }} keyboardShouldPersistTaps="handled">
-      <Card>
-        {/* photos are saved straight away; reloading would lose typed changes, so only the list is updated */}
-        <PhotoRow urls={product.images} onAdd={async (added) => {
-          await api(`/api/app/products/${id}`, "PATCH", { addImages: added })
-          setProduct((p) => (p ? { ...p, images: [...p.images, ...added] } : p))
+    <View style={{ flex: 1 }}>
+      <Header title={product.name} sub={product.category} onBack={onBack} />
+      <ScrollView contentContainerStyle={{ padding: 14, gap: 10 }} keyboardShouldPersistTaps="handled">
+        <PhotoRow urls={product.images} onRemove={removePhoto} onAdd={async (urls) => {
+          await patch({ addImages: urls })
+          setProduct((p) => (p ? { ...p, images: [...p.images, ...urls] } : p))
         }} />
-      </Card>
-      <Card>
         <Field label="Name" value={name} onChangeText={setName} multiline />
         <Field label="Price (৳)" value={price} onChangeText={setPrice} keyboardType="number-pad" />
-        <View style={styles.line}><Text style={styles.name}>Show in shop</Text><Switch value={active} onValueChange={setActive} /></View>
-      </Card>
-      <Card>
-        <Text style={styles.name}>Stock</Text>
-        {product.variants.length === 0 && <Text style={styles.muted}>No sizes yet. Add them on the website.</Text>}
-        {product.variants.map((v) => (
-          <View key={v.id} style={styles.line}>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.body}>{variantLabel(v)}</Text>
-              <Text style={styles.muted}>{v.sku}</Text>
+        <Card style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+          <View><T w="bold">Show in shop</T><T size={13} color={colors.muted}>{active ? "Customers can see it" : "Hidden from customers"}</T></View>
+          <Switch value={active} onValueChange={setActive} trackColor={{ true: colors.blue }} accessibilityLabel="Show in shop" />
+        </Card>
+        <Card>
+          <T w="bold">Stock</T>
+          {product.variants.map((v) => (
+            <View key={v.id} style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+              <View style={{ flex: 1 }}><T>{variantLabel(v)}</T><T size={11} color={colors.muted} numberOfLines={1}>{v.sku}</T></View>
+              <Stepper label={`stock for ${variantLabel(v)}`} value={stock[v.id] ?? 0} onChange={(n) => setStock((s) => ({ ...s, [v.id]: n }))} />
+              <Pressable accessibilityRole="button" accessibilityLabel={`Remove ${variantLabel(v)}`} onPress={() => removeSize(v.id, variantLabel(v))} hitSlop={8}><Icon name="trash-2" size={18} color={colors.muted} /></Pressable>
             </View>
-            <TextInput accessibilityLabel={`Stock for ${variantLabel(v)}`} style={styles.stock} keyboardType="number-pad" selectTextOnFocus value={stock[v.id] ?? ""} onChangeText={(t) => setStock((s) => ({ ...s, [v.id]: t }))} />
-          </View>
-        ))}
-      </Card>
-      <Button title="Save changes" busy={busy} onPress={save} />
-    </ScrollView>
+          ))}
+          {added.map((a, i) => (
+            <View key={i} style={{ flexDirection: "row", gap: 8 }}>
+              <View style={{ flex: 1 }}><Field label="New size" value={a.size} onChangeText={(t) => change(i, { size: t })} /></View>
+              <View style={{ flex: 1 }}><Field label="Colour" value={a.color} onChangeText={(t) => change(i, { color: t })} /></View>
+              <View style={{ width: 72 }}><Field label="Stock" value={a.stock} keyboardType="number-pad" onChangeText={(t) => change(i, { stock: t.replace(/\D/g, "") })} /></View>
+            </View>
+          ))}
+          <Button title="Add a size" icon="plus" tone="plain" onPress={() => setAdded((all) => [...all, { size: "", color: "", stock: "" }])} />
+        </Card>
+      </ScrollView>
+      <View style={{ padding: 14, paddingBottom: bottom + 12, backgroundColor: colors.card, borderTopWidth: 1, borderColor: colors.line }}>
+        <Button title="Save changes" busy={busy} onPress={save} />
+      </View>
+    </View>
   )
 }
-
-const styles = StyleSheet.create({
-  line: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 },
-  name: { fontSize: 15, fontWeight: "700", color: colors.navy },
-  body: { fontSize: 14, color: colors.navy },
-  muted: { fontSize: 12, color: colors.muted },
-  stock: { width: 90, minHeight: 44, borderWidth: 1, borderColor: colors.line, borderRadius: 12, textAlign: "center", color: colors.navy, fontSize: 16 },
-})

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "308235473910",
+    "project_id": "mini-bunny-admin",
+    "storage_bucket": "mini-bunny-admin.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:308235473910:android:c50587b97abe5ae93eedd7",
+        "android_client_info": {
+          "package_name": "com.minibunnybd.admin"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBAtjkXO6lkcX7fpoqVisutwWG38gAlhN8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

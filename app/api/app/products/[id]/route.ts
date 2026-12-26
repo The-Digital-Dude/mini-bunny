@@ -48,6 +48,15 @@ async function PATCH_handler(req: Request, { params }: Params) {
   }
   const images: string[] = Array.isArray(body.addImages) ? body.addImages.filter((u: unknown) => typeof u === "string" && u.startsWith("https://")) : []
   const nextOrder = Math.max(-1, ...before.images.map((i) => i.sortOrder)) + 1
+  const removeImages: string[] = Array.isArray(body.removeImages) ? body.removeImages.filter((u: unknown) => typeof u === "string") : []
+  const added: { size: string; color: string; stock: number }[] = Array.isArray(body.addVariants) ? body.addVariants.slice(0, 20) : []
+  if (added.some((v) => !Number.isInteger(v.stock) || v.stock < 0)) return NextResponse.json({ error: "Stock must be a whole number" }, { status: 400 })
+
+  // a size that has been ordered stays, or past orders would lose it
+  const removeIds: string[] = Array.isArray(body.removeVariants) ? body.removeVariants.filter((u: unknown) => typeof u === "string") : []
+  if (removeIds.length && (await prisma.orderItem.count({ where: { variantId: { in: removeIds } } }))) {
+    return NextResponse.json({ error: "That size has orders. Set its stock to 0 instead." }, { status: 409 })
+  }
 
   try {
     await prisma.$transaction(async (tx) => {
@@ -56,6 +65,14 @@ async function PATCH_handler(req: Request, { params }: Params) {
         if (done.count !== 1) throw new Changed()
         await logStockAdjustment(tx, v.id, v.was, v.stock, "app")
       }
+      if (removeIds.length) await tx.productVariant.deleteMany({ where: { id: { in: removeIds }, productId: id } })
+      for (const [i, v] of added.entries()) {
+        const size = String(v.size || "").trim().slice(0, 40) || "One Size"
+        const color = String(v.color || "").trim().slice(0, 40) || "Default"
+        const sku = `${id.slice(-8)}-${size}-${color}-${Date.now().toString(36)}-${i}`.toUpperCase().replace(/\s+/g, "-")
+        await tx.productVariant.create({ data: { productId: id, size, color, stock: v.stock, sku } })
+      }
+      if (removeImages.length) await tx.productImage.deleteMany({ where: { productId: id, url: { in: removeImages } } })
       if (Object.keys(data).length) await tx.product.update({ where: { id }, data })
       if (images.length) await tx.productImage.createMany({ data: images.map((url, i) => ({ productId: id, url, alt: "", sortOrder: nextOrder + i })) })
     })

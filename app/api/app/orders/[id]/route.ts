@@ -13,6 +13,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     where: { id },
     include: {
       delivery: true,
+      _count: { select: { statusLogs: { where: { note: { startsWith: "Call:" } } } } },
       items: { include: { product: { select: { images: { take: 1, orderBy: { sortOrder: "asc" }, select: { url: true } } } } } },
     },
   })
@@ -34,6 +35,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     total: Number(order.total),
     cod: codAmountFor(order),
     risk: risk?.riskLevel ?? null,
+    calls: order._count.statusLogs,
     courier: order.delivery?.consignmentId
       ? { name: order.delivery.courier, tracking: order.delivery.trackingCode, status: order.delivery.status }
       : null,

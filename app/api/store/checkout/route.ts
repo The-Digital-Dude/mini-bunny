@@ -1,5 +1,6 @@
 import { nextOrderNumber } from "@/lib/orderNumber"
-import { NextResponse } from "next/server"
+import { NextResponse, after } from "next/server"
+import { syncAlerts } from "@/lib/adminNotifications"
 import { takeStock } from "@/lib/stock"
 import { auth } from "@/lib/auth"
 import { deliveryDates } from "@/lib/deliveryDates"
@@ -427,6 +428,9 @@ export async function POST(req: Request) {
 
       sendWhatsAppMessage(address.phone, waMessage).catch(() => {})
     }
+
+    // the bell and the admin app hear about it at once, after the customer has their answer
+    after(() => syncAlerts().catch((e) => console.error("Alert sync failed", e)))
 
     // Send admin new-order notification (fire-and-forget)
     sendAdminNewOrder({

@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mini Bunny Admin: redesign mockups</title>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#F2F6FA;--card:#fff;--ink:#10243A;--muted:#5B6B7F;--line:#E3EAF2;--blue:#1F74B2;--navy:#0D3B66;--blush:#F7A1B3;--fur:#FDF0E6;--green:#167A52;--red:#B4232F;--soft-blue:#E4F0FA;--soft-green:#E2F4EC;--soft-red:#FCE9EB;--soft-pink:#FDE8EE;
+  --head-bg:var(--paper);--head-ink:var(--ink);--head-sub:var(--muted)}
+body.navy{--head-bg:var(--navy);--head-ink:#fff;--head-sub:#BBD3EA}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:15px/1.45 "Hind Siliguri",system-ui,sans-serif;background:#DCE5EE;color:var(--ink);padding:24px}
+h1{font:900 26px Nunito,sans-serif}
+.intro{max-width:760px;margin-bottom:8px}
+.switch{display:flex;gap:8px;margin:14px 0 24px}
+.switch button{font:700 14px "Hind Siliguri",system-ui,sans-serif;border:1px solid #9DB0C4;background:#fff;color:var(--ink);border-radius:999px;padding:9px 18px;cursor:pointer}
+.switch button[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}
+.grid{display:flex;flex-wrap:wrap;gap:32px}
+figure{width:360px}
+figcaption{margin-top:10px;font-size:13px;color:#33475C}
+figcaption b{display:block;font:800 16px Nunito;color:var(--ink)}
+.phone{width:360px;height:740px;background:var(--paper);border-radius:36px;border:8px solid #14212F;overflow:hidden;display:flex;flex-direction:column}
+.head{background:var(--head-bg);color:var(--head-ink);padding:18px 18px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.head h2{font:900 24px/1.15 Nunito}
+.head p{font-size:13px;color:var(--head-sub)}
+.body{flex:1;overflow:auto;padding:6px 14px 16px;display:flex;flex-direction:column;gap:10px}
+svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.round{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--card);color:var(--navy);position:relative}
+.dot{position:absolute;top:8px;right:8px;width:9px;height:9px;border-radius:9px;background:#E0426E;border:2px solid #fff}
+.card{background:var(--card);border-radius:18px;padding:14px}
+.row{display:flex;align-items:center;gap:10px}
+.between{justify-content:space-between}
+.grow{flex:1;min-width:0}
+.num{font-family:Nunito;font-weight:900;font-variant-numeric:tabular-nums}
+.mut{color:var(--muted);font-size:13px}
+.strong{font-weight:700}
+.thumb{width:50px;height:50px;border-radius:14px;background:var(--fur);display:grid;place-items:center;font-size:24px;flex:none}
+.tag{font-size:12px;font-weight:700;border-radius:999px;padding:2px 10px;white-space:nowrap}
+.t-new{background:var(--soft-pink);color:#A32450}.t-ok{background:var(--soft-blue);color:var(--navy)}.t-done{background:var(--soft-green);color:var(--green)}.t-bad{background:var(--soft-red);color:var(--red)}
+/* the signature: every order shows where its parcel is */
+.track{display:flex;gap:4px;margin-top:10px}
+.track i{flex:1;height:5px;border-radius:5px;background:var(--line)}
+.track i.on{background:var(--blue)}
+.track.bad i.on{background:var(--red)}
+.steps{display:flex;justify-content:space-between;margin-top:6px;font-size:11px;color:var(--muted)}
+.steps b{color:var(--blue)}
+.btn{min-height:48px;border-radius:15px;border:0;display:flex;align-items:center;justify-content:center;gap:8px;font:700 15px "Hind Siliguri",system-ui,sans-serif;background:var(--navy);color:#fff;padding:0 16px}
+.btn.plain{background:var(--card);color:var(--navy);border:1.5px solid var(--line)}
+.btn.soft{background:var(--soft-blue);color:var(--navy)}
+.dock{background:var(--card);border-top:1px solid var(--line);padding:10px 14px;display:flex;gap:8px}
+.nav{background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding:6px 4px 10px;align-items:end}
+.nav div{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:600;color:var(--muted)}
+.nav .on{color:var(--blue)}
+.nav .fab{width:56px;height:56px;border-radius:20px;background:var(--blue);color:#fff;display:grid;place-items:center;margin-top:-24px;border:4px solid var(--card)}
+.chips{display:flex;gap:8px;overflow:hidden}
+.chip{border-radius:999px;background:var(--card);border:1.5px solid var(--line);padding:7px 13px;font-size:13px;font-weight:700;white-space:nowrap}
+.chip.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.search{min-height:48px;background:var(--card);border:1.5px solid var(--line);border-radius:15px;display:flex;align-items:center;gap:10px;padding:0 14px;color:var(--muted)}
+.day{font:800 13px Nunito;color:var(--muted);margin-top:4px}
+.todo{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.todo:last-child{border:0;padding-bottom:2px}
+.todo .num{font-size:24px;width:44px;text-align:center}
+.field{background:var(--card);border:1.5px solid var(--line);border-radius:15px;padding:7px 14px}
+.field span{display:block;font-size:12px;color:var(--muted);font-weight:600}
+.wizard{display:flex;gap:6px;padding:0 18px 10px;background:var(--head-bg)}
+.wizard div{flex:1;font-size:12px;font-weight:700;color:var(--head-sub);border-top:4px solid var(--line);padding-top:5px}
+.wizard div.on{border-color:var(--blush);color:var(--head-ink)}
+.qty{display:flex;align-items:center;gap:10px}
+.qty i{width:36px;height:36px;border-radius:12px;background:var(--soft-blue);display:grid;place-items:center;font-style:normal;font-weight:900;font-size:18px}
+.tile{background:var(--card);border-radius:18px;padding:10px}
+.tile .pic{height:104px;border-radius:12px;background:var(--fur);display:grid;place-items:center;font-size:44px;margin-bottom:8px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sheet{margin-top:auto;background:var(--card);border-radius:26px 26px 0 0;padding:14px 16px 16px;display:flex;flex-direction:column;gap:10px}
+.grab{width:42px;height:5px;border-radius:5px;background:var(--line);margin:0 auto}
+</style>
+</head>
+<body>
+<div class="intro">
+  <h1>Mini Bunny Admin: proposed redesign</h1>
+  <p>Pictures of the plan, not the working app. All names, numbers and products are made up. Choose a header style, then tell me what to change.</p>
+</div>
+<div class="switch" role="group" aria-label="Header style">
+  <button id="a" aria-pressed="true">A: Light header</button>
+  <button id="b" aria-pressed="false">B: Navy header</button>
+</div>
+<div class="grid" id="grid"></div>
+
+<script>
+const I={
+home:'<path d="M3 10.5 12 3l9 7.5V21H3z"/>',box:'<path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/>',
+plus:'<path d="M12 5v14M5 12h14"/>',tag:'<path d="M3 12V3h9l9 9-9 9z"/><circle cx="8" cy="8" r="1.5"/>',more:'<path d="M4 6h16M4 12h16M4 18h16"/>',
+bell:'<path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4zM10 21h4"/>',phone:'<path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"/>',
+chat:'<path d="M21 12a8 8 0 0 1-12 7l-6 2 2-6A8 8 0 1 1 21 12z"/>',truck:'<path d="M2 6h11v10H2zM13 10h5l3 3v3h-8"/><circle cx="6" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>',
+search:'<circle cx="11" cy="11" r="7"/><path d="m21 21-4.5-4.5"/>',back:'<path d="M15 5l-7 7 7 7"/>',cam:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+paste:'<path d="M9 4h6v3H9zM7 5H5v16h14V5h-2"/>',check:'<path d="m5 13 4 4L19 7"/>',right:'<path d="m9 5 7 7-7 7"/>'};
+const ic=n=>`<svg viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
+const nav=on=>`<div class="nav">${[['home','Today'],['box','Orders']].map(([i,l])=>`<div class="${on===l?'on':''}">${ic(i)}${l}</div>`).join('')}<div><span class="fab">${ic('plus')}</span>New order</div>${[['tag','Products'],['more','More']].map(([i,l])=>`<div class="${on===l?'on':''}">${ic(i)}${l}</div>`).join('')}</div>`;
+const head=(title,sub,right='',back=false)=>`<div class="head">${back?`<span class="round">${ic('back')}</span>`:''}<div class="grow"><h2>${title}</h2>${sub?`<p>${sub}</p>`:''}</div>${right}</div>`;
+const bell=`<span class="round">${ic('bell')}<span class="dot"></span></span>`;
+const track=(n,bad)=>`<div class="track ${bad?'bad':''}">${[1,2,3,4,5].map(i=>`<i class="${i<=n?'on':''}"></i>`).join('')}</div>`;
+const order=(pic,name,items,total,tag,cls,n,meta)=>`<div class="card"><div class="row"><div class="thumb">${pic}</div><div class="grow"><div class="row between"><span class="strong">${name}</span><span class="num">${total}</span></div><div class="mut">${items}</div><div class="row between"><span class="mut">${meta}</span><span class="tag ${cls}">${tag}</span></div></div></div>${track(n,cls==='t-bad')}</div>`;
+
+const screens=[
+['Today','New home screen. What needs doing, biggest job first. Tap a line to open exactly those orders.',
+ head('Today','Saturday 26 December',bell)+`<div class="body">
+ <div class="card"><div class="mut">Sold today</div><div class="row between"><span class="num" style="font-size:34px">৳12,480</span><span class="tag t-done">9 orders</span></div></div>
+ <div class="card"><div class="strong">To do</div>
+  <div class="todo"><span class="num" style="color:#C02C5C">4</span><div class="grow"><div class="strong">Call to confirm</div><div class="mut">Oldest waiting 3 hours</div></div>${ic('right')}</div>
+  <div class="todo"><span class="num" style="color:var(--blue)">6</span><div class="grow"><div class="strong">Book a courier</div><div class="mut">Confirmed, not booked</div></div>${ic('right')}</div>
+  <div class="todo"><span class="num" style="color:var(--red)">1</span><div class="grow"><div class="strong">Courier holding a parcel</div><div class="mut">Call the customer</div></div>${ic('right')}</div>
+  <div class="todo"><span class="num">12</span><div class="grow"><div class="strong">Low on stock</div><div class="mut">5 or fewer left</div></div>${ic('right')}</div></div>
+ <div class="card"><div class="row between"><span class="strong">On the road</span><span class="num">17 parcels</span></div>${track(4)}<div class="steps"><span>New</span><span>Confirmed</span><span>Packed</span><b>Courier</b><span>Done</span></div></div>
+ </div>`+nav('Today')],
+['Orders','Grouped by day. The bar under each order shows where the parcel is, so you can read a list without opening it.',
+ head('Orders','',bell)+`<div class="body"><div class="search">${ic('search')}Name, phone or order number</div>
+ <div class="chips"><span class="chip on">All</span><span class="chip">To confirm 4</span><span class="chip">To book 6</span><span class="chip">With courier</span></div>
+ <div class="day">Today</div>${order('👕','Nusrat Jahan','Cotton romper + 1 more','৳1,250','New','t-new',1,'11:20 AM, Dhaka')}${order('🧸','Tanvir Ahmed','Soft bunny toy','৳890','Confirmed','t-ok',2,'10:05 AM, Gazipur')}
+ <div class="day">Yesterday</div>${order('🍼','Sadia Rahman','Feeding bottle set','৳1,640','With courier','t-ok',4,'6:40 PM, Sylhet')}${order('👟','Imran Hossain','Baby shoes','৳760','Returned','t-bad',4,'2:15 PM, Bogura')}</div>`+nav('Orders')],
+['Order','Call and WhatsApp at the top. One main button at the bottom, always the next step. Cancel is tucked away so it is not tapped by mistake.',
+ head('MB-10482','Today, 11:20 AM',`<span class="round">${ic('more')}</span>`,true)+`<div class="body">
+ <div class="card">${track(1)}<div class="steps"><b>New</b><span>Confirmed</span><span>Packed</span><span>Courier</span><span>Done</span></div></div>
+ <div class="card"><div class="strong" style="font-size:17px">Nusrat Jahan</div><div>01700-000000</div><div class="mut">House 12, Road 4, Mirpur 10, Dhaka</div>
+  <div class="two" style="margin-top:10px"><button class="btn soft">${ic('phone')}Call</button><button class="btn soft">${ic('chat')}WhatsApp</button></div></div>
+ <div class="card"><div class="row"><div class="thumb">👕</div><div class="grow"><div class="strong">Cotton romper</div><div class="mut">6–9 months, blue. 2 × ৳450</div></div><span class="num">৳900</span></div>
+  <div class="row" style="margin-top:10px"><div class="thumb">🧦</div><div class="grow"><div class="strong">Socks, 3 pairs</div><div class="mut">One size. 1 × ৳280</div></div><span class="num">৳280</span></div>
+  <div class="row between" style="margin-top:12px"><span class="mut">Delivery</span><span>৳70</span></div><div class="row between"><span class="strong">Collect from customer</span><span class="num" style="font-size:22px">৳1,250</span></div></div>
+ <div class="card row">${ic('truck')}<div class="grow"><div class="strong">Courier</div><div class="mut">Book after confirming</div></div><span class="tag t-ok">No past returns</span></div></div>
+ <div class="dock"><button class="btn plain">No answer</button><button class="btn grow">${ic('check')}Confirm order</button></div>`],
+['New order, step 1','Three short steps instead of one long page. Paste the chat and check what was read.',
+ head('New order','','',true)+`<div class="wizard"><div class="on">Customer</div><div>Products</div><div>Check</div></div><div class="body">
+ <div class="card"><div class="strong">Paste the chat</div><div class="mut" style="margin:6px 0 10px">নুসরাত, ০১৭০০০০০০০০, মিরপুর ১০ ঢাকা, BHP04 ২টা</div><button class="btn soft" style="width:100%">${ic('paste')}Paste and fill</button></div>
+ <div class="field"><span>Name</span>নুসরাত</div><div class="field"><span>Phone</span>01700-000000</div><div class="field"><span>Address</span>মিরপুর ১০</div>
+ <div class="field row between"><div><span>District</span>Dhaka</div>${ic('right')}</div>
+ <div><div class="mut" style="margin-bottom:6px">Came from</div><div class="chips"><span class="chip on">Facebook</span><span class="chip">WhatsApp</span><span class="chip">Instagram</span><span class="chip">Phone</span></div></div></div>
+ <div class="dock"><button class="btn grow">Next: products</button></div>`],
+['New order, step 2','Product picker slides up over the order. Sizes are big buttons with stock shown; sold-out sizes are greyed.',
+ head('New order','','',true)+`<div class="wizard"><div class="on">Customer</div><div class="on">Products</div><div>Check</div></div><div class="body" style="padding-bottom:0;background:#C9D5E1">
+ <div class="sheet" style="margin-left:-14px;margin-right:-14px"><div class="grab"></div><div class="search">${ic('search')}romper</div>
+ <div class="row"><div class="thumb">👕</div><div class="grow"><div class="strong">Cotton romper</div><div class="mut">BHP04, ৳450</div></div></div>
+ <div class="chips"><span class="chip">0–3 m · 4</span><span class="chip on">6–9 m · 5</span><span class="chip" style="opacity:.45">12 m · sold out</span></div>
+ <div class="row between"><span class="strong">Quantity</span><span class="qty"><i>−</i><span class="num">2</span><i>+</i></span></div>
+ <button class="btn">Add 2 to order, ৳900</button></div></div>`],
+['New order, step 3','Everything on one screen to read back to the customer before it is created.',
+ head('New order','','',true)+`<div class="wizard"><div class="on">Customer</div><div class="on">Products</div><div class="on">Check</div></div><div class="body">
+ <div class="card"><div class="strong">নুসরাত, 01700-000000</div><div class="mut">মিরপুর ১০, Dhaka</div></div>
+ <div class="card row"><div class="thumb">👕</div><div class="grow"><div class="strong">Cotton romper</div><div class="mut">6–9 months</div></div><span class="qty"><i>−</i><span class="num">2</span><i>+</i></span></div>
+ <div class="chips"><span class="chip on">Cash on delivery</span><span class="chip">bKash</span><span class="chip">Nagad</span></div>
+ <div class="card"><div class="row between"><span class="mut">Products</span><span>৳900</span></div><div class="row between"><span class="mut">Delivery, Dhaka</span><span>৳70</span></div><div class="row between"><span class="strong">Total</span><span class="num" style="font-size:28px">৳970</span></div></div></div>
+ <div class="dock"><button class="btn grow">Create order, ৳970</button></div>`],
+['Products','Picture grid with stock on every item, and one-tap filters for what needs attention.',
+ head('Products','214 in your shop',`<span class="round">${ic('plus')}</span>`)+`<div class="body"><div class="search">${ic('search')}Name or code</div>
+ <div class="chips"><span class="chip on">All</span><span class="chip">Low stock 12</span><span class="chip">Sold out 3</span><span class="chip">Hidden</span></div>
+ <div class="two">${[['👕','Cotton romper','৳450','9 left','t-done'],['🧸','Bunny soft toy','৳890','3 left','t-new'],['🍼','Feeding set','৳1,570','14 left','t-done'],['👟','First shoes','৳690','Sold out','t-bad']].map(p=>`<div class="tile"><div class="pic">${p[0]}</div><div class="strong">${p[1]}</div><div class="row between"><span class="num">${p[2]}</span><span class="tag ${p[4]}">${p[3]}</span></div></div>`).join('')}</div></div>`+nav('Products')],
+['Product','Photos first. Stock changes with plus and minus. Save stays in reach.',
+ head('Cotton romper','BHP04','',true)+`<div class="body"><div class="row"><div class="thumb" style="width:96px;height:96px;font-size:44px">👕</div><div class="thumb" style="width:96px;height:96px;font-size:44px">👚</div><div class="thumb" style="width:96px;height:96px;background:var(--card);border:2px dashed #B7C7D8;color:var(--navy)">${ic('cam')}</div></div>
+ <div class="field"><span>Name</span>Cotton romper</div><div class="two"><div class="field"><span>Price</span>৳450</div><div class="field row between"><div><span>In shop</span>Showing</div><span class="tag t-done">On</span></div></div>
+ <div class="card"><div class="strong" style="margin-bottom:8px">Stock</div>${[['0–3 months',4],['6–9 months',5],['12 months',0]].map(v=>`<div class="row between" style="padding:6px 0"><span>${v[0]}</span><span class="qty"><i>−</i><span class="num" style="width:22px;text-align:center">${v[1]}</span><i>+</i></span></div>`).join('')}</div>
+ <button class="btn plain">${ic('plus')}Add a size</button></div><div class="dock"><button class="btn grow">Save changes</button></div>`],
+['Alerts','Behind the bell. Every alert the phone received, newest first.',
+ head('Alerts','','',true)+`<div class="body"><div class="day">Today</div>
+ ${[['box','New order MB-10482','৳1,250','t-new','11:20'],['truck','MB-10460 delivered','৳1,640','t-done','10:02'],['truck','MB-10451 is on hold','Call the customer','t-bad','9:15'],['tag','3 options low on stock','5 or fewer left','t-ok','8:00']].map(a=>`<div class="card row"><span class="round ${a[3]}">${ic(a[0])}</span><div class="grow"><div class="strong">${a[1]}</div><div class="mut">${a[2]}</div></div><span class="mut">${a[4]}</span></div>`).join('')}</div>`],
+['More','Sign out moves here. A way into the full website admin for everything the app does not cover yet.',
+ head('More','')+`<div class="body"><div class="card row"><span class="thumb">🐰</span><div class="grow"><div class="strong">Shop owner</div><div class="mut">Admin</div></div></div>
+ <div class="card">${[['bell','Alerts on this phone','On'],['box','Full website admin','Opens in browser'],['check','App version','Up to date']].map(r=>`<div class="todo">${ic(r[0])}<div class="grow"><div class="strong">${r[1]}</div><div class="mut">${r[2]}</div></div>${ic('right')}</div>`).join('')}</div>
+ <button class="btn plain" style="color:var(--red)">Sign out</button></div>`+nav('More')]];
+
+document.getElementById('grid').innerHTML=screens.map(([name,note,html])=>`<figure><div class="phone">${html}</div><figcaption><b>${name}</b>${note}</figcaption></figure>`).join('');
+for(const id of ['a','b'])document.getElementById(id).onclick=()=>{document.body.classList.toggle('navy',id==='b');document.getElementById('a').setAttribute('aria-pressed',id==='a');document.getElementById('b').setAttribute('aria-pressed',id==='b')};
+</script>
+</body>
+</html>

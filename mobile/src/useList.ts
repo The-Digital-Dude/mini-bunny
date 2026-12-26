@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { api } from "./api"
+import type { Product } from "./types"
 
-/** A searchable product list that loads a page at a time. */
-export function useProducts(query: string, reload = 0) {
-  const [rows, setRows] = useState<import("./types").Product[]>([])
+/** A list that loads a page at a time. `path` carries the filters; changing it starts again. */
+export function usePaged<R extends { id: string }>(path: string, key: string, reload = 0, delay = 0) {
+  const [rows, setRows] = useState<R[]>([])
   const [more, setMore] = useState(false)
+  const [first, setFirst] = useState<any>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
   const page = useRef(1)
@@ -15,23 +17,28 @@ export function useProducts(query: string, reload = 0) {
     setLoading(true)
     setError("")
     try {
-      const out = await api<{ products: import("./types").Product[]; more: boolean }>(`/api/app/products?page=${next}&q=${encodeURIComponent(query)}`)
+      const out = await api<any>(`${path}&page=${next}`)
       // a slower, older search must not overwrite a newer one
       if (mine !== latest.current) return
       page.current = next
       setMore(out.more)
-      setRows((old) => (next === 1 ? out.products : [...old, ...out.products.filter((p) => !old.some((x) => x.id === p.id))]))
+      if (next === 1) setFirst(out)
+      const got: R[] = out[key]
+      setRows((old) => (next === 1 ? got : [...old, ...got.filter((r) => !old.some((x) => x.id === r.id))]))
     } catch (e: any) {
       if (mine === latest.current) setError(e.message)
     } finally {
       if (mine === latest.current) setLoading(false)
     }
-  }, [query])
+  }, [path, key])
 
   useEffect(() => {
-    const t = setTimeout(() => load(1), query ? 400 : 0)
+    const t = setTimeout(() => load(1), delay)
     return () => clearTimeout(t)
-  }, [load, query, reload])
+  }, [load, reload, delay])
 
-  return { rows, loading, error, refresh: () => load(1), next: () => { if (more && !loading) load(page.current + 1) } }
+  return { rows, first, loading, error, refresh: () => load(1), next: () => { if (more && !loading) load(page.current + 1) } }
 }
+
+export const useProducts = (query: string, view = "", reload = 0) =>
+  usePaged<Product>(`/api/app/products?view=${view}&q=${encodeURIComponent(query)}`, "products", reload, query ? 400 : 0)
