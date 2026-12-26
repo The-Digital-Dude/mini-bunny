@@ -4,6 +4,7 @@ import { requireOrderStaff } from "@/lib/adminAuth"
 import { getAlertSettings } from "@/lib/adminNotifications"
 import { bdDate } from "@/lib/bdTime"
 import { TO_BOOK, HELD } from "@/lib/appOrderViews"
+import { dashboardCards } from "@/lib/dashboardCards"
 
 /** What needs doing now. Money and stock are for admins only. */
 export async function GET() {
@@ -35,7 +36,9 @@ export async function GET() {
       prisma.review.count({ where: { isApproved: false } }),
       prisma.returnRequest.count({ where: { status: "PENDING" } }),
     ])
-    extra = { sales: Number(sales._sum.total ?? 0), orders: sales._count, lowStock, unread,
+    // a slow or failing figure must not stop the rest of the screen
+    const cards = await dashboardCards().catch((e) => { console.error("Dashboard cards:", e); return undefined })
+    extra = { cards, sales: Number(sales._sum.total ?? 0), orders: sales._count, lowStock, unread,
       inbox: inbox.reduce((a, b) => a + b, 0),
       week: week.map((from) => ({
         date: from.toISOString(),

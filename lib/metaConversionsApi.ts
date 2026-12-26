@@ -27,6 +27,7 @@ type EventInput = {
   phone?: string | null
   name?: string | null
   city?: string | null
+  state?: string | null
   externalId?: string | null
   clientIp?: string | null
   userAgent?: string | null
@@ -52,7 +53,12 @@ export async function sendMetaEvent(input: EventInput): Promise<void> {
     const userData: Record<string, unknown> = { country: [sha256("bd")] }
     if (input.email) userData.em = [sha256(input.email)]
     if (input.phone) userData.ph = [sha256(normalizePhone(input.phone))]
-    if (input.name) userData.fn = [sha256(plain(input.name.trim().split(/\s+/)[0]))]
+    if (input.name) {
+      const words = input.name.trim().split(/\s+/)
+      userData.fn = [sha256(plain(words[0]))]
+      if (words.length > 1) userData.ln = [sha256(plain(words[words.length - 1]))]
+    }
+    if (input.state) userData.st = [sha256(plain(input.state))]
     if (input.city) userData.ct = [sha256(plain(input.city))]
     if (input.externalId) userData.external_id = [sha256(input.externalId)]
     if (input.clientIp) userData.client_ip_address = input.clientIp
@@ -98,6 +104,7 @@ export async function sendDeliveredEvent(orderId: string) {
       email: order.guestEmail,
       name: order.shippingName,
       city: order.shippingDistrict,
+      state: order.shippingDivision,
       externalId: order.userId || order.guestEmail || order.shippingPhone,
       customData: { currency: "BDT", value: Number(order.total), content_type: "product_group", content_ids: order.items.map((i) => i.variant.productId), order_id: order.orderNumber },
     })

@@ -10,7 +10,7 @@ import { StatusBadge } from "@/components/admin/ui/StatusBadge"
 import { AdminCard } from "@/components/admin/ui/AdminCard"
 import { PageHeader } from "@/components/admin/ui/AdminPageHeader"
 import { Button } from "@/components/admin/ui/Button"
-import { heldQty } from "@/lib/orderAdmin"
+import { dashboardCards } from "@/lib/dashboardCards"
 
 export const dynamic = "force-dynamic"
 
@@ -26,7 +26,7 @@ export default async function DashboardPage() {
   const monthStart = new Date(`${today.slice(0, 8)}01T00:00:00+06:00`)
   const sale = { notIn: ["CANCELLED", "RETURNED"] as ("CANCELLED" | "RETURNED")[] }
 
-  const [toConfirm, toBook, reviews, questions, lowStock, soldOut, returns, giftCards, weekOrders, todaySum, monthSum, codOpen, delivered, expenses, top, recent] = await Promise.all([
+  const [toConfirm, toBook, reviews, questions, lowStock, soldOut, returns, giftCards, weekOrders, todaySum, monthSum, top, recent, cards] = await Promise.all([
     prisma.order.count({ where: { status: "PENDING" } }),
     prisma.order.count({ where: { status: { in: ["CONFIRMED", "PROCESSING"] }, channel: "WEBSITE", OR: [{ delivery: { is: null } }, { delivery: { is: { consignmentId: null } } }] } }),
     prisma.review.count({ where: { isApproved: false } }),
@@ -38,24 +38,10 @@ export default async function DashboardPage() {
     prisma.order.findMany({ where: { createdAt: { gte: weekStart }, status: sale }, select: { createdAt: true, total: true } }),
     prisma.order.aggregate({ where: { createdAt: { gte: todayStart }, status: sale }, _sum: { total: true }, _count: true }),
     prisma.order.aggregate({ where: { createdAt: { gte: monthStart }, status: sale }, _sum: { total: true }, _count: true }),
-    prisma.order.aggregate({ where: { status: "SHIPPED", paymentMethod: "COD", paymentStatus: { not: "PAID" } }, _sum: { total: true }, _count: true }),
-    prisma.order.findMany({ where: { createdAt: { gte: monthStart }, status: { in: ["DELIVERED", "PARTIALLY_DELIVERED"] } }, include: { items: true, delivery: true } }),
-    prisma.expense.aggregate({ where: { date: { gte: monthStart } }, _sum: { amount: true } }),
     prisma.orderItem.groupBy({ by: ["productName"], where: { order: { createdAt: { gte: new Date(todayStart.getTime() - 29 * DAY) }, status: sale } }, _sum: { quantity: true }, orderBy: { _sum: { quantity: "desc" } }, take: 5 }),
     prisma.order.findMany({ take: 6, orderBy: { createdAt: "desc" }, select: { id: true, orderNumber: true, status: true, total: true, shippingName: true, createdAt: true } }),
+    dashboardCards(now),
   ])
-
-  // same sum as the Profit per order page: delivered sales less goods, courier fees and expenses
-  const costs = await prisma.productVariant.findMany({
-    where: { id: { in: [...new Set(delivered.flatMap((o) => o.items.map((i) => i.variantId)))] } },
-    select: { id: true, costPrice: true },
-  })
-  const cost = new Map(costs.map((v) => [v.id, Number(v.costPrice)]))
-  const profit = delivered.reduce((s, o) => s
-    + (o.partialItemsConfirmed ? Number(o.partialCollectedAmount || 0) : Number(o.total))
-    - o.items.reduce((c, i) => c + (cost.get(i.variantId) || 0) * heldQty(i), 0)
-    - Number(o.delivery?.charge || 0), 0) - Number(expenses._sum.amount || 0)
-  const costMissing = costs.some((v) => !Number(v.costPrice))
 
   const week = Array.from({ length: 7 }, (_, i) => {
     const day = dhakaDay(new Date(weekStart.getTime() + i * DAY))
@@ -101,10 +87,44 @@ export default async function DashboardPage() {
         <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
           <StatCard title="Sales today" value={money(Number(todaySum._sum.total || 0))} sub={`${todaySum._count} orders`} icon={TrendingUp} color="success" href="/admin/orders" />
           <StatCard title="Sales this month" value={money(Number(monthSum._sum.total || 0))} sub={`${monthSum._count} orders`} icon={Banknote} href="/admin/reports" />
-          <StatCard title="COD on the way" value={money(Number(codOpen._sum.total || 0))} sub={`${codOpen._count} shipped orders`} icon={Wallet} color="warning" href="/admin/cod" />
-          <StatCard title="Profit this month" value={money(profit)} sub={costMissing ? "Some cost prices are missing" : "Delivered orders less costs"} icon={Package} color={profit < 0 ? "danger" : "success"} href="/admin/profit" />
+          <StatCard title="Profit from today's orders" value={money(cards.profit.today)} sub={cards.profit.costMissing ? "Some cost prices are missing" : "Before courier fees"} icon={Package} color={cards.profit.today < 0 ? "danger" : "success"} href="/admin/profit" />
+          <StatCard title="Profit this month" value={money(cards.profit.month)} sub={cards.profit.costMissing ? "Some cost prices are missing" : "Delivered orders less costs"} icon={Package} color={cards.profit.month < 0 ? "danger" : "success"} href="/admin/profit" />
+          <StatCard title="COD on the way" value={money(cards.cod.onRoad)} sub={`${money(cards.cod.delivered)} delivered, not marked paid`} icon={Wallet} href="/admin/cod" />
+          <StatCard title="Customer dues" value={money(cards.dues.total)} sub={`${cards.dues.count} orders`} icon={CreditCard} href="/admin/dues" />
+          <StatCard title="Returns this month" value={`${cards.returns.rate}%`} sub={`${cards.returns.returned} of ${cards.returns.finished} parcels`} icon={RotateCcw} color={cards.returns.rate >= 15 ? "danger" : "neutral"} href="/admin/orders?status=RETURNED" />
+          <StatCard title="Products missing info" value={`${cards.missing.noPhoto} / ${cards.missing.noCost}`} sub="No photo / no cost price" icon={AlertTriangle} href="/admin/products" />
         </div>
       </section>
+
+      <div className="grid gap-6 lg:grid-cols-3">
+        <AdminCard title="Best sellers, last 7 days">
+          {cards.best.length === 0 ? <p className="text-sm text-muted-foreground">No sales this week.</p> : (
+            <ul className="space-y-2 text-sm">
+              {cards.best.map((p) => (
+                <li key={p.id}><Link href={`/admin/products/${p.id}/edit`} className="flex justify-between gap-3 hover:underline"><span className="truncate">{p.name}</span><span className="shrink-0 text-muted-foreground">{p.sold} sold, {p.stock} left</span></Link></li>
+              ))}
+            </ul>
+          )}
+        </AdminCard>
+        <AdminCard title={`Reorder now (${cards.reorder.count})`} actions={<Button href="/admin/reorder" variant="ghost" size="sm">View all</Button>}>
+          {cards.reorder.rows.length === 0 ? <p className="text-sm text-muted-foreground">Nothing is running out.</p> : (
+            <ul className="space-y-2 text-sm">
+              {cards.reorder.rows.map((r) => (
+                <li key={r.id} className="flex justify-between gap-3"><span className="truncate">{r.name}</span><span className="shrink-0 text-muted-foreground">{r.stock} left, order {r.suggested}</span></li>
+              ))}
+            </ul>
+          )}
+        </AdminCard>
+        <AdminCard title={`Unfinished carts (${cards.carts.count})`} actions={<Button href="/admin/abandoned-carts" variant="ghost" size="sm">View all</Button>}>
+          {cards.carts.rows.length === 0 ? <p className="text-sm text-muted-foreground">None in the last 7 days.</p> : (
+            <ul className="space-y-2 text-sm">
+              {cards.carts.rows.map((c) => (
+                <li key={c.id} className="flex justify-between gap-3"><span className="truncate">{c.name}, {money(c.total)}</span><a href={`tel:${c.phone}`} className="shrink-0 font-semibold text-bunny-blue">{c.phone}</a></li>
+              ))}
+            </ul>
+          )}
+        </AdminCard>
+      </div>
 
       <div className="grid gap-6 lg:grid-cols-5">
         <AdminCard className="lg:col-span-3" title="Sales, last 7 days">

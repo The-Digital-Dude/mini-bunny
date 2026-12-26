@@ -509,6 +509,7 @@ export async function POST(req: Request) {
         phone: address.phone,
         name: order.shippingName,
         city: order.shippingDistrict,
+        state: order.shippingDivision,
         eventSourceUrl: `${process.env.NEXT_PUBLIC_SITE_URL || "https://minibunnybd.com"}/order/${order.id}`,
         clientIp: req.headers.get("x-forwarded-for")?.split(",")[0]?.trim()
           || req.headers.get("x-real-ip")

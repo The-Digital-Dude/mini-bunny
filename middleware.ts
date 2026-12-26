@@ -50,6 +50,13 @@ export async function middleware(request: NextRequest) {
     })
   }
 
+  // Keep Meta's click ID from the very first request: ad in-app browsers and
+  // blockers often stop the page script that would otherwise save it.
+  const fbclid = request.nextUrl.searchParams.get("fbclid")
+  if (fbclid && /^[\w-]{1,500}$/.test(fbclid) && !request.cookies.get("_fbc")?.value.endsWith(`.${fbclid}`)) {
+    response.cookies.set("_fbc", `fb.1.${Date.now()}.${fbclid}`, { maxAge: 90 * 24 * 60 * 60, path: "/", sameSite: "lax" })
+  }
+
   return response
 }
 

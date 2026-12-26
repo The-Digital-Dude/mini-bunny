@@ -6,7 +6,7 @@ import { Baby, Plus, Check, ChevronDown, Sparkles, Heart, Trash2, Lock } from "l
 import AuthPromptModal from "@/components/store/AuthPromptModal"
 import { toast } from "sonner"
 
-export default function ChildSwitcher({ className = "" }: { className?: string }) {
+export default function ChildSwitcher({ className = "", compact = false }: { className?: string; compact?: boolean }) {
   const {
     children,
     activeChild,
@@ -94,15 +94,16 @@ export default function ChildSwitcher({ className = "" }: { className?: string }
         <button
           type="button"
           onClick={() => setIsOpen(!isOpen)}
-          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-all border shadow-xs ${
+          title={activeChild?.babyName || "Add baby profile"}
+          className={`inline-flex items-center gap-1.5 ${compact ? "px-2.5 py-2" : "px-3 py-1.5"} rounded-full text-xs font-bold transition-all border shadow-xs ${
             activeChild?.babyName
               ? "bg-[#FFF0F3] border-[#F3849B]/30 text-[#C4336A] hover:bg-[#FFE3E8]"
               : "bg-[#F8FCFF] border-[#D4ECFD] text-[#0D4478] hover:bg-[#E3F3FE] hover:text-[#17639B]"
           }`}
-          aria-label="Baby Profile Switcher"
+          aria-label="Baby profile"
         >
-          <Baby className="w-3.5 h-3.5" />
-          <span className="truncate max-w-[120px] sm:max-w-[160px]">
+          <Baby className={compact ? "w-5 h-5" : "w-3.5 h-3.5"} />
+          <span className={compact ? (activeChild?.babyName ? "hidden 2xl:inline truncate max-w-[90px]" : "sr-only") : "truncate max-w-[120px] sm:max-w-[160px]"}>
             {activeChild?.babyName ? `${activeChild.babyName} (${activeChild.recommendedSize || "0-3M"})` : "Add Baby Profile"}
           </span>
           <ChevronDown className={`w-3 h-3 opacity-60 ml-0.5 transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`} />

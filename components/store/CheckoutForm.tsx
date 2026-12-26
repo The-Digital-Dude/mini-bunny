@@ -297,6 +297,7 @@ export default function CheckoutForm({
     }
     if (!address.name) newErrors.name = "Full Name is required"
     if (!address.phone) newErrors.phone = "Phone is required"
+    else if (!/^01[3-9]\d{8}$/.test(address.phone)) newErrors.phone = "Enter the 11-digit number, e.g. 01712345678"
     if (!address.division) newErrors.division = "Division is required"
     if (!address.district) newErrors.district = "District is required"
     if (!address.area) newErrors.area = "Area is required"
@@ -656,16 +657,18 @@ export default function CheckoutForm({
                     </label>
                     <div className="relative flex items-center">
                       <span className="absolute left-3.5 text-xs font-bold text-[#55636F] border-r border-[#D4ECFD] pr-2.5">
-                        🇧🇩 +880
+                        🇧🇩 +88
                       </span>
                       <input
                         type="tel"
-                        maxLength={11}
+                        inputMode="numeric"
                         placeholder="01XXXXXXXXX"
                         value={address.phone}
                         onChange={e => {
-                          const val = e.target.value.replace(/\D/g, "")
-                          setAddress({ ...address, phone: val })
+                          // Pasted +88 is dropped and a missing first 0 is added back.
+                          let val = e.target.value.replace(/\D/g, "").replace(/^88(?=0)/, "")
+                          if (val.startsWith("1")) val = `0${val}`
+                          setAddress({ ...address, phone: val.slice(0, 11) })
                           setErrors(prev => ({ ...prev, phone: "" }))
                         }}
                         className={`${inputCls} pl-24 ${errors.phone ? "border-red-500" : ""}`}

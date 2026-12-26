@@ -5,9 +5,12 @@ import * as Updates from "expo-updates"
 import type { Me } from "../App"
 import { API_URL } from "./config"
 import type { InboxTab } from "./Inbox"
-import { Button, Card, colors, Header, Icon, IconName, T, useToast } from "./ui"
+import { mode, setMode, type Mode } from "./theme"
+import { Button, Card, Chip, colors, Header, Icon, IconName, T, useToast } from "./ui"
 
-export default function More({ me, alertProblem, onSignOut, onCustomers, onInbox, onStock, onMoney, onMarketing, onHomepage, onSettings }: { me: Me; alertProblem: string; onSignOut: () => void; onCustomers: () => void; onInbox: (tab: InboxTab) => void; onStock: () => void; onMoney: () => void; onMarketing: () => void; onHomepage: () => void; onSettings: () => void }) {
+export type CatalogPage = "categories" | "bundles" | "giftCards" | "discounts" | "blog" | "messages"
+
+export default function More({ me, onTheme, onPage, alertProblem, onSignOut, onCustomers, onInbox, onStock, onMoney, onMarketing, onHomepage, onSettings }: { me: Me; onTheme: () => void; onPage: (name: CatalogPage) => void; alertProblem: string; onSignOut: () => void; onCustomers: () => void; onInbox: (tab: InboxTab) => void; onStock: () => void; onMoney: () => void; onMarketing: () => void; onHomepage: () => void; onSettings: () => void }) {
   const toast = useToast()
   const [checking, setChecking] = useState(false)
 
@@ -51,9 +54,22 @@ export default function More({ me, alertProblem, onSignOut, onCustomers, onInbox
             {row("inbox", "Inbox", "Messages and product questions", () => onInbox("messages"))}
             {row("star", "Reviews", "Approve before they show in the shop", () => onInbox("reviews"))}
             {row("rotate-ccw", "Returns", "Approve, receive and refund", () => onInbox("returns"))}
+            {row("grid", "Categories", "Names, photos, menu order", () => onPage("categories"))}
+            {row("box", "Bundles", "Sets sold together", () => onPage("bundles"))}
+            {row("percent", "Auto discounts", "Applied in the cart by itself", () => onPage("discounts"))}
+            {row("credit-card", "Gift cards", "Create and approve", () => onPage("giftCards"))}
+            {row("book-open", "Blog", "Write and publish posts", () => onPage("blog"))}
+            {row("message-circle", "Message templates", "WhatsApp and SMS wording", () => onPage("messages"))}
             {row("settings", "Settings", "Shop, payments, delivery, staff", onSettings)}
           </Card>
         )}
+        <Card style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+          <Icon name="moon" />
+          <T w="bold" style={{ flex: 1 }}>Theme</T>
+          {(["phone", "light", "dark"] as Mode[]).map((m) => (
+            <Chip key={m} title={m === "phone" ? "Phone" : m === "light" ? "Light" : "Dark"} on={mode === m} onPress={() => { setMode(m); onTheme() }} />
+          ))}
+        </Card>
         <Card style={{ gap: 4 }}>
           {row("bell", "Alerts on this phone", alertProblem || "On", () => Linking.openSettings())}
           {me.role === "ADMIN" && row("globe", "Full website admin", "Reports, settings and everything else", () => Linking.openURL(`${API_URL}/admin`))}

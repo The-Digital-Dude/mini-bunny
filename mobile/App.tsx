@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
-import { ActivityIndicator, AppState, BackHandler, KeyboardAvoidingView, Pressable, StyleSheet, View } from "react-native"
+import { refreshTheme, themed } from "./src/theme"
+import { ActivityIndicator, Appearance, AppState, BackHandler, KeyboardAvoidingView, Pressable, StyleSheet, View } from "react-native"
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context"
 import { StatusBar } from "expo-status-bar"
 import * as Updates from "expo-updates"
@@ -25,6 +26,12 @@ import Money, { type MoneyTab } from "./src/Money"
 import Marketing, { type MarketingTab } from "./src/Marketing"
 import HomeEditor from "./src/HomeEditor"
 import Settings, { type SettingsTab } from "./src/Settings"
+import Categories from "./src/Categories"
+import Bundles from "./src/Bundles"
+import GiftCards from "./src/GiftCards"
+import Discounts from "./src/Discounts"
+import Blog from "./src/Blog"
+import Messages from "./src/Messages"
 import Customers from "./src/Customers"
 import Customer from "./src/Customer"
 import Inbox, { type InboxTab } from "./src/Inbox"
@@ -33,7 +40,7 @@ import { Button, colors, Icon, IconName, T, ToastProvider } from "./src/ui"
 
 export type Me = { name: string | null; email: string; role: "ADMIN" | "STAFF" }
 type Tab = "today" | "orders" | "new" | "products" | "more"
-type Page = { name: "order" | "product"; id: string } | { name: "alerts" | "newProduct" | "customers" | "stock" | "money" | "marketing" | "home" | "settings" } | { name: "purchase"; lines: PurchaseLine[] }
+type Page = { name: "order" | "product"; id: string } | { name: "alerts" | "newProduct" | "customers" | "stock" | "money" | "marketing" | "home" | "settings" | "categories" | "bundles" | "giftCards" | "discounts" | "blog" | "messages" } | { name: "purchase"; lines: PurchaseLine[] }
   | { name: "customer"; phone: string } | { name: "inbox"; tab: InboxTab } | { name: "exchange"; orderId: string; items: ExchangeItem[] }
 const TABS: [Tab, IconName, string][] = [["today", "home", "Today"], ["orders", "package", "Orders"], ["new", "plus", "New order"], ["products", "tag", "Products"], ["more", "menu", "More"]]
 
@@ -53,16 +60,23 @@ export default function App() {
   const [fonts, fontError] = useFonts({ HindSiliguri_400Regular, HindSiliguri_500Medium, HindSiliguri_700Bold, Nunito_800ExtraBold, Nunito_900Black })
   // only at start-up, so nobody loses something half typed
   useEffect(() => { takeUpdate() }, [])
+  // redrawn, not restarted, so nothing typed is lost when the theme changes
+  const [, redraw] = useState(0)
+  const themeChanged = () => { refreshTheme(); redraw((n) => n + 1) }
+  useEffect(() => {
+    const listener = Appearance.addChangeListener(themeChanged)
+    return () => listener.remove()
+  }, [])
   if (!fonts && !fontError) return <View style={[styles.centre, { backgroundColor: colors.navy }]} />
   return (
     <SafeAreaProvider>
       <StatusBar style="light" />
-      <ToastProvider><Shell /></ToastProvider>
+      <ToastProvider><Shell onTheme={themeChanged} /></ToastProvider>
     </SafeAreaProvider>
   )
 }
 
-function Shell() {
+function Shell({ onTheme }: { onTheme: () => void }) {
   const insets = useSafeAreaInsets()
   const [userId, setUserId] = useState<string | null | undefined>(undefined)
   const [me, setMe] = useState<Me | null>(null)
@@ -153,12 +167,14 @@ function Shell() {
         <View style={show("today")}>
           <Today admin={admin} reload={reload} onAlerts={() => open({ name: "alerts" })}
             onOrders={(f) => { setFilter(f); go("orders") }} onStock={() => { setProductView("low"); go("products") }}
-            onNewOrder={() => go("new")} onNewProduct={() => open({ name: "newProduct" })} onInbox={() => open({ name: "inbox", tab: "messages" })} />
+            onNewOrder={() => go("new")} onNewProduct={() => open({ name: "newProduct" })} onInbox={() => open({ name: "inbox", tab: "messages" })}
+            onMoney={(t) => { setMoneyTab(t); open({ name: "money" }) }} onProducts={() => { setProductView(""); go("products") }}
+            onStockRoom={() => { setStockTab("reorder"); open({ name: "stock" }) }} onProduct={(id) => open({ name: "product", id })} />
         </View>
         <View style={show("orders")}><Orders filter={filter} setFilter={setFilter} reload={reload} onOpen={(id) => open({ name: "order", id })} /></View>
         {admin && <View style={show("new")}><NewOrder active={tab === "new" && !page} onDone={(id) => { go("orders"); open({ name: "order", id }) }} /></View>}
         {admin && <View style={show("products")}><Products view={productView} setView={setProductView} reload={reload} onOpen={(id) => open({ name: "product", id })} onNew={() => open({ name: "newProduct" })} /></View>}
-        <View style={show("more")}><More me={me} alertProblem={alertProblem} onSignOut={signOut} onCustomers={() => open({ name: "customers" })} onStock={() => open({ name: "stock" })} onMoney={() => open({ name: "money" })} onMarketing={() => open({ name: "marketing" })} onHomepage={() => open({ name: "home" })} onSettings={() => open({ name: "settings" })} onInbox={(tab) => open({ name: "inbox", tab })} /></View>
+        <View style={show("more")}><More me={me} onTheme={onTheme} onPage={(name) => open({ name })} alertProblem={alertProblem} onSignOut={signOut} onCustomers={() => open({ name: "customers" })} onStock={() => open({ name: "stock" })} onMoney={() => open({ name: "money" })} onMarketing={() => open({ name: "marketing" })} onHomepage={() => open({ name: "home" })} onSettings={() => open({ name: "settings" })} onInbox={(tab) => open({ name: "inbox", tab })} /></View>
       </View>
 
       {/* the order stays open underneath while an exchange is being made */}
@@ -170,6 +186,12 @@ function Shell() {
       {page?.name === "marketing" && <Marketing tab={marketingTab} setTab={setMarketingTab} onBack={back} />}
       {page?.name === "home" && <HomeEditor onBack={back} />}
       {page?.name === "settings" && <Settings tab={settingsTab} setTab={setSettingsTab} onBack={back} />}
+      {page?.name === "categories" && <Categories onBack={back} />}
+      {page?.name === "bundles" && <Bundles onBack={back} />}
+      {page?.name === "giftCards" && <GiftCards onBack={back} />}
+      {page?.name === "discounts" && <Discounts onBack={back} />}
+      {page?.name === "blog" && <Blog onBack={back} />}
+      {page?.name === "messages" && <Messages onBack={back} />}
       {page?.name === "customers" && <Customers onBack={back} onOpen={(phone) => open({ name: "customer", phone })} />}
       {page?.name === "customer" && <Customer key={page.phone} phone={page.phone} onBack={back} onOrder={(id) => open({ name: "order", id })} />}
       {page?.name === "inbox" && <Inbox start={page.tab} onBack={back} onOrder={(id) => open({ name: "order", id })} />}
@@ -181,7 +203,7 @@ function Shell() {
         <View style={[styles.nav, { paddingBottom: insets.bottom + 6 }]}>
           {tabs.map(([t, icon, label]) => (
             <Pressable key={t} accessibilityRole="tab" accessibilityState={{ selected: tab === t }} onPress={() => (t === tab ? setReload((n) => n + 1) : go(t))} style={styles.tab}>
-              {t === "new" ? <View style={styles.fab}><Icon name={icon} size={28} color="#fff" /></View> : <Icon name={icon} color={tab === t ? colors.blue : colors.muted} />}
+              {t === "new" ? <View style={styles.fab}><Icon name={icon} size={24} color="#fff" /></View> : <Icon name={icon} color={tab === t ? colors.blue : colors.muted} />}
               <T w="medium" size={11} color={tab === t ? colors.blue : colors.muted}>{label}</T>
             </Pressable>
           ))}
@@ -191,9 +213,9 @@ function Shell() {
   )
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   centre: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24, gap: 14 },
-  nav: { flexDirection: "row", alignItems: "flex-end", paddingTop: 8, backgroundColor: colors.card, borderTopWidth: 1, borderColor: colors.line },
-  tab: { flex: 1, alignItems: "center", gap: 3, minHeight: 48, justifyContent: "flex-end" },
-  fab: { width: 58, height: 58, borderRadius: 20, backgroundColor: colors.blue, alignItems: "center", justifyContent: "center", marginTop: -26, borderWidth: 4, borderColor: colors.card },
-})
+  nav: { flexDirection: "row", alignItems: "flex-end", paddingTop: 5, backgroundColor: colors.card, borderTopWidth: 1, borderColor: colors.line },
+  tab: { flex: 1, alignItems: "center", gap: 2, minHeight: 44, justifyContent: "flex-end" },
+  fab: { width: 44, height: 34, borderRadius: 12, backgroundColor: colors.blue, alignItems: "center", justifyContent: "center" },
+}))

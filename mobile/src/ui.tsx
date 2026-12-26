@@ -2,13 +2,9 @@ import { createContext, useCallback, useContext, useRef, useState, type ReactNod
 import { ActivityIndicator, KeyboardAvoidingView, Modal, Pressable, StyleSheet, Text, TextInput, View, type TextInputProps, type TextProps, type ViewStyle, type StyleProp } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { Feather } from "@expo/vector-icons"
+import { colors, themed } from "./theme"
 
-export const colors = {
-  paper: "#F2F6FA", card: "#FFFFFF", ink: "#10243A", muted: "#5B6B7F", line: "#E3EAF2",
-  blue: "#1F74B2", navy: "#0D3B66", navySoft: "#BBD3EA", blush: "#F7A1B3", fur: "#FDF0E6",
-  green: "#167A52", red: "#B4232F", pink: "#A32450",
-  softBlue: "#E4F0FA", softGreen: "#E2F4EC", softRed: "#FCE9EB", softPink: "#FDE8EE",
-}
+export { colors }
 export type IconName = keyof typeof Feather.glyphMap
 export const Icon = ({ name, size = 22, color = colors.ink }: { name: IconName; size?: number; color?: string }) => <Feather name={name} size={size} color={color} />
 
@@ -49,12 +45,12 @@ export const when = (iso: string) => `${day(iso)}, ${time(iso)}`
 export function Header({ title, sub, onBack, action, children }: { title: string; sub?: string; onBack?: () => void; action?: ReactNode; children?: ReactNode }) {
   const top = useSafeAreaInsets().top
   return (
-    <View style={{ backgroundColor: colors.navy, paddingTop: top + 8, borderBottomLeftRadius: 26, borderBottomRightRadius: 26 }}>
+    <View style={{ backgroundColor: colors.brand, paddingTop: top + 4 }}>
       <View style={styles.headRow}>
         {onBack && <RoundButton icon="chevron-left" label="Back" onPress={onBack} />}
         <View style={{ flex: 1 }}>
-          <T w="display" size={24} color="#fff" numberOfLines={1}>{title}</T>
-          {!!sub && <T size={13} color={colors.navySoft}>{sub}</T>}
+          <T w="head" size={19} color="#fff" numberOfLines={1}>{title}</T>
+          {!!sub && <T size={12} color={colors.navySoft}>{sub}</T>}
         </View>
         {action}
       </View>
@@ -65,7 +61,7 @@ export function Header({ title, sub, onBack, action, children }: { title: string
 
 export function RoundButton({ icon, label, onPress, dot }: { icon: IconName; label: string; onPress: () => void; dot?: boolean }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [styles.round, pressed && { opacity: 0.6 }]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={6} style={({ pressed }) => [styles.round, pressed && { opacity: 0.6 }]}>
       <Icon name={icon} color="#fff" />
       {dot && <View style={styles.dot} />}
     </Pressable>
@@ -76,7 +72,7 @@ export function Button({ title, onPress, tone = "primary", icon, disabled, busy,
   const fg = tone === "primary" ? "#fff" : tone === "danger" ? colors.red : colors.navy
   return (
     <Pressable accessibilityRole="button" onPress={onPress} disabled={disabled || busy}
-      style={({ pressed }) => [styles.button, tone === "primary" ? { backgroundColor: colors.navy } : tone === "soft" ? { backgroundColor: colors.softBlue } : styles.outline, (pressed || disabled || busy) && { opacity: 0.55 }, style]}>
+      style={({ pressed }) => [styles.button, tone === "primary" ? { backgroundColor: colors.brand } : tone === "soft" ? { backgroundColor: colors.softBlue } : styles.outline, (pressed || disabled || busy) && { opacity: 0.55 }, style]}>
       {busy ? <ActivityIndicator color={fg} /> : <>{icon && <Icon name={icon} size={19} color={fg} />}<T w="bold" color={fg}>{title}</T></>}
     </Pressable>
   )
@@ -84,7 +80,7 @@ export function Button({ title, onPress, tone = "primary", icon, disabled, busy,
 
 export const Card = ({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) => <View style={[styles.card, style]}>{children}</View>
 
-const TONES = { new: [colors.softPink, colors.pink], ok: [colors.softBlue, colors.navy], done: [colors.softGreen, colors.green], bad: [colors.softRed, colors.red] }
+const TONES = themed(() => ({ new: [colors.softPink, colors.pink], ok: [colors.softBlue, colors.navy], done: [colors.softGreen, colors.green], bad: [colors.softRed, colors.red] }))
 export type Tone = keyof typeof TONES
 export const Tag = ({ text, tone }: { text: string; tone: Tone }) => (
   <View style={[styles.tag, { backgroundColor: TONES[tone][0] }]}><T w="bold" size={12} color={TONES[tone][1]}>{text}</T></View>
@@ -113,8 +109,8 @@ export function Track({ status, labels }: { status: string; labels?: boolean }) 
 
 export function Chip({ title, on, onPress, disabled }: { title: string; on?: boolean; onPress: () => void; disabled?: boolean }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ selected: !!on, disabled }} disabled={disabled} onPress={onPress}
-      style={[styles.chip, on && { backgroundColor: colors.navy, borderColor: colors.navy }, disabled && { opacity: 0.45 }]}>
+    <Pressable accessibilityRole="button" accessibilityState={{ selected: !!on, disabled }} disabled={disabled} onPress={onPress} hitSlop={5}
+      style={[styles.chip, on && { backgroundColor: colors.brand, borderColor: colors.brand }, disabled && { opacity: 0.45 }]}>
       <T w="bold" size={13} color={on ? "#fff" : colors.ink}>{title}</T>
     </Pressable>
   )
@@ -174,7 +170,7 @@ export function Sheet({ visible, onClose, title, children }: { visible: boolean;
 }
 
 /** Grey shapes while the first load is on its way. */
-export const Skeleton = ({ rows = 4, height = 84 }: { rows?: number; height?: number }) => (
+export const Skeleton = ({ rows = 4, height = 72 }: { rows?: number; height?: number }) => (
   <View style={{ gap: 10 }} accessibilityLabel="Loading">
     {Array.from({ length: rows }, (_, i) => <View key={i} style={{ height, borderRadius: 18, backgroundColor: colors.line, opacity: 1 - i * 0.18 }} />)}
   </View>
@@ -211,7 +207,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastContext.Provider value={show}>
       {children}
       {note && (
-        <View accessibilityLiveRegion="polite" style={[styles.toast, { bottom: bottom + 96, backgroundColor: note.bad ? colors.red : colors.ink }]}>
+        <View accessibilityLiveRegion="polite" style={[styles.toast, { bottom: bottom + 96, backgroundColor: note.bad ? colors.danger : colors.toast }]}>
           <Icon name={note.bad ? "alert-circle" : "check-circle"} size={18} color="#fff" />
           <T w="medium" color="#fff" style={{ flex: 1 }}>{note.text}</T>
           {note.undo && <Pressable accessibilityRole="button" hitSlop={14} onPress={() => { note.undo!(); setNote(null) }}><T w="head" color={colors.blush}>Undo</T></Pressable>}
@@ -221,20 +217,20 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   )
 }
 
-export const styles = StyleSheet.create({
-  headRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingBottom: 14 },
-  round: { width: 44, height: 44, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.14)" },
-  dot: { position: "absolute", top: 9, right: 9, width: 10, height: 10, borderRadius: 5, backgroundColor: colors.blush },
-  button: { minHeight: 50, borderRadius: 15, flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center", paddingHorizontal: 16 },
+export const styles = themed(() => StyleSheet.create({
+  headRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 12, paddingBottom: 8 },
+  round: { width: 38, height: 38, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.14)" },
+  dot: { position: "absolute", top: 7, right: 7, width: 10, height: 10, borderRadius: 5, backgroundColor: colors.blush },
+  button: { minHeight: 46, borderRadius: 12, flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center", paddingHorizontal: 16 },
   outline: { borderWidth: 1.5, borderColor: colors.line, backgroundColor: colors.card },
-  card: { backgroundColor: colors.card, borderRadius: 20, padding: 15, gap: 8, boxShadow: "0px 8px 18px -12px rgba(13,59,102,0.35)" },
+  card: { backgroundColor: colors.card, borderRadius: 14, padding: 12, gap: 6, borderWidth: 1, borderColor: colors.line },
   tag: { alignSelf: "flex-start", borderRadius: 999, paddingHorizontal: 10, paddingVertical: 2 },
-  chip: { minHeight: 42, paddingHorizontal: 15, borderRadius: 999, borderWidth: 1.5, borderColor: colors.line, backgroundColor: colors.card, justifyContent: "center" },
-  field: { backgroundColor: colors.card, borderRadius: 15, borderWidth: 1.5, borderColor: colors.line, paddingHorizontal: 14, paddingTop: 7, paddingBottom: 4 },
+  chip: { minHeight: 34, paddingHorizontal: 13, borderRadius: 999, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card, justifyContent: "center" },
+  field: { backgroundColor: colors.card, borderRadius: 12, borderWidth: 1, borderColor: colors.line, paddingHorizontal: 12, paddingTop: 6, paddingBottom: 4 },
   input: { fontFamily: font.body, fontSize: 16, color: colors.ink, paddingHorizontal: 0, paddingVertical: 4 },
-  search: { minHeight: 50, flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: colors.card, borderRadius: 15, borderWidth: 1.5, borderColor: colors.line, paddingHorizontal: 14 },
+  search: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: colors.card, borderRadius: 12, borderWidth: 1, borderColor: colors.line, paddingHorizontal: 14 },
   step: { width: 40, height: 40, borderRadius: 13, backgroundColor: colors.softBlue, alignItems: "center", justifyContent: "center" },
   stepInput: { width: 46, textAlign: "center", fontFamily: font.display, fontSize: 16, color: colors.ink, paddingVertical: 4 },
   sheet: { backgroundColor: colors.paper, borderTopLeftRadius: 26, borderTopRightRadius: 26, padding: 16, gap: 12, maxHeight: "88%" },
   toast: { position: "absolute", left: 16, right: 16, flexDirection: "row", gap: 10, alignItems: "center", borderRadius: 14, padding: 14 },
-})
+}))

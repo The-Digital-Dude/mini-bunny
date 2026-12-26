@@ -129,7 +129,7 @@ export default function Navbar({
           </div>
 
           {/* Desktop Navigation Menu (Shown on screens >= 1280px) */}
-          <nav className="hidden xl:flex items-center gap-4 2xl:gap-8 mx-2 2xl:mx-4 min-w-0">
+          <nav className="hidden xl:flex items-center gap-4 2xl:gap-5 mx-2 min-w-0">
             <Link
               href="/"
               className="text-sm font-bold text-[#0D4478] hover:text-[#17639B] transition-colors whitespace-nowrap"
@@ -251,6 +251,12 @@ export default function Navbar({
                         </span>
                       </Link>
                     ))}
+                    <Link
+                      href="/shop-by-age"
+                      className="block px-3 py-2 mt-1 border-t border-[#D4ECFD] text-xs font-bold text-[#17639B] hover:underline"
+                    >
+                      Picks for your baby&apos;s age
+                    </Link>
                   </div>
                 </div>
               )}
@@ -269,10 +275,6 @@ export default function Navbar({
             >
               <Package className="w-3.5 h-3.5 text-[#17639B]" />
               <span>Bundles</span>
-            </Link>
-
-            <Link href="/shop-by-age" className="text-sm font-bold text-[#0D4478] hover:text-[#17639B] transition-colors whitespace-nowrap">
-              By Age
             </Link>
 
             <Link
@@ -296,7 +298,7 @@ export default function Navbar({
           {/* User, Child Switcher & Cart Icons */}
           <div className="flex items-center justify-end gap-1.5 sm:gap-2 shrink-0">
             {/* Child / Baby Profile Quick Switcher (Desktop XL only) */}
-            <div className="hidden xl:block"><ChildSwitcher /></div>
+            <div className="hidden xl:block"><ChildSwitcher compact /></div>
 
             <button
               onClick={() => setSearchOpen(true)}

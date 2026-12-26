@@ -18,7 +18,7 @@ export default function SignIn({ message }: { message: string }) {
   }
 
   return (
-    <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: colors.navy, justifyContent: "flex-end" }}>
+    <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: colors.brand, justifyContent: "flex-end" }}>
       <View style={{ alignItems: "center", gap: 10, paddingVertical: 36 }}>
         <Image source={require("../assets/icon.png")} style={{ width: 92, height: 92, borderRadius: 26 }} />
         <T w="display" size={26} color="#fff">Mini Bunny Admin</T>
