@@ -134,6 +134,7 @@ export default async function StoreLayout({
         </>
       )}
       <TrafficTracker />
+      <div className="shop-chrome contents">
       <Navbar
         topBar={topbar}
         freeShippingThreshold={freeShippingThreshold}
@@ -147,16 +148,19 @@ export default async function StoreLayout({
           endsAt: sitewideSale.endsAt.toISOString(),
         } : null}
       />
+      </div>
       <WishlistSync />
       <AbandonedCartTracker />
       <main className="flex-1 pb-16 md:pb-0">
         {children}
       </main>
+      <div className="shop-chrome contents">
       <Footer branding={branding} categories={categories} />
       <CompareBar />
       <BottomNav />
       <FloatingWhatsApp />
       <AppBanner />
+      </div>
     </div>
     </DesignProvider>
     </StoreInfoProvider>

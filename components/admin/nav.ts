@@ -55,6 +55,8 @@ export const DAILY: NavEntry[] = [
     href: "/admin/customers", label: "Customers", icon: Users,
     tabs: [
       { href: "/admin/customers", label: "All customers", icon: Users },
+      { href: "/admin/follow-ups", label: "Follow-ups today", icon: PhoneCall, keywords: "call whatsapp chase daily" },
+      { href: "/admin/buyers", label: "Buyer groups", icon: UserPlus, keywords: "win back repeat vip quiet coupon" },
       { href: "/admin/dues", label: "Customer dues", icon: Banknote, keywords: "owe credit" },
       { href: "/admin/fraud-checker", label: "Fraud check", icon: ShieldAlert, keywords: "phone number risk" },
       { href: "/admin/customers/import", label: "Import customers", icon: UserPlus },
@@ -145,6 +147,7 @@ export const GROUPS: NavGroup[] = [
     label: "Website", icon: Globe,
     entries: [
       { href: "/admin/home-builder", label: "Homepage builder", icon: Image, keywords: "home page sections drag design" },
+      { href: "/admin/landing-pages", label: "Landing pages", icon: FileText, keywords: "single product ads funnel" },
       { href: "/admin/banners", label: "Homepage banners", icon: Image },
       { href: "/admin/content", label: "Site text", icon: FileText, keywords: "content homepage" },
       { href: "/admin/pages", label: "Pages & policies", icon: BookOpen },
