@@ -8,6 +8,7 @@ import { phoneKey } from "@/lib/buyers"
 import { contacted, quietBuyers, recent, winbackSettings } from "@/lib/followUps"
 import { cartReminderSettings } from "@/lib/cartReminder"
 import { cartWhatsAppLink } from "@/lib/cartWhatsApp"
+import { bandForMonths, monthsOld } from "@/lib/babyAge"
 
 export const dynamic = "force-dynamic"
 
@@ -26,12 +27,31 @@ export default async function FollowUpsPage() {
     prisma.abandonedCart.findMany({ where: { isRecovered: false, phone: { not: null }, updatedAt: { gte: new Date(now - 7 * day) } }, orderBy: { updatedAt: "desc" } }),
     prisma.order.findMany({
       where: { status: "DELIVERED", statusLogs: { some: { status: "DELIVERED", createdAt: { gte: new Date(now - 10 * day), lte: new Date(now - 2 * day) } } } },
-      select: { id: true, orderNumber: true, shippingName: true, shippingPhone: true, items: { select: { product: { select: { slug: true } } }, take: 1 } },
+      select: { id: true, orderNumber: true, shippingName: true, shippingPhone: true, },
     }),
     quietBuyers(Number(settings.days) || 60),
     contacted("winback"), contacted("review"), contacted("cart"),
     prisma.setting.findMany({ where: { key: { startsWith: "abandoned_" } } }),
   ])
+  const [babies, sentBirthday, sentAge] = await Promise.all([
+    prisma.babyProfile.findMany({ include: { user: { select: { name: true, phone: true } } } }),
+    contacted("birthday"), contacted("age"),
+  ])
+  const soon = 14 * day
+  const birthdays: Row[] = []
+  const nextSize: Row[] = []
+  for (const b of babies) {
+    const phone = phoneKey(b.user.phone || "")
+    if (!/^01\d{9}$/.test(phone)) continue
+    const next = new Date(b.birthday)
+    next.setFullYear(new Date(now).getFullYear())
+    if (next.getTime() < now - day) next.setFullYear(next.getFullYear() + 1)
+    if (next.getTime() - now <= soon && !recent(sentBirthday.get(phone)?.at, 60))
+      birthdays.push({ key: `b${b.id}`, name: b.user.name || "", phone, note: `${b.babyName}'s birthday ${next.toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`, kind: "birthday", link: b.babyName })
+    const band = bandForMonths(monthsOld(new Date(new Date(b.birthday).getTime() - soon)))
+    if (band.code !== bandForMonths(monthsOld(b.birthday)).code && !recent(sentAge.get(phone)?.at, 30))
+      nextSize.push({ key: `a${b.id}`, name: b.user.name || "", phone, note: `${b.babyName} is moving to ${band.label}`, kind: "age", link: `${b.babyName}|${band.label}|${band.code}` })
+  }
   const template = cartReminderSettings(reminders).abandoned_whatsapp_message
 
   const groups: { title: string; all: Row[]; more: string; empty: string }[] = [
@@ -40,9 +60,11 @@ export default async function FollowUpsPage() {
     { title: "Unfinished orders, last 7 days", more: "/admin/abandoned-carts", empty: "No unfinished orders to chase.",
       all: carts.filter((c) => /^01\d{9}$/.test(phoneKey(c.phone!)) && !recent(sentCart.get(phoneKey(c.phone!))?.at, 7))
         .map((c) => ({ key: c.id, name: c.name || "", phone: phoneKey(c.phone!), note: `৳${Number(c.subtotal).toLocaleString()} in the cart`, kind: "cart", href: cartWhatsAppLink(template, { ...c, phone: c.phone! }) })) },
-    { title: "Ask for a review", more: "/admin/reviews", empty: "No recent deliveries waiting.",
+    { title: "Ask for a review", more: "/admin/photo-reviews", empty: "No recent deliveries waiting.",
       all: delivered.filter((o) => !recent(sentReview.get(phoneKey(o.shippingPhone))?.at, 30))
-        .map((o) => ({ key: o.id, name: o.shippingName, phone: phoneKey(o.shippingPhone), note: `${o.orderNumber} delivered`, kind: "review", link: o.items[0]?.product.slug ? `https://www.minibunnybd.com/shop/${o.items[0].product.slug}` : undefined })) },
+        .map((o) => ({ key: o.id, name: o.shippingName, phone: phoneKey(o.shippingPhone), note: `${o.orderNumber} delivered`, kind: "review", link: `https://www.minibunnybd.com/r/${o.id}` })) },
+    { title: "Birthdays in two weeks", more: "/admin/points", empty: "No saved birthdays coming up.", all: birthdays },
+    { title: "Moving to the next size", more: "/admin/points", empty: "No saved babies changing size soon.", all: nextSize },
     { title: "Win back quiet buyers", more: "/admin/buyers?group=quiet", empty: "Nobody has been quiet long enough.",
       all: quiet.filter((b) => !recent(sentBack.get(b.phone)?.at, 60)).map((b) => ({ key: b.phone, name: b.name, phone: b.phone, note: `${b.orders} orders · ৳${b.spent.toLocaleString()}`, kind: "winback" })) },
   ]

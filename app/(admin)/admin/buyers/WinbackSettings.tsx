@@ -7,12 +7,12 @@ import { Button } from "@/components/admin/ui/Button"
 import { controlClass, Field } from "@/components/admin/ui/Field"
 import type { GroupId, Winback } from "@/lib/buyers"
 
-export default function WinbackSettings({ settings, group }: { settings: Winback; group: Exclude<GroupId, "risky"> | GroupId }) {
+export default function WinbackSettings({ settings, group, kind, label, tags }: { settings: Winback; group?: GroupId; kind?: keyof Winback; label?: string; tags?: string }) {
   const router = useRouter()
   const [value, setValue] = useState(settings)
   const [busy, setBusy] = useState(false)
   const set = (part: Partial<Winback>) => setValue({ ...value, ...part })
-  const key = (group === "quiet" ? "winback" : group) as "winback" | "new" | "repeat" | "vip"
+  const key = (kind ?? (group === "quiet" ? "winback" : group)) as keyof Winback
 
   async function save() {
     setBusy(true)
@@ -25,7 +25,7 @@ export default function WinbackSettings({ settings, group }: { settings: Winback
 
   return (
     <details className="rounded-2xl border border-border bg-card p-4">
-      <summary className="cursor-pointer font-semibold">Message{group === "quiet" ? " and coupon" : ""}</summary>
+      <summary className="cursor-pointer font-semibold">{label ?? (group === "quiet" ? "Message and coupon" : "Message")}</summary>
       <div className="mt-3 space-y-3">
         {group === "quiet" && (
           <div className="grid gap-3 sm:grid-cols-3">
@@ -34,7 +34,7 @@ export default function WinbackSettings({ settings, group }: { settings: Winback
             <Field label="Code works for (days)"><input className={controlClass} inputMode="numeric" value={value.valid} onChange={(e) => set({ valid: e.target.value })} /></Field>
           </div>
         )}
-        <Field label={group === "quiet" ? "Message ({name} {discount} {code} {valid})" : "Message ({name})"}>
+        <Field label={`Message (${tags ?? (group === "quiet" ? "{name} {discount} {code} {valid}" : "{name}")})`}>
           <textarea className={`${controlClass} h-28 py-2`} value={value[key]} onChange={(e) => set({ [key]: e.target.value })} />
         </Field>
         <Button size="sm" loading={busy} onClick={save}>Save</Button>

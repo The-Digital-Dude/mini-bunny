@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
 import { sendReviewRequestEmail } from "@/lib/email"
+import { awardDelivered } from "@/lib/points"
 
 // Called by Supabase Cron daily (supabase/cron.sql)
 // Sends "How was your baby's order?" review request emails 3 days after delivery
@@ -9,6 +10,9 @@ export async function GET(req: NextRequest) {
   if (!process.env.CRON_SECRET || authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
+
+  // points for delivered orders of account holders, whichever way they were marked delivered
+  await awardDelivered().catch((e) => console.error("Points award failed", e))
 
   const threeDaysAgo = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000)
   const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)

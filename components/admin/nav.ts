@@ -57,6 +57,8 @@ export const DAILY: NavEntry[] = [
       { href: "/admin/customers", label: "All customers", icon: Users },
       { href: "/admin/follow-ups", label: "Follow-ups today", icon: PhoneCall, keywords: "call whatsapp chase daily" },
       { href: "/admin/buyers", label: "Buyer groups", icon: UserPlus, keywords: "win back repeat vip quiet coupon" },
+      { href: "/admin/points", label: "Buyer points", icon: Banknote, keywords: "loyalty reward messages" },
+      { href: "/admin/photo-reviews", label: "Photo reviews", icon: Users, keywords: "review picture approve" },
       { href: "/admin/dues", label: "Customer dues", icon: Banknote, keywords: "owe credit" },
       { href: "/admin/fraud-checker", label: "Fraud check", icon: ShieldAlert, keywords: "phone number risk" },
       { href: "/admin/customers/import", label: "Import customers", icon: UserPlus },

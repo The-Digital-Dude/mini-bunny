@@ -3,6 +3,7 @@ import prisma from "@/lib/prisma"
 import { requireAdmin } from "@/lib/adminAuth"
 import { getLanding, landingProduct } from "@/lib/landingServer"
 import LandingPage from "@/components/store/LandingPage"
+import { approvedFor } from "@/lib/photoReviews"
 
 export const dynamic = "force-dynamic"
 
@@ -29,7 +30,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
   return (
     <>
       {page.menu !== "Show" && <style>{".shop-chrome{display:none!important}main{padding-bottom:0!important}"}</style>}
-      <LandingPage slug={slug} page={page} product={product} bump={bump} preview={preview} bkash={value("bkash_merchant_number")} nagad={value("nagad_merchant_number")} />
+      <LandingPage slug={slug} page={page} product={product} bump={bump} preview={preview} bkash={value("bkash_merchant_number")} nagad={value("nagad_merchant_number")} reviews={await approvedFor(product.id)} />
     </>
   )
 }

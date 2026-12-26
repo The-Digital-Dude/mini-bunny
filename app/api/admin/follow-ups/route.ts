@@ -6,6 +6,7 @@ import { logAudit } from "@/lib/auditLog"
 import { fill, parseWinback, phoneKey } from "@/lib/buyers"
 import { winbackSettings, contacted, recent } from "@/lib/followUps"
 import { buildWaLink } from "@/lib/whatsapp"
+import { guestBalances, pointsToCoupon } from "@/lib/points"
 
 const save = (key: string, value: string) => prisma.setting.upsert({ where: { key }, update: { value }, create: { key, value } })
 
@@ -23,7 +24,7 @@ export async function POST(req: Request) {
   const kind = String(body.kind)
   const phone = phoneKey(String(body.phone || ""))
   const name = String(body.name || "").slice(0, 80)
-  if (!/^(winback|new|repeat|vip|review|cart)$/.test(kind) || !/^01\d{9}$/.test(phone)) return NextResponse.json({ error: "Invalid request" }, { status: 400 })
+  if (!/^(winback|new|repeat|vip|review|cart|points|coupon|birthday|age)$/.test(kind) || !/^01\d{9}$/.test(phone)) return NextResponse.json({ error: "Invalid request" }, { status: 400 })
   const key = `followup:${kind}:${phone}`
 
   if (body.action === "done") {
@@ -48,6 +49,19 @@ export async function POST(req: Request) {
     }
     if (!code) return NextResponse.json({ error: "Set a discount above 0 (90% at most) first" }, { status: 400 })
     text = fill(settings.winback, { name, code, valid: String(valid), discount: type === "FLAT" ? `৳${value}` : `${value}%` })
+  } else if (kind === "points") {
+    const b = (await guestBalances()).find((x) => x.phone === phone)
+    if (!b) return NextResponse.json({ error: "No points for this number" }, { status: 400 })
+    text = fill(settings.points, { name, points: String(b.points), value: String(b.value) })
+  } else if (kind === "coupon") {
+    const made = await pointsToCoupon(phone).catch(() => null)
+    if (!made) return NextResponse.json({ error: "Not enough points" }, { status: 400 })
+    code = made.code
+    await logAudit({ action: "coupon.points", entityType: "Coupon", entityId: code })
+    text = fill(settings.coupon, { name, value: String(made.value), code })
+  } else if (kind === "birthday" || kind === "age") {
+    const [baby = "", age = "", band = ""] = String(body.link || "").split("|")
+    text = fill(settings[kind], { name, baby: baby.slice(0, 40), age: age.slice(0, 20), link: `https://www.minibunnybd.com/shop-by-age?age=${encodeURIComponent(band)}` })
   } else if (kind === "review") {
     text = fill(settings.review, { name, link: String(body.link || "https://www.minibunnybd.com/account").slice(0, 300) })
   } else if (kind !== "cart") {

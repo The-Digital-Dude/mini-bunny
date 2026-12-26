@@ -8,6 +8,8 @@ import VariantSelector from "@/components/store/VariantSelector"
 import PriceTag from "@/components/store/PriceTag"
 import ProductCard from "@/components/store/ProductCard"
 import ReviewSection from "@/components/store/ReviewSection"
+import BuyerPhotos from "@/components/store/BuyerPhotos"
+import { approvedFor } from "@/lib/photoReviews"
 import FrequentlyBoughtTogether from "@/components/store/FrequentlyBoughtTogether"
 import RecentlyViewed from "@/components/store/RecentlyViewed"
 import RecordView from "@/components/store/RecordView"
@@ -416,6 +418,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
                   </AccordionTrigger>
                   <AccordionContent>
                     <ReviewMediaGallery reviews={serialize(reviews)} />
+                    <BuyerPhotos reviews={await approvedFor(product.id)} />
                     <ReviewSection productId={product.id} />
                   </AccordionContent>
                 </AccordionItem>

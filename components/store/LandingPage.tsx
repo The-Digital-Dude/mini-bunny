@@ -5,8 +5,10 @@ import { advanceFor, offersOf, WORDS, type Landing } from "@/lib/landing"
 import type { LandingProduct } from "@/lib/landingServer"
 import { ALL_DISTRICTS } from "@/lib/bangladeshAddress"
 import { trackInitiateCheckout, trackPurchase, trackViewContent } from "@/lib/analytics"
+import BuyerPhotos from "@/components/store/BuyerPhotos"
+import type { PhotoReview } from "@/lib/photoReviews"
 
-type Props = { slug: string; page: Landing; product: LandingProduct; bump: LandingProduct | null; preview: boolean; bkash: string; nagad: string }
+type Props = { slug: string; page: Landing; product: LandingProduct; bump: LandingProduct | null; preview: boolean; bkash: string; nagad: string; reviews?: PhotoReview[] }
 
 const input = "w-full min-h-12 rounded-xl border border-[var(--c-line,#D4ECFD)] bg-white px-4 text-base text-[#24303E]"
 const card = "rounded-2xl border border-[var(--c-line,#D4ECFD)] bg-white p-4 md:p-6"
@@ -36,7 +38,7 @@ function Countdown({ ends }: { ends: string }) {
   return <p className="font-mono text-3xl font-bold text-[var(--c-pink,#C4336A)]">{parts.map((n) => String(n).padStart(2, "0")).join(" : ")}</p>
 }
 
-export default function LandingPage({ slug, page, product, bump, preview, bkash, nagad }: Props) {
+export default function LandingPage({ slug, page, product, bump, preview, bkash, nagad, reviews = [] }: Props) {
   const w = WORDS[page.lang === "English" ? "English" : "Bangla"]
   const offers = offersOf(page)
   const firstInStock = product.variants.find((v) => v.stock > 0)
@@ -198,6 +200,8 @@ export default function LandingPage({ slug, page, product, bump, preview, bkash,
           </section>
         )
       })}
+
+      <BuyerPhotos reviews={reviews} />
 
       <form id="order" onSubmit={submit} noValidate className={`${card} scroll-mt-4 space-y-4`}>
         <h2 className={heading}>{w.form}</h2>
