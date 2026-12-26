@@ -24,6 +24,7 @@ import NewPurchase from "./src/NewPurchase"
 import Money, { type MoneyTab } from "./src/Money"
 import Marketing, { type MarketingTab } from "./src/Marketing"
 import HomeEditor from "./src/HomeEditor"
+import Settings, { type SettingsTab } from "./src/Settings"
 import Customers from "./src/Customers"
 import Customer from "./src/Customer"
 import Inbox, { type InboxTab } from "./src/Inbox"
@@ -32,7 +33,7 @@ import { Button, colors, Icon, IconName, T, ToastProvider } from "./src/ui"
 
 export type Me = { name: string | null; email: string; role: "ADMIN" | "STAFF" }
 type Tab = "today" | "orders" | "new" | "products" | "more"
-type Page = { name: "order" | "product"; id: string } | { name: "alerts" | "newProduct" | "customers" | "stock" | "money" | "marketing" | "home" } | { name: "purchase"; lines: PurchaseLine[] }
+type Page = { name: "order" | "product"; id: string } | { name: "alerts" | "newProduct" | "customers" | "stock" | "money" | "marketing" | "home" | "settings" } | { name: "purchase"; lines: PurchaseLine[] }
   | { name: "customer"; phone: string } | { name: "inbox"; tab: InboxTab } | { name: "exchange"; orderId: string; items: ExchangeItem[] }
 const TABS: [Tab, IconName, string][] = [["today", "home", "Today"], ["orders", "package", "Orders"], ["new", "plus", "New order"], ["products", "tag", "Products"], ["more", "menu", "More"]]
 
@@ -77,6 +78,7 @@ function Shell() {
   const [stockTab, setStockTab] = useState<StockTab>("reorder")
   const [moneyTab, setMoneyTab] = useState<MoneyTab>("sales")
   const [marketingTab, setMarketingTab] = useState<MarketingTab>("coupons")
+  const [settingsTab, setSettingsTab] = useState<SettingsTab>("shop")
   const page = pages[pages.length - 1]
 
   const open = (p: Page) => setPages((all) => [...all, p])
@@ -156,7 +158,7 @@ function Shell() {
         <View style={show("orders")}><Orders filter={filter} setFilter={setFilter} reload={reload} onOpen={(id) => open({ name: "order", id })} /></View>
         {admin && <View style={show("new")}><NewOrder active={tab === "new" && !page} onDone={(id) => { go("orders"); open({ name: "order", id }) }} /></View>}
         {admin && <View style={show("products")}><Products view={productView} setView={setProductView} reload={reload} onOpen={(id) => open({ name: "product", id })} onNew={() => open({ name: "newProduct" })} /></View>}
-        <View style={show("more")}><More me={me} alertProblem={alertProblem} onSignOut={signOut} onCustomers={() => open({ name: "customers" })} onStock={() => open({ name: "stock" })} onMoney={() => open({ name: "money" })} onMarketing={() => open({ name: "marketing" })} onHomepage={() => open({ name: "home" })} onInbox={(tab) => open({ name: "inbox", tab })} /></View>
+        <View style={show("more")}><More me={me} alertProblem={alertProblem} onSignOut={signOut} onCustomers={() => open({ name: "customers" })} onStock={() => open({ name: "stock" })} onMoney={() => open({ name: "money" })} onMarketing={() => open({ name: "marketing" })} onHomepage={() => open({ name: "home" })} onSettings={() => open({ name: "settings" })} onInbox={(tab) => open({ name: "inbox", tab })} /></View>
       </View>
 
       {/* the order stays open underneath while an exchange is being made */}
@@ -167,6 +169,7 @@ function Shell() {
       {page?.name === "money" && <Money tab={moneyTab} setTab={setMoneyTab} onBack={back} onOrder={(id) => open({ name: "order", id })} />}
       {page?.name === "marketing" && <Marketing tab={marketingTab} setTab={setMarketingTab} onBack={back} />}
       {page?.name === "home" && <HomeEditor onBack={back} />}
+      {page?.name === "settings" && <Settings tab={settingsTab} setTab={setSettingsTab} onBack={back} />}
       {page?.name === "customers" && <Customers onBack={back} onOpen={(phone) => open({ name: "customer", phone })} />}
       {page?.name === "customer" && <Customer key={page.phone} phone={page.phone} onBack={back} onOrder={(id) => open({ name: "order", id })} />}
       {page?.name === "inbox" && <Inbox start={page.tab} onBack={back} onOrder={(id) => open({ name: "order", id })} />}

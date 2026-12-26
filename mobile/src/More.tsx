@@ -7,7 +7,7 @@ import { API_URL } from "./config"
 import type { InboxTab } from "./Inbox"
 import { Button, Card, colors, Header, Icon, IconName, T, useToast } from "./ui"
 
-export default function More({ me, alertProblem, onSignOut, onCustomers, onInbox, onStock, onMoney, onMarketing, onHomepage }: { me: Me; alertProblem: string; onSignOut: () => void; onCustomers: () => void; onInbox: (tab: InboxTab) => void; onStock: () => void; onMoney: () => void; onMarketing: () => void; onHomepage: () => void }) {
+export default function More({ me, alertProblem, onSignOut, onCustomers, onInbox, onStock, onMoney, onMarketing, onHomepage, onSettings }: { me: Me; alertProblem: string; onSignOut: () => void; onCustomers: () => void; onInbox: (tab: InboxTab) => void; onStock: () => void; onMoney: () => void; onMarketing: () => void; onHomepage: () => void; onSettings: () => void }) {
   const toast = useToast()
   const [checking, setChecking] = useState(false)
 
@@ -51,6 +51,7 @@ export default function More({ me, alertProblem, onSignOut, onCustomers, onInbox
             {row("inbox", "Inbox", "Messages and product questions", () => onInbox("messages"))}
             {row("star", "Reviews", "Approve before they show in the shop", () => onInbox("reviews"))}
             {row("rotate-ccw", "Returns", "Approve, receive and refund", () => onInbox("returns"))}
+            {row("settings", "Settings", "Shop, payments, delivery, staff", onSettings)}
           </Card>
         )}
         <Card style={{ gap: 4 }}>
