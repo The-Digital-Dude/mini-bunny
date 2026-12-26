@@ -2,7 +2,7 @@ export default function StoreLoading() {
   return (
     <div className="min-h-screen bg-bunny-bg animate-pulse">
       {/* Top Banner Skeleton */}
-      <div className="w-full bg-[#E3F3FE]/70 border-b border-bunny-border/50 py-3">
+      <div className="w-full bg-[var(--c-soft,#E3F3FE)]/70 border-b border-bunny-border/50 py-3">
         <div className="container mx-auto flex justify-between items-center">
           <div className="h-4 w-40 bg-bunny-muted/60 rounded-full" />
           <div className="h-4 w-32 bg-bunny-muted/60 rounded-full hidden sm:block" />

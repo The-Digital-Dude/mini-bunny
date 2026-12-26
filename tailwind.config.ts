@@ -34,14 +34,14 @@ const config: Config = {
         ...Object.fromEntries(["stone", "neutral"].map((n) => [n, { 50: "#F8FCFF", 100: "#EEF5FB", 200: "#DCE7F0", 300: "#C3D2DE", 400: "#8496A6", 500: "#55636F", 600: "#46545F", 700: "#33424F", 800: "#1C3550", 900: "#0D2A47", 950: "#071B30" }])),
         // Mini Bunny core brand tokens
         "bunny-blue": {
-          DEFAULT: "#1F74B2", // Banner blue (primary)
+          DEFAULT: "var(--c-blue, #1F74B2)", // Banner blue (primary)
           50: "#EEF6FC",
           100: "#D4ECFD",
           200: "#B9D7EF",
           300: "#8FC0E6",
           400: "#62A5D6",
-          500: "#1F74B2",
-          600: "#17639B",
+          500: "var(--c-blue, #1F74B2)",
+          600: "var(--c-blue-dark, #17639B)",
           700: "#17527F",
           800: "#124267",
           900: "#0E3350",
@@ -78,12 +78,12 @@ const config: Config = {
           500: "#EDB86E",
         },
         // Legacy variable map preserved for template compatibility with baby boutique palette
-        "bunny-navy": "#0D4478",      // Deep Bunny Navy Blue (high contrast, warm, friendly)
-        "bunny-coral": "#F3849B",     // Pastel Pink / Coral Accent (hero buttons, highlights)
-        "bunny-bg": "#F8FCFF",         // Soft Warm White / Alabaster background
+        "bunny-navy": "var(--c-navy, #0D4478)",      // Deep Bunny Navy Blue (high contrast, warm, friendly)
+        "bunny-coral": "var(--c-pink-light, #F3849B)",     // Pastel Pink / Coral Accent (hero buttons, highlights)
+        "bunny-bg": "var(--c-bg, #F8FCFF)",         // Soft Warm White / Alabaster background
         "bunny-surface": "#FFFFFF",    // Crisp Pure White card surface
         "bunny-muted": "#EEF8FF",      // Warm Cream Muted container
-        "bunny-border": "#D4ECFD",     // Soft Alabaster Border
+        "bunny-border": "var(--c-line, #D4ECFD)",     // Soft Alabaster Border
         "bunny-text": "#24303E",       // Soft Charcoal for friendly legibility
         "bunny-text-muted": "#55636F", // Gentle Slate
         "bunny-success": "#38A169",    // Soft Sage Green

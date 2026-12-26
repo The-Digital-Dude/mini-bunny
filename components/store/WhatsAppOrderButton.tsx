@@ -58,7 +58,7 @@ export default function WhatsAppOrderButton({
     <button
       type="button"
       onClick={handleWhatsAppClick}
-      className={`w-full py-3.5 px-4 bg-[#25D366] hover:bg-[#1EBE5D] text-[#083158] font-bold rounded-2xl shadow-sm hover:shadow-md transition-all flex items-center justify-center gap-2 text-sm ${className}`}
+      className={`w-full py-3.5 px-4 bg-[#25D366] hover:bg-[#1EBE5D] text-[var(--c-navy-dark,#083158)] font-bold rounded-2xl shadow-sm hover:shadow-md transition-all flex items-center justify-center gap-2 text-sm ${className}`}
     >
       <MessageCircle className="w-4 h-4 fill-white" />
       <span>Order on WhatsApp (Instant Support)</span>

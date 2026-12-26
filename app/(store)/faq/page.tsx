@@ -126,7 +126,7 @@ export default async function FaqPage() {
           <p className="font-bold text-bunny-navy">Still have questions?</p>
           <p className="text-sm text-bunny-text-muted">Our customer care team is here to assist you every day from 9 AM – 9 PM.</p>
           <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
-            {email && <a href={`mailto:${email}`} className="px-6 py-3 bg-[#C4336A] text-white text-xs font-bold uppercase tracking-widest rounded-full hover:bg-[#A82D53] transition-colors shadow-sm">
+            {email && <a href={`mailto:${email}`} className="px-6 py-3 bg-[var(--c-pink,#C4336A)] text-white text-xs font-bold uppercase tracking-widest rounded-full hover:bg-[var(--c-pink-dark,#A82D53)] transition-colors shadow-sm">
               Email Us
             </a>}
             <a href="/contact" className="px-6 py-3 border border-amber-200 bg-white text-xs font-bold uppercase tracking-widest rounded-full hover:bg-amber-50 transition-colors">

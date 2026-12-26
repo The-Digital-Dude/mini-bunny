@@ -95,7 +95,7 @@ export default function CancelOrderButton({
                   <AlertTriangle className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-lg font-heading font-black text-[#0D4478]">Cancel Order</h3>
+                  <h3 className="text-lg font-heading font-black text-[var(--c-navy,#0D4478)]">Cancel Order</h3>
                   <p className="text-xs text-[#55636F] font-mono">Order #{orderNumber}</p>
                 </div>
               </div>
@@ -114,14 +114,14 @@ export default function CancelOrderButton({
 
             {/* Reason selector */}
             <div className="space-y-2">
-              <label className="block text-xs font-bold text-[#0D4478]">
+              <label className="block text-xs font-bold text-[var(--c-navy,#0D4478)]">
                 Reason for cancellation <span className="text-rose-500">*</span>
               </label>
               <select
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
                 disabled={isLoading}
-                className="w-full bg-[#F8FCFF] border border-[#D4ECFD] rounded-xl px-3.5 py-2.5 text-xs text-[#0D4478] font-medium outline-none focus:border-[#1F74B2] transition-all"
+                className="w-full bg-[var(--c-bg,#F8FCFF)] border border-[var(--c-line,#D4ECFD)] rounded-xl px-3.5 py-2.5 text-xs text-[var(--c-navy,#0D4478)] font-medium outline-none focus:border-[var(--c-blue,#1F74B2)] transition-all"
               >
                 {CANCEL_REASONS.map((r) => (
                   <option key={r} value={r}>
@@ -137,7 +137,7 @@ export default function CancelOrderButton({
                   placeholder="Please specify why you are cancelling..."
                   disabled={isLoading}
                   rows={2}
-                  className="w-full mt-2 bg-[#F8FCFF] border border-[#D4ECFD] rounded-xl p-3 text-xs text-[#0D4478] outline-none focus:border-[#1F74B2] resize-none"
+                  className="w-full mt-2 bg-[var(--c-bg,#F8FCFF)] border border-[var(--c-line,#D4ECFD)] rounded-xl p-3 text-xs text-[var(--c-navy,#0D4478)] outline-none focus:border-[var(--c-blue,#1F74B2)] resize-none"
                 />
               )}
             </div>

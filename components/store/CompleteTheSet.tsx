@@ -121,11 +121,11 @@ export default function CompleteTheSet({
   if (companions.length === 0) return null
 
   return (
-    <div className="mt-8 border border-[#D4ECFD] rounded-3xl overflow-hidden bg-white shadow-xs">
-      <div className="bg-gradient-to-r from-[#E3F3FE] to-[#FFF0F3] px-5 py-4 border-b border-[#D4ECFD] flex items-center justify-between gap-2">
+    <div className="mt-8 border border-[var(--c-line,#D4ECFD)] rounded-3xl overflow-hidden bg-white shadow-xs">
+      <div className="bg-gradient-to-r from-[var(--c-soft,#E3F3FE)] to-[var(--c-pink-soft,#FFF0F3)] px-5 py-4 border-b border-[var(--c-line,#D4ECFD)] flex items-center justify-between gap-2">
         <div>
-          <p className="text-xs font-extrabold uppercase tracking-wider text-[#0D4478] flex items-center gap-1.5">
-            <Sparkles className="w-3.5 h-3.5 text-[#C4336A]" />
+          <p className="text-xs font-extrabold uppercase tracking-wider text-[var(--c-navy,#0D4478)] flex items-center gap-1.5">
+            <Sparkles className="w-3.5 h-3.5 text-[var(--c-pink,#C4336A)]" />
             <span>Complete The Look & Save</span>
           </p>
           <p className="text-xs text-[#55636F] mt-0.5">
@@ -135,13 +135,13 @@ export default function CompleteTheSet({
         <button
           type="button"
           onClick={selectAll}
-          className="text-xs font-bold text-[#17639B] hover:underline whitespace-nowrap"
+          className="text-xs font-bold text-[var(--c-blue-dark,#17639B)] hover:underline whitespace-nowrap"
         >
           Select All
         </button>
       </div>
 
-      <div className="divide-y divide-[#D4ECFD]">
+      <div className="divide-y divide-[var(--c-line,#D4ECFD)]">
         {companions.map((product) => {
           const isOn = !!selected[product.id]
           const inStockVariants = product.variants.filter((v) => v.stock > 0)
@@ -163,7 +163,7 @@ export default function CompleteTheSet({
           }
 
           return (
-            <div key={product.id} className={`px-5 py-4 transition-colors ${isOn ? "bg-[#E3F3FE]/50" : "bg-white"}`}>
+            <div key={product.id} className={`px-5 py-4 transition-colors ${isOn ? "bg-[var(--c-soft,#E3F3FE)]/50" : "bg-white"}`}>
               <div className="flex items-center gap-3">
                 {/* Toggle checkbox */}
                 <button
@@ -172,10 +172,10 @@ export default function CompleteTheSet({
                   disabled={outOfStock}
                   className={`w-5 h-5 rounded-lg border flex items-center justify-center shrink-0 transition-colors ${
                     outOfStock
-                      ? "border-[#D4ECFD] opacity-40 cursor-not-allowed"
+                      ? "border-[var(--c-line,#D4ECFD)] opacity-40 cursor-not-allowed"
                       : isOn
-                      ? "bg-[#1F74B2] border-[#1F74B2]"
-                      : "border-[#D4ECFD] hover:border-[#1F74B2]"
+                      ? "bg-[var(--c-blue,#1F74B2)] border-[var(--c-blue,#1F74B2)]"
+                      : "border-[var(--c-line,#D4ECFD)] hover:border-[var(--c-blue,#1F74B2)]"
                   }`}
                 >
                   {isOn && <Check className="w-3.5 h-3.5 text-white" strokeWidth={3} />}
@@ -183,7 +183,7 @@ export default function CompleteTheSet({
 
                 {/* Image */}
                 {product.images[0] && (
-                  <div className="relative w-14 h-16 rounded-xl overflow-hidden shrink-0 border border-[#D4ECFD] bg-[#F8FCFF]">
+                  <div className="relative w-14 h-16 rounded-xl overflow-hidden shrink-0 border border-[var(--c-line,#D4ECFD)] bg-[var(--c-bg,#F8FCFF)]">
                     <Image src={product.images[0].url} alt={product.name} fill sizes="56px" className="object-cover" />
                   </div>
                 )}
@@ -193,11 +193,11 @@ export default function CompleteTheSet({
                   <div className="flex items-start justify-between gap-2">
                     <Link
                       href={`/shop/${product.slug}`}
-                      className="text-xs sm:text-sm font-bold text-[#0D4478] hover:text-[#17639B] transition-colors truncate"
+                      className="text-xs sm:text-sm font-bold text-[var(--c-navy,#0D4478)] hover:text-[var(--c-blue-dark,#17639B)] transition-colors truncate"
                     >
                       {product.name}
                     </Link>
-                    <span className="font-mono text-xs font-bold text-[#0D4478] shrink-0">
+                    <span className="font-mono text-xs font-bold text-[var(--c-navy,#0D4478)] shrink-0">
                       ৳{Number(product.price).toLocaleString()}
                     </span>
                   </div>
@@ -211,7 +211,7 @@ export default function CompleteTheSet({
                           <select
                             value={selectedSize}
                             onChange={(e) => handleSizeChange(e.target.value)}
-                            className="text-xs bg-white border border-[#D4ECFD] rounded-lg px-2 py-1 pr-6 focus:outline-none focus:border-[#1F74B2] text-[#0D4478] appearance-none"
+                            className="text-xs bg-white border border-[var(--c-line,#D4ECFD)] rounded-lg px-2 py-1 pr-6 focus:outline-none focus:border-[var(--c-blue,#1F74B2)] text-[var(--c-navy,#0D4478)] appearance-none"
                           >
                             {sizes.map((s) => (
                               <option key={s} value={s}>{s}</option>
@@ -226,7 +226,7 @@ export default function CompleteTheSet({
                           <select
                             value={currentVariant?.color || uniqueColors[0]}
                             onChange={(e) => handleColorChange(e.target.value)}
-                            className="text-xs bg-white border border-[#D4ECFD] rounded-lg px-2 py-1 pr-6 focus:outline-none focus:border-[#1F74B2] text-[#0D4478] appearance-none"
+                            className="text-xs bg-white border border-[var(--c-line,#D4ECFD)] rounded-lg px-2 py-1 pr-6 focus:outline-none focus:border-[var(--c-blue,#1F74B2)] text-[var(--c-navy,#0D4478)] appearance-none"
                           >
                             {uniqueColors.map((c) => (
                               <option key={c} value={c}>{c}</option>
@@ -246,7 +246,7 @@ export default function CompleteTheSet({
 
       {/* Footer / Add Set Action */}
       {selectedCompanions.length > 0 && (
-        <div className="p-5 bg-[#F8FCFF] border-t border-[#D4ECFD] space-y-3">
+        <div className="p-5 bg-[var(--c-bg,#F8FCFF)] border-t border-[var(--c-line,#D4ECFD)] space-y-3">
           <div className="flex items-center justify-between text-xs">
             <span className="text-[#55636F] font-medium">
               Bundle: {primaryName} + {selectedCompanions.length} matching piece{selectedCompanions.length > 1 ? "s" : ""}
@@ -257,7 +257,7 @@ export default function CompleteTheSet({
                   ৳{subtotal.toLocaleString()}
                 </span>
               )}
-              <span className="font-mono font-black text-sm text-[#0D4478]">
+              <span className="font-mono font-black text-sm text-[var(--c-navy,#0D4478)]">
                 ৳{total.toLocaleString()}
               </span>
             </div>
@@ -266,7 +266,7 @@ export default function CompleteTheSet({
           <button
             type="button"
             onClick={addAllToCart}
-            className="w-full py-3.5 bg-[#C4336A] hover:bg-[#C4336A] text-white text-xs font-bold uppercase tracking-wider rounded-2xl flex items-center justify-center gap-2 transition-all shadow-md shadow-[#F3849B]/20"
+            className="w-full py-3.5 bg-[var(--c-pink,#C4336A)] hover:bg-[var(--c-pink,#C4336A)] text-white text-xs font-bold uppercase tracking-wider rounded-2xl flex items-center justify-center gap-2 transition-all shadow-md shadow-[var(--c-pink-light,#F3849B)]/20"
           >
             <ShoppingBag className="w-4 h-4" />
             <span>Add Matching Pieces to Bag (+ {discountPct}% Off)</span>

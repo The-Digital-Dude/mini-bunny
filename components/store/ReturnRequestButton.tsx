@@ -64,7 +64,7 @@ export default function ReturnRequestButton({ orderId, lines }: { orderId: strin
       </select>
       <textarea aria-label="Details" value={note} onChange={(e) => setNote(e.target.value)} rows={3} placeholder="Details (optional)" className="w-full border border-bunny-border rounded-lg px-3 py-2 text-sm" />
       <div className="flex gap-3">
-        <button disabled={sending} className="px-5 py-2.5 rounded-full bg-[#C4336A] text-white text-sm font-bold disabled:opacity-60">
+        <button disabled={sending} className="px-5 py-2.5 rounded-full bg-[var(--c-pink,#C4336A)] text-white text-sm font-bold disabled:opacity-60">
           {sending ? "Sending..." : "Send request"}
         </button>
         <button type="button" onClick={() => setOpen(false)} className="px-5 py-2.5 text-sm">Cancel</button>

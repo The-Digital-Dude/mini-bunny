@@ -177,15 +177,15 @@ export default function VariantSelector({
     <div id="variant-selector" className="space-y-6">
       {/* Saved Baby Profile Recommendation Banner */}
       {profile && profile.babyName && (
-        <div className="p-3.5 bg-gradient-to-r from-[#E3F3FE] to-[#FFF0F3] border border-[#1F74B2]/30 rounded-2xl flex items-center justify-between gap-3 shadow-xs">
+        <div className="p-3.5 bg-gradient-to-r from-[var(--c-soft,#E3F3FE)] to-[var(--c-pink-soft,#FFF0F3)] border border-[var(--c-blue,#1F74B2)]/30 rounded-2xl flex items-center justify-between gap-3 shadow-xs">
           <div className="flex items-center gap-2.5 min-w-0">
             <span className="text-xl shrink-0">👶</span>
             <div className="text-xs min-w-0">
-              <p className="font-bold text-[#0D4478] truncate">
+              <p className="font-bold text-[var(--c-navy,#0D4478)] truncate">
                 Fit for {profile.babyName} ({profile.calculatedAgeText})
               </p>
               <p className="text-[#55636F] text-[11px]">
-                Recommended size: <strong className="text-[#17639B] font-extrabold">{profile.recommendedSize}</strong>
+                Recommended size: <strong className="text-[var(--c-blue-dark,#17639B)] font-extrabold">{profile.recommendedSize}</strong>
               </p>
             </div>
           </div>
@@ -193,7 +193,7 @@ export default function VariantSelector({
             <button
               type="button"
               onClick={() => pickSize(profile.recommendedSize)}
-              className="px-3 py-1.5 bg-[#1F74B2] hover:bg-[#3B82B8] text-white text-[11px] font-bold rounded-xl transition-colors shrink-0 shadow-xs"
+              className="px-3 py-1.5 bg-[var(--c-blue,#1F74B2)] hover:bg-[#3B82B8] text-white text-[11px] font-bold rounded-xl transition-colors shrink-0 shadow-xs"
             >
               Select {profile.recommendedSize}
             </button>
@@ -205,9 +205,9 @@ export default function VariantSelector({
       {showColors && (
         <div className="space-y-2.5">
           <div className="flex items-baseline justify-between">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-[#0D4478] flex items-center gap-1.5">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--c-navy,#0D4478)] flex items-center gap-1.5">
               <span>{attr2Label}:</span>
-              <span className="font-medium text-[#17639B] normal-case">{selectedColor}</span>
+              <span className="font-medium text-[var(--c-blue-dark,#17639B)] normal-case">{selectedColor}</span>
             </h3>
           </div>
           <div className="flex flex-wrap gap-2.5">
@@ -240,8 +240,8 @@ export default function VariantSelector({
                   title={color}
                   className={`group relative flex items-center gap-2 px-3 py-1.5 rounded-full border transition-all ${
                     isActive
-                      ? 'border-[#1F74B2] bg-[#E3F3FE] text-[#0D4478] font-bold shadow-xs'
-                      : 'border-[#D4ECFD] bg-white text-[#55636F] hover:border-[#1F74B2] hover:text-[#0D4478]'
+                      ? 'border-[var(--c-blue,#1F74B2)] bg-[var(--c-soft,#E3F3FE)] text-[var(--c-navy,#0D4478)] font-bold shadow-xs'
+                      : 'border-[var(--c-line,#D4ECFD)] bg-white text-[#55636F] hover:border-[var(--c-blue,#1F74B2)] hover:text-[var(--c-navy,#0D4478)]'
                   } ${!hasStock ? 'opacity-50' : ''}`}
                 >
                   <span
@@ -260,15 +260,15 @@ export default function VariantSelector({
       {showSizes && (
         <div className="space-y-3">
           <div className="flex items-center justify-between">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-[#0D4478] flex items-center gap-1.5">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--c-navy,#0D4478)] flex items-center gap-1.5">
               <span>{attr1Label}:</span>
-              <span className="font-medium text-[#17639B] normal-case">{selectedSize}</span>
+              <span className="font-medium text-[var(--c-blue-dark,#17639B)] normal-case">{selectedSize}</span>
             </h3>
             <div className="flex items-center gap-3">
               <button
                 type="button"
                 onClick={() => setShowAssistant(!showAssistant)}
-                className="text-xs font-bold text-[#17639B] hover:text-[#17639B] flex items-center gap-1 hover:underline"
+                className="text-xs font-bold text-[var(--c-blue-dark,#17639B)] hover:text-[var(--c-blue-dark,#17639B)] flex items-center gap-1 hover:underline"
               >
                 <Calculator className="w-3.5 h-3.5" />
                 <span>Size Assistant</span>
@@ -279,15 +279,15 @@ export default function VariantSelector({
 
           {/* Inline Interactive Baby Size Assistant */}
           {showAssistant && (
-            <div className="p-4 bg-[#F8FCFF] border border-[#D4ECFD] rounded-3xl space-y-3 animate-in fade-in duration-200">
-              <div className="flex items-center justify-between border-b border-[#D4ECFD] pb-2">
-                <span className="text-xs font-bold text-[#0D4478] flex items-center gap-1.5">
-                  <Baby className="w-4 h-4 text-[#17639B]" /> Mini Bunny Size Calculator
+            <div className="p-4 bg-[var(--c-bg,#F8FCFF)] border border-[var(--c-line,#D4ECFD)] rounded-3xl space-y-3 animate-in fade-in duration-200">
+              <div className="flex items-center justify-between border-b border-[var(--c-line,#D4ECFD)] pb-2">
+                <span className="text-xs font-bold text-[var(--c-navy,#0D4478)] flex items-center gap-1.5">
+                  <Baby className="w-4 h-4 text-[var(--c-blue-dark,#17639B)]" /> Mini Bunny Size Calculator
                 </span>
                 <button
                   type="button"
                   onClick={() => setShowAssistant(false)}
-                  className="text-xs text-[#55636F] hover:text-[#0D4478]"
+                  className="text-xs text-[#55636F] hover:text-[var(--c-navy,#0D4478)]"
                 >
                   ✕
                 </button>
@@ -302,7 +302,7 @@ export default function VariantSelector({
                     max="48"
                     value={assistantAge}
                     onChange={(e) => setAssistantAge(Number(e.target.value))}
-                    className="w-full h-8 px-2.5 bg-white border border-[#D4ECFD] rounded-xl text-xs font-bold text-[#0D4478] focus:outline-none focus:border-[#1F74B2]"
+                    className="w-full h-8 px-2.5 bg-white border border-[var(--c-line,#D4ECFD)] rounded-xl text-xs font-bold text-[var(--c-navy,#0D4478)] focus:outline-none focus:border-[var(--c-blue,#1F74B2)]"
                   />
                 </div>
                 <div>
@@ -314,16 +314,16 @@ export default function VariantSelector({
                     max="25"
                     value={assistantWeight}
                     onChange={(e) => setAssistantWeight(Number(e.target.value))}
-                    className="w-full h-8 px-2.5 bg-white border border-[#D4ECFD] rounded-xl text-xs font-bold text-[#0D4478] focus:outline-none focus:border-[#1F74B2]"
+                    className="w-full h-8 px-2.5 bg-white border border-[var(--c-line,#D4ECFD)] rounded-xl text-xs font-bold text-[var(--c-navy,#0D4478)] focus:outline-none focus:border-[var(--c-blue,#1F74B2)]"
                   />
                 </div>
               </div>
 
               {calculatedAssistant && (
-              <div className="pt-2 flex items-center justify-between bg-white p-3 rounded-2xl border border-[#D4ECFD]">
+              <div className="pt-2 flex items-center justify-between bg-white p-3 rounded-2xl border border-[var(--c-line,#D4ECFD)]">
                 <div>
                   <span className="text-[11px] text-[#55636F] block">Recommended Size:</span>
-                  <span className="text-sm font-extrabold text-[#17639B]">{calculatedAssistant.sizeLabel}</span>
+                  <span className="text-sm font-extrabold text-[var(--c-blue-dark,#17639B)]">{calculatedAssistant.sizeLabel}</span>
                 </div>
                 {sizes.includes(calculatedAssistant.sizeCode) && (
                   <button
@@ -333,7 +333,7 @@ export default function VariantSelector({
                       setShowAssistant(false)
                       toast.success(`Selected recommended size: ${calculatedAssistant.sizeCode}`)
                     }}
-                    className="px-3.5 py-1.5 bg-[#1F74B2] hover:bg-[#3B82B8] text-white text-xs font-bold rounded-xl transition-colors flex items-center gap-1 shadow-xs"
+                    className="px-3.5 py-1.5 bg-[var(--c-blue,#1F74B2)] hover:bg-[#3B82B8] text-white text-xs font-bold rounded-xl transition-colors flex items-center gap-1 shadow-xs"
                   >
                     <span>Apply Size</span>
                     <Check className="w-3.5 h-3.5" />
@@ -357,13 +357,13 @@ export default function VariantSelector({
                   onClick={() => pickSize(size)}
                   className={`relative flex flex-col items-center justify-center rounded-2xl border py-2.5 px-2 transition-all ${
                     isActive
-                      ? "border-[#1F74B2] bg-[#1F74B2] text-white font-bold shadow-md shadow-[#1F74B2]/20 scale-[1.02]"
-                      : "border-[#D4ECFD] bg-white text-[#0D4478] hover:border-[#1F74B2] hover:bg-[#E3F3FE]"
+                      ? "border-[var(--c-blue,#1F74B2)] bg-[var(--c-blue,#1F74B2)] text-white font-bold shadow-md shadow-[var(--c-blue,#1F74B2)]/20 scale-[1.02]"
+                      : "border-[var(--c-line,#D4ECFD)] bg-white text-[var(--c-navy,#0D4478)] hover:border-[var(--c-blue,#1F74B2)] hover:bg-[var(--c-soft,#E3F3FE)]"
                   } ${!hasStock ? "opacity-50" : ""}`}
                 >
                   <span className="text-xs">{size}</span>
                   {hasStock && specificVariant.stock <= 5 && (
-                    <span className={`text-[11px] font-semibold mt-0.5 ${isActive ? "text-white/80" : "text-[#C4336A]"}`}>
+                    <span className={`text-[11px] font-semibold mt-0.5 ${isActive ? "text-white/80" : "text-[var(--c-pink,#C4336A)]"}`}>
                       {specificVariant.stock} left
                     </span>
                   )}
@@ -386,7 +386,7 @@ export default function VariantSelector({
       {variantComparePrice && activeVariant && (
         <div className="flex items-center gap-2 pt-1">
           <span className="text-sm text-[#55636F] line-through">৳{variantComparePrice.toLocaleString()}</span>
-          <span className="text-xs bg-[#FFF0F3] text-[#C4336A] font-extrabold px-2.5 py-0.5 rounded-full border border-[#F3849B]/20">
+          <span className="text-xs bg-[var(--c-pink-soft,#FFF0F3)] text-[var(--c-pink,#C4336A)] font-extrabold px-2.5 py-0.5 rounded-full border border-[var(--c-pink-light,#F3849B)]/20">
             Save {Math.round((1 - Number(activeVariant.price ?? product.price) / variantComparePrice) * 100)}%
           </span>
         </div>
@@ -396,9 +396,9 @@ export default function VariantSelector({
       <div className="pt-2 space-y-3">
         {/* Low Stock Warning */}
         {isLowStock && (
-          <div className="flex items-center gap-2 px-3 py-2 bg-[#FFF0F3] border border-[#F3849B]/30 rounded-2xl">
-            <span className="w-2 h-2 rounded-full bg-[#F3849B] shrink-0 animate-pulse" />
-            <p className="text-xs font-semibold text-[#C4336A]">
+          <div className="flex items-center gap-2 px-3 py-2 bg-[var(--c-pink-soft,#FFF0F3)] border border-[var(--c-pink-light,#F3849B)]/30 rounded-2xl">
+            <span className="w-2 h-2 rounded-full bg-[var(--c-pink-light,#F3849B)] shrink-0 animate-pulse" />
+            <p className="text-xs font-semibold text-[var(--c-pink,#C4336A)]">
               Low Stock: Only {stock} pieces left in warehouse!
             </p>
           </div>
@@ -414,7 +414,7 @@ export default function VariantSelector({
                 type="button"
                 onClick={handleAddToCart}
                 disabled={!activeVariant || isAdding || isRedirecting}
-                className="w-full py-4 px-4 text-xs sm:text-sm font-bold uppercase tracking-wider transition-all duration-300 flex items-center justify-center gap-2 rounded-2xl border-2 border-[#1F74B2] text-[#17639B] bg-[#E3F3FE] hover:bg-[#1F74B2] hover:text-white shadow-xs hover:shadow-md active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
+                className="w-full py-4 px-4 text-xs sm:text-sm font-bold uppercase tracking-wider transition-all duration-300 flex items-center justify-center gap-2 rounded-2xl border-2 border-[var(--c-blue,#1F74B2)] text-[var(--c-blue-dark,#17639B)] bg-[var(--c-soft,#E3F3FE)] hover:bg-[var(--c-blue,#1F74B2)] hover:text-white shadow-xs hover:shadow-md active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
               >
                 {isAdding ? (
                   <Loader2 className="w-4 h-4 shrink-0 animate-spin" />
@@ -440,7 +440,7 @@ export default function VariantSelector({
                 type="button"
                 onClick={handleBuyNow}
                 disabled={!activeVariant || isAdding || isRedirecting}
-                className="w-full py-4 px-4 text-xs sm:text-sm font-bold uppercase tracking-wider transition-all duration-300 flex items-center justify-center gap-2 rounded-2xl bg-[#C4336A] hover:bg-[#B52D60] text-white shadow-md hover:shadow-lg shadow-[#0D4478]/20 active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
+                className="w-full py-4 px-4 text-xs sm:text-sm font-bold uppercase tracking-wider transition-all duration-300 flex items-center justify-center gap-2 rounded-2xl bg-[var(--c-pink,#C4336A)] hover:bg-[var(--c-pink-dark,#B52D60)] text-white shadow-md hover:shadow-lg shadow-[var(--c-navy,#0D4478)]/20 active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
               >
                 {isRedirecting ? (
                   <Loader2 className="w-4 h-4 shrink-0 animate-spin text-amber-300" />
@@ -473,11 +473,11 @@ export default function VariantSelector({
         {!isOutOfStock && (
           <div className="flex items-center justify-between gap-2 pt-2 text-xs text-[#55636F] px-1">
             <div className="flex items-center gap-1.5">
-              <Truck className="w-3.5 h-3.5 text-[#17639B] shrink-0" />
+              <Truck className="w-3.5 h-3.5 text-[var(--c-blue-dark,#17639B)] shrink-0" />
               <span>Ships {dispatchDay} across Bangladesh</span>
             </div>
             <div className="flex items-center gap-1.5">
-              <Clock className="w-3.5 h-3.5 text-[#17639B] shrink-0" />
+              <Clock className="w-3.5 h-3.5 text-[var(--c-blue-dark,#17639B)] shrink-0" />
               <span>{arrivalDays}</span>
             </div>
           </div>
@@ -492,8 +492,8 @@ export default function VariantSelector({
           }}
           className={`w-full py-2.5 text-xs font-bold uppercase tracking-wider rounded-2xl border transition-all flex items-center justify-center gap-2 ${
             comparing
-              ? "border-[#1F74B2] text-[#17639B] bg-[#E3F3FE]"
-              : "border-[#D4ECFD] text-[#55636F] hover:border-[#0D4478] hover:text-[#0D4478] bg-white"
+              ? "border-[var(--c-blue,#1F74B2)] text-[var(--c-blue-dark,#17639B)] bg-[var(--c-soft,#E3F3FE)]"
+              : "border-[var(--c-line,#D4ECFD)] text-[#55636F] hover:border-[var(--c-navy,#0D4478)] hover:text-[var(--c-navy,#0D4478)] bg-white"
           }`}
         >
           <Columns2 className="w-3.5 h-3.5" />

@@ -36,7 +36,7 @@ export default function SubscribeBox({ plans, variants }: { plans: Plan[]; varia
       <select aria-label="Size and colour" className={cls} value={variantId} onChange={(e) => setVariantId(e.target.value)}>
         {variants.map((v) => <option key={v.id} value={v.id} disabled={v.stock < 1}>{v.size} / {v.color}</option>)}
       </select>
-      <button onClick={subscribe} disabled={busy || !variantId} className="w-full py-3 rounded-full bg-[#C4336A] text-white text-sm font-bold disabled:opacity-60">
+      <button onClick={subscribe} disabled={busy || !variantId} className="w-full py-3 rounded-full bg-[var(--c-pink,#C4336A)] text-white text-sm font-bold disabled:opacity-60">
         {busy ? "Saving..." : "Start subscription"}
       </button>
     </div>

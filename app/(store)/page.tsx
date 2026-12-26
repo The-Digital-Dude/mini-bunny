@@ -8,7 +8,7 @@ export const revalidate = 300 // ISR: revalidate homepage every 5 minutes
 export default async function StoreHomepage() {
   const data = await loadHome("live")
   return (
-    <div className="w-full bg-[#F8FCFF] text-[#0D4478] overflow-x-hidden">
+    <div className="w-full bg-[var(--c-bg,#F8FCFF)] text-[var(--c-navy,#0D4478)] overflow-x-hidden">
       <OfferBanner />
       <HomeSections data={data} />
     </div>

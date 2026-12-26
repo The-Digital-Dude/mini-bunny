@@ -53,7 +53,7 @@ export default function BottomNav() {
                 <div className="relative">
                   <Icon className="w-5 h-5" strokeWidth={isActive ? 2.5 : 1.75} />
                   {isCart && cartCount > 0 && (
-                    <span className="absolute -top-1.5 -right-2 min-w-[16px] h-4 flex items-center justify-center bg-bunny-blue text-[#0D4478] text-[11px] font-bold rounded-full px-0.5 leading-none">
+                    <span className="absolute -top-1.5 -right-2 min-w-[16px] h-4 flex items-center justify-center bg-bunny-blue text-[var(--c-navy,#0D4478)] text-[11px] font-bold rounded-full px-0.5 leading-none">
                       {cartCount > 99 ? "99+" : cartCount}
                     </span>
                   )}

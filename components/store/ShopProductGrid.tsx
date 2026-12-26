@@ -128,7 +128,7 @@ export default function ShopProductGrid({ initial }: { initial: Initial }) {
                     )}
                   </div>
                   <div className="flex items-center gap-3 mt-3">
-                    <span className="font-mono font-extrabold text-lg text-bunny-navy bg-[#D4ECFD] px-2.5 py-1 rounded-lg">৳{displayPrice.toLocaleString()}</span>
+                    <span className="font-mono font-extrabold text-lg text-bunny-navy bg-[var(--c-line,#D4ECFD)] px-2.5 py-1 rounded-lg">৳{displayPrice.toLocaleString()}</span>
                     {product.comparePrice && Number(product.comparePrice) > displayPrice && (
                       <span className="text-sm text-bunny-text-muted line-through">৳{Number(product.comparePrice).toLocaleString()}</span>
                     )}

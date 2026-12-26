@@ -132,7 +132,7 @@ export default async function OrderConfirmationPage({
                     <div key={step} className="relative flex flex-col items-center gap-2 flex-1 z-10">
                       <div
                         className={`w-10 h-10 rounded-full flex items-center justify-center border-2 transition-colors ${
-                          isDone ? "bg-bunny-blue border-bunny-blue text-[#0D4478]" : "bg-white border-bunny-border text-bunny-text-muted"
+                          isDone ? "bg-bunny-blue border-bunny-blue text-[var(--c-navy,#0D4478)]" : "bg-white border-bunny-border text-bunny-text-muted"
                         }`}
                       >
                         <Icon className="w-4 h-4" />

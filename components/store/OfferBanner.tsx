@@ -67,7 +67,7 @@ export default async function OfferBanner() {
 
   return (
     <div className="bg-bunny-blue/25 border-y border-bunny-blue/40" role="region" aria-label="Current offers">
-      <div className="container mx-auto py-2 flex flex-wrap items-center justify-center gap-x-6 gap-y-1 text-xs sm:text-sm font-semibold text-[#0D4478]">
+      <div className="container mx-auto py-2 flex flex-wrap items-center justify-center gap-x-6 gap-y-1 text-xs sm:text-sm font-semibold text-[var(--c-navy,#0D4478)]">
         {offers.map((o, i) => (
           <span key={o.key} className="inline-flex items-center gap-1.5">
             {i % 2 === 0 ? <Tag className="w-3.5 h-3.5" /> : <Sparkles className="w-3.5 h-3.5" />}

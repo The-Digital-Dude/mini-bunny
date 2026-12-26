@@ -79,7 +79,7 @@ export default async function ReturnsPage() {
           <p className="font-bold text-gray-900">Need assistance with an exchange?</p>
           <p className="text-sm text-gray-600">Our customer team is available Sunday–Saturday, 9 AM – 9 PM BST.</p>
           <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
-            <Link href="/account" className="px-6 py-3 bg-[#C4336A] text-white text-xs font-bold uppercase tracking-widest rounded-full hover:bg-[#A82D53] transition-colors shadow-sm">
+            <Link href="/account" className="px-6 py-3 bg-[var(--c-pink,#C4336A)] text-white text-xs font-bold uppercase tracking-widest rounded-full hover:bg-[var(--c-pink-dark,#A82D53)] transition-colors shadow-sm">
               View My Orders
             </Link>
             {email && <a href={`mailto:${email}`} className="px-6 py-3 border border-amber-200 bg-white text-xs font-bold uppercase tracking-widest rounded-full hover:bg-amber-50 transition-colors">

@@ -31,7 +31,7 @@ export default function FloatingWhatsApp() {
     <div className={`fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] md:bottom-6 right-4 sm:right-6 z-40 flex-col items-end gap-3 print:hidden ${hideOnMobile ? "hidden md:flex" : "flex"}`}>
       {/* Popover Bubble */}
       {isOpen && (
-        <div className="w-84 max-w-[92vw] max-h-[calc(100vh-9rem)] bg-white rounded-3xl border border-[#D4ECFD] shadow-2xl overflow-hidden flex flex-col animate-in fade-in slide-in-from-bottom-4 duration-300">
+        <div className="w-84 max-w-[92vw] max-h-[calc(100vh-9rem)] bg-white rounded-3xl border border-[var(--c-line,#D4ECFD)] shadow-2xl overflow-hidden flex flex-col animate-in fade-in slide-in-from-bottom-4 duration-300">
           {/* Header */}
           <div className="bg-gradient-to-r from-[#0F7A45] to-[#075E54] p-4 text-white flex items-center justify-between">
             <div className="flex items-center gap-3">
@@ -56,8 +56,8 @@ export default function FloatingWhatsApp() {
           </div>
 
           {/* Body */}
-          <div className="p-4 space-y-3 bg-[#F8FCFF]/70 text-xs overflow-y-auto">
-            <div className="p-3 bg-white rounded-2xl border border-[#D4ECFD] shadow-xs text-[#0D4478] space-y-1">
+          <div className="p-4 space-y-3 bg-[var(--c-bg,#F8FCFF)]/70 text-xs overflow-y-auto">
+            <div className="p-3 bg-white rounded-2xl border border-[var(--c-line,#D4ECFD)] shadow-xs text-[var(--c-navy,#0D4478)] space-y-1">
               <p className="font-bold">{chat.greetingTitle}</p>
               <p className="text-[11px] text-[#55636F] leading-relaxed">{chat.greeting}</p>
             </div>
@@ -70,9 +70,9 @@ export default function FloatingWhatsApp() {
                     key={i}
                     type="button"
                     onClick={() => handleChat(action.message.replaceAll("{baby}", baby))}
-                    className="w-full text-left p-2.5 bg-white hover:bg-[#E3F3FE] border border-[#D4ECFD] hover:border-[#1F74B2] rounded-2xl text-[11px] font-bold text-[#0D4478] transition-all flex items-center gap-2.5 shadow-2xs"
+                    className="w-full text-left p-2.5 bg-white hover:bg-[var(--c-soft,#E3F3FE)] border border-[var(--c-line,#D4ECFD)] hover:border-[var(--c-blue,#1F74B2)] rounded-2xl text-[11px] font-bold text-[var(--c-navy,#0D4478)] transition-all flex items-center gap-2.5 shadow-2xs"
                   >
-                    <div className="w-7 h-7 rounded-xl bg-[#E3F3FE] text-[#17639B] flex items-center justify-center shrink-0">
+                    <div className="w-7 h-7 rounded-xl bg-[var(--c-soft,#E3F3FE)] text-[var(--c-blue-dark,#17639B)] flex items-center justify-center shrink-0">
                       <Icon className="w-4 h-4" />
                     </div>
                     <div className="flex-1 min-w-0">
@@ -91,15 +91,15 @@ export default function FloatingWhatsApp() {
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="group relative flex items-center gap-2.5 px-4 py-3.5 bg-[#25D366] hover:bg-[#1EBE5D] text-[#083158] rounded-full shadow-xl hover:shadow-2xl transition-all duration-300 hover:scale-105"
+        className="group relative flex items-center gap-2.5 px-4 py-3.5 bg-[#25D366] hover:bg-[#1EBE5D] text-[var(--c-navy-dark,#083158)] rounded-full shadow-xl hover:shadow-2xl transition-all duration-300 hover:scale-105"
         aria-label="Chat on WhatsApp"
       >
         <MessageCircle className="w-5 h-5 fill-white" />
         <span className="hidden sm:inline font-bold text-xs tracking-wide">
           {chat.button}
         </span>
-        <span className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-[#F3849B] border-2 border-white rounded-full animate-ping" />
-        <span className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-[#F3849B] border-2 border-white rounded-full" />
+        <span className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-[var(--c-pink-light,#F3849B)] border-2 border-white rounded-full animate-ping" />
+        <span className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-[var(--c-pink-light,#F3849B)] border-2 border-white rounded-full" />
       </button>
     </div>
   )

@@ -23,7 +23,7 @@ export default async function GiftListPage({ searchParams }: { searchParams: Pro
   return (
     <div className="container mx-auto space-y-6 px-4 py-8 md:py-12">
       <div className="space-y-2 text-center">
-        <h1 className="font-heading text-2xl font-black text-[#0D4478] md:text-3xl">{from ? `${from}'s gift list` : "A gift list for you"}</h1>
+        <h1 className="font-heading text-2xl font-black text-[var(--c-navy,#0D4478)] md:text-3xl">{from ? `${from}'s gift list` : "A gift list for you"}</h1>
         <p className="mx-auto max-w-lg text-sm text-[#55636F]">
           Pick a gift and order it as usual. At checkout, enter the family&apos;s name, phone and address to have it delivered to them.
         </p>
@@ -34,7 +34,7 @@ export default async function GiftListPage({ searchParams }: { searchParams: Pro
         </div>
       ) : (
         <p className="text-center text-sm text-[#55636F]">
-          Nothing on this list is available now. <Link href="/shop" className="font-bold text-[#1F74B2] underline">Browse the shop</Link>
+          Nothing on this list is available now. <Link href="/shop" className="font-bold text-[var(--c-blue,#1F74B2)] underline">Browse the shop</Link>
         </p>
       )}
     </div>

@@ -46,7 +46,7 @@ export default function HeroSlider({ slides }: { slides: HeroSlide[] }) {
       >
         {slides.map((s, i) => (
           <div key={s.image + i} className="w-full shrink-0 snap-start" aria-roledescription="slide" aria-label={`${i + 1} of ${slides.length}`}>
-            <Link href={s.link} tabIndex={i === index ? 0 : -1} className="block bg-[#E3F3FE]">
+            <Link href={s.link} tabIndex={i === index ? 0 : -1} className="block bg-[var(--c-soft,#E3F3FE)]">
               <picture>
                 <source media="(min-width: 640px)" srcSet={s.image} />
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -60,8 +60,8 @@ export default function HeroSlider({ slides }: { slides: HeroSlide[] }) {
               </picture>
               {/* Phones: real text and button, since text baked into a wide banner is too small to read */}
               <span className="sm:hidden flex flex-col items-center gap-3 p-4 text-center">
-                {s.title && <span className="font-heading font-black text-xl leading-snug text-[#0D4478]">{s.title}</span>}
-                <span className="inline-flex min-h-11 items-center rounded-full bg-[#C4336A] px-7 text-sm font-extrabold text-white">{s.buttonText}</span>
+                {s.title && <span className="font-heading font-black text-xl leading-snug text-[var(--c-navy,#0D4478)]">{s.title}</span>}
+                <span className="inline-flex min-h-11 items-center rounded-full bg-[var(--c-pink,#C4336A)] px-7 text-sm font-extrabold text-white">{s.buttonText}</span>
               </span>
             </Link>
           </div>
@@ -70,16 +70,16 @@ export default function HeroSlider({ slides }: { slides: HeroSlide[] }) {
 
       {many && (
         <>
-          <button type="button" onClick={() => go(index - 1)} aria-label="Previous slide" className="hidden sm:flex absolute left-3 top-1/2 -translate-y-1/2 h-11 w-11 items-center justify-center rounded-full bg-white/90 text-[#0D4478] shadow-md hover:bg-white">
+          <button type="button" onClick={() => go(index - 1)} aria-label="Previous slide" className="hidden sm:flex absolute left-3 top-1/2 -translate-y-1/2 h-11 w-11 items-center justify-center rounded-full bg-white/90 text-[var(--c-navy,#0D4478)] shadow-md hover:bg-white">
             <ChevronLeft className="h-5 w-5" />
           </button>
-          <button type="button" onClick={() => go(index + 1)} aria-label="Next slide" className="hidden sm:flex absolute right-3 top-1/2 -translate-y-1/2 h-11 w-11 items-center justify-center rounded-full bg-white/90 text-[#0D4478] shadow-md hover:bg-white">
+          <button type="button" onClick={() => go(index + 1)} aria-label="Next slide" className="hidden sm:flex absolute right-3 top-1/2 -translate-y-1/2 h-11 w-11 items-center justify-center rounded-full bg-white/90 text-[var(--c-navy,#0D4478)] shadow-md hover:bg-white">
             <ChevronRight className="h-5 w-5" />
           </button>
           <div className="mt-2 flex justify-center">
             {slides.map((_, i) => (
               <button key={i} type="button" onClick={() => go(i)} aria-label={`Show slide ${i + 1}`} aria-current={i === index} className="flex h-6 min-w-6 items-center justify-center px-1">
-                <span className={`block h-2 rounded-full transition-all ${i === index ? "w-6 bg-[#1F74B2]" : "w-2 bg-[#BCE3FB]"}`} />
+                <span className={`block h-2 rounded-full transition-all ${i === index ? "w-6 bg-[var(--c-blue,#1F74B2)]" : "w-2 bg-[#BCE3FB]"}`} />
               </button>
             ))}
           </div>

@@ -92,7 +92,7 @@ export default function CartPage() {
           Looks like you haven't added anything to your bag yet. Let's get you started with our latest arrivals.
         </p>
         <Link href="/shop">
-          <button className="px-8 py-4 bg-[#C4336A] text-white font-bold uppercase tracking-widest rounded-full hover:bg-[#B52D60] hover:shadow-lg hover:shadow-bunny-blue/20 transition-all duration-300">
+          <button className="px-8 py-4 bg-[var(--c-pink,#C4336A)] text-white font-bold uppercase tracking-widest rounded-full hover:bg-[var(--c-pink-dark,#B52D60)] hover:shadow-lg hover:shadow-bunny-blue/20 transition-all duration-300">
             Shop New Arrivals
           </button>
         </Link>

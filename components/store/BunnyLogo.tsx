@@ -1,4 +1,7 @@
+"use client"
+
 import React from "react"
+import { useDesign } from "@/components/store/Design"
 
 export function BunnyIcon({ className = "w-10 h-10" }: { className?: string }) {
   return (
@@ -87,6 +90,11 @@ export function BunnyIcon({ className = "w-10 h-10" }: { className?: string }) {
   )
 }
 
+function Uploaded({ src, className }: { src: string; className: string }) {
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={src} alt="Mini Bunny" className={`w-auto object-contain ${className}`} />
+}
+
 export default function BunnyLogo({
   showTagline = false,
   inverted = false,
@@ -96,6 +104,9 @@ export default function BunnyLogo({
   inverted?: boolean
   className?: string
 }) {
+  const { logo } = useDesign()
+  // the footer is dark, so an uploaded logo sits on white there
+  if (logo) return <Uploaded src={logo} className={`h-10 max-w-48 md:h-12 ${inverted ? "rounded-lg bg-white p-1" : ""} ${className}`} />
   return (
     <div className={`flex items-center gap-2 sm:gap-2.5 select-none shrink-0 ${className}`}>
       {/* Badge Icon */}
@@ -108,12 +119,12 @@ export default function BunnyLogo({
         <div className="flex items-center leading-none">
           {/* mini with wavy underline */}
           <div className="relative inline-flex flex-col">
-            <span className={`font-heading font-extrabold text-lg sm:text-xl md:text-2xl ${inverted ? "text-[#F7A3B3]" : "text-[#C4336A]"} tracking-tight`}>
+            <span className={`font-heading font-extrabold text-lg sm:text-xl md:text-2xl ${inverted ? "text-[#F7A3B3]" : "text-[var(--c-pink,#C4336A)]"} tracking-tight`}>
               mini
             </span>
             <svg
               viewBox="0 0 36 6"
-              className={`w-full h-1 sm:h-1.5 -mt-0.5 ${inverted ? "text-[#F7A3B3]" : "text-[#C4336A]"}`}
+              className={`w-full h-1 sm:h-1.5 -mt-0.5 ${inverted ? "text-[#F7A3B3]" : "text-[var(--c-pink,#C4336A)]"}`}
               fill="none"
               xmlns="http://www.w3.org/2000/svg"
             >
@@ -130,7 +141,7 @@ export default function BunnyLogo({
           <div className="relative inline-flex items-center ml-0.5 sm:ml-1">
             <span
               className={`font-heading font-extrabold text-lg sm:text-xl md:text-2xl tracking-tight ${
-                inverted ? "text-white" : "text-[#17639B]"
+                inverted ? "text-white" : "text-[var(--c-blue-dark,#17639B)]"
               }`}
             >
               bunny

@@ -127,14 +127,14 @@ export default function RegisterPage() {
   return (
     <div className="min-h-[80vh] flex flex-col md:flex-row-reverse">
       {/* Form Side */}
-      <div className="w-full md:w-1/2 flex items-center justify-center p-6 md:p-10 lg:p-16 bg-[#F8FCFF]">
+      <div className="w-full md:w-1/2 flex items-center justify-center p-6 md:p-10 lg:p-16 bg-[var(--c-bg,#F8FCFF)]">
         <div className="w-full max-w-md space-y-6">
           <div className="text-center md:text-left">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFF0F3] text-[#C4336A] text-xs font-bold mb-3 border border-[#F3849B]/20">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--c-pink-soft,#FFF0F3)] text-[var(--c-pink,#C4336A)] text-xs font-bold mb-3 border border-[var(--c-pink-light,#F3849B)]/20">
               <Sparkles className="w-3.5 h-3.5" />
               <span>Add your baby's profile and earn 100 points</span>
             </div>
-            <h1 className="text-2xl md:text-3xl font-heading font-black text-[#0D4478] mb-1.5">
+            <h1 className="text-2xl md:text-3xl font-heading font-black text-[var(--c-navy,#0D4478)] mb-1.5">
               Create Parent Account
             </h1>
             <p className="text-xs text-[#55636F]">
@@ -144,7 +144,7 @@ export default function RegisterPage() {
 
           <form className="space-y-4" onSubmit={handleSubmit}>
             <div className="space-y-1">
-              <label className="text-[11px] font-bold uppercase tracking-wider text-[#0D4478]">
+              <label className="text-[11px] font-bold uppercase tracking-wider text-[var(--c-navy,#0D4478)]">
                 Full Name
               </label>
               <input
@@ -155,7 +155,7 @@ export default function RegisterPage() {
                   if (errors.name) setErrors((prev) => ({ ...prev, name: "" }))
                 }}
                 placeholder="Your name"
-                className={`w-full bg-white border border-[#D4ECFD] focus:border-[#1F74B2] rounded-xl px-3.5 py-2.5 text-sm outline-none transition-all shadow-2xs ${
+                className={`w-full bg-white border border-[var(--c-line,#D4ECFD)] focus:border-[var(--c-blue,#1F74B2)] rounded-xl px-3.5 py-2.5 text-sm outline-none transition-all shadow-2xs ${
                   errors.name ? "border-red-500" : ""
                 }`}
               />
@@ -164,7 +164,7 @@ export default function RegisterPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1">
-                <label className="text-[11px] font-bold uppercase tracking-wider text-[#0D4478]">
+                <label className="text-[11px] font-bold uppercase tracking-wider text-[var(--c-navy,#0D4478)]">
                   Email Address
                 </label>
                 <input
@@ -175,7 +175,7 @@ export default function RegisterPage() {
                     if (errors.email) setErrors((prev) => ({ ...prev, email: "" }))
                   }}
                   placeholder="name@example.com"
-                  className={`w-full bg-white border border-[#D4ECFD] focus:border-[#1F74B2] rounded-xl px-3.5 py-2.5 text-sm outline-none transition-all shadow-2xs ${
+                  className={`w-full bg-white border border-[var(--c-line,#D4ECFD)] focus:border-[var(--c-blue,#1F74B2)] rounded-xl px-3.5 py-2.5 text-sm outline-none transition-all shadow-2xs ${
                     errors.email ? "border-red-500" : ""
                   }`}
                 />
@@ -183,7 +183,7 @@ export default function RegisterPage() {
               </div>
 
               <div className="space-y-1">
-                <label className="text-[11px] font-bold uppercase tracking-wider text-[#0D4478]">
+                <label className="text-[11px] font-bold uppercase tracking-wider text-[var(--c-navy,#0D4478)]">
                   Phone (for Delivery)
                 </label>
                 <input
@@ -194,7 +194,7 @@ export default function RegisterPage() {
                     if (errors.phone) setErrors((prev) => ({ ...prev, phone: "" }))
                   }}
                   placeholder="01XXXXXXXXX"
-                  className={`w-full bg-white border border-[#D4ECFD] focus:border-[#1F74B2] rounded-xl px-3.5 py-2.5 text-sm outline-none transition-all shadow-2xs ${
+                  className={`w-full bg-white border border-[var(--c-line,#D4ECFD)] focus:border-[var(--c-blue,#1F74B2)] rounded-xl px-3.5 py-2.5 text-sm outline-none transition-all shadow-2xs ${
                     errors.phone ? "border-red-500" : ""
                   }`}
                 />
@@ -203,7 +203,7 @@ export default function RegisterPage() {
             </div>
 
             <div className="space-y-1">
-              <label className="text-[11px] font-bold uppercase tracking-wider text-[#0D4478]">
+              <label className="text-[11px] font-bold uppercase tracking-wider text-[var(--c-navy,#0D4478)]">
                 Password
               </label>
               <input
@@ -214,7 +214,7 @@ export default function RegisterPage() {
                   if (errors.password) setErrors((prev) => ({ ...prev, password: "" }))
                 }}
                 placeholder="Minimum 8 characters"
-                className={`w-full bg-white border border-[#D4ECFD] focus:border-[#1F74B2] rounded-xl px-3.5 py-2.5 text-sm outline-none transition-all shadow-2xs ${
+                className={`w-full bg-white border border-[var(--c-line,#D4ECFD)] focus:border-[var(--c-blue,#1F74B2)] rounded-xl px-3.5 py-2.5 text-sm outline-none transition-all shadow-2xs ${
                   errors.password ? "border-red-500" : ""
                 }`}
               />
@@ -222,19 +222,19 @@ export default function RegisterPage() {
             </div>
 
             {/* Optional Collapsible Baby Profile Card */}
-            <div className="border border-[#1F74B2]/30 bg-gradient-to-br from-[#E3F3FE] to-[#FFF0F3]/40 rounded-2xl p-3.5 transition-all shadow-2xs">
+            <div className="border border-[var(--c-blue,#1F74B2)]/30 bg-gradient-to-br from-[var(--c-soft,#E3F3FE)] to-[var(--c-pink-soft,#FFF0F3)]/40 rounded-2xl p-3.5 transition-all shadow-2xs">
               <div
                 onClick={() => setIncludeBaby(!includeBaby)}
                 className="flex items-center justify-between cursor-pointer select-none"
               >
                 <div className="flex items-center gap-2">
-                  <div className="w-7 h-7 rounded-full bg-[#1F74B2]/15 flex items-center justify-center text-[#17639B]">
+                  <div className="w-7 h-7 rounded-full bg-[var(--c-blue,#1F74B2)]/15 flex items-center justify-center text-[var(--c-blue-dark,#17639B)]">
                     <Baby className="w-4 h-4" />
                   </div>
                   <div>
-                    <p className="text-xs font-bold text-[#0D4478] flex items-center gap-1.5">
+                    <p className="text-xs font-bold text-[var(--c-navy,#0D4478)] flex items-center gap-1.5">
                       Add Baby Profile
-                      <span className="text-[11px] font-extrabold bg-[#C4336A] text-white px-1.5 py-0.2 rounded-full">
+                      <span className="text-[11px] font-extrabold bg-[var(--c-pink,#C4336A)] text-white px-1.5 py-0.2 rounded-full">
                         +100 VIP Pts
                       </span>
                     </p>
@@ -243,15 +243,15 @@ export default function RegisterPage() {
                     </p>
                   </div>
                 </div>
-                <div className="text-[#17639B]">
+                <div className="text-[var(--c-blue-dark,#17639B)]">
                   {includeBaby ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                 </div>
               </div>
 
               {includeBaby && (
-                <div className="mt-3.5 pt-3 border-t border-[#D4ECFD] space-y-3 animate-in fade-in slide-in-from-top-2">
+                <div className="mt-3.5 pt-3 border-t border-[var(--c-line,#D4ECFD)] space-y-3 animate-in fade-in slide-in-from-top-2">
                   <div>
-                    <label className="text-[11px] font-bold text-[#0D4478] block mb-1">
+                    <label className="text-[11px] font-bold text-[var(--c-navy,#0D4478)] block mb-1">
                       Baby Name or Nickname
                     </label>
                     <input
@@ -259,24 +259,24 @@ export default function RegisterPage() {
                       value={babyName}
                       onChange={(e) => setBabyName(e.target.value)}
                       placeholder="e.g. Aria, Liam, Little Angel"
-                      className="w-full bg-white border border-[#D4ECFD] focus:border-[#1F74B2] rounded-xl px-3 py-2 text-xs outline-none"
+                      className="w-full bg-white border border-[var(--c-line,#D4ECFD)] focus:border-[var(--c-blue,#1F74B2)] rounded-xl px-3 py-2 text-xs outline-none"
                     />
                   </div>
 
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <label className="text-[11px] font-bold text-[#0D4478] block mb-1">
+                      <label className="text-[11px] font-bold text-[var(--c-navy,#0D4478)] block mb-1">
                         Birthdate / Due Date
                       </label>
                       <input
                         type="date"
                         value={babyBirthday}
                         onChange={(e) => setBabyBirthday(e.target.value)}
-                        className="w-full bg-white border border-[#D4ECFD] focus:border-[#1F74B2] rounded-xl px-2.5 py-2 text-xs outline-none"
+                        className="w-full bg-white border border-[var(--c-line,#D4ECFD)] focus:border-[var(--c-blue,#1F74B2)] rounded-xl px-2.5 py-2 text-xs outline-none"
                       />
                     </div>
                     <div>
-                      <label className="text-[11px] font-bold text-[#0D4478] block mb-1">Gender</label>
+                      <label className="text-[11px] font-bold text-[var(--c-navy,#0D4478)] block mb-1">Gender</label>
                       <div className="grid grid-cols-3 gap-1">
                         {(["Boy", "Girl", "Surprise"] as BabyGender[]).map((g) => (
                           <button
@@ -285,8 +285,8 @@ export default function RegisterPage() {
                             onClick={() => setBabyGender(g)}
                             className={`py-2 text-[11px] font-bold rounded-xl border transition-all ${
                               babyGender === g
-                                ? "bg-[#1F74B2] text-white border-[#1F74B2]"
-                                : "bg-white text-[#55636F] border-[#D4ECFD]"
+                                ? "bg-[var(--c-blue,#1F74B2)] text-white border-[var(--c-blue,#1F74B2)]"
+                                : "bg-white text-[#55636F] border-[var(--c-line,#D4ECFD)]"
                             }`}
                           >
                             {g}
@@ -297,7 +297,7 @@ export default function RegisterPage() {
                   </div>
 
                   <div>
-                    <label className="text-[11px] font-bold text-[#0D4478] block mb-1">Fit Preference</label>
+                    <label className="text-[11px] font-bold text-[var(--c-navy,#0D4478)] block mb-1">Fit Preference</label>
                     <div className="grid grid-cols-3 gap-1">
                       {[
                         { key: "slim", label: "Slim" },
@@ -310,8 +310,8 @@ export default function RegisterPage() {
                           onClick={() => setBabyFitPref(f.key as FitPreference)}
                           className={`py-1.5 text-[11px] font-bold rounded-xl border transition-all ${
                             babyFitPref === f.key
-                              ? "bg-[#C4336A] text-white border-[#F3849B]"
-                              : "bg-white text-[#55636F] border-[#D4ECFD]"
+                              ? "bg-[var(--c-pink,#C4336A)] text-white border-[var(--c-pink-light,#F3849B)]"
+                              : "bg-white text-[#55636F] border-[var(--c-line,#D4ECFD)]"
                           }`}
                         >
                           {f.label}
@@ -328,7 +328,7 @@ export default function RegisterPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-3.5 mt-4 bg-[#0D4478] hover:bg-[#1F74B2] text-white font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 rounded-2xl shadow-md hover:shadow-lg transition-all disabled:opacity-50"
+              className="w-full py-3.5 mt-4 bg-[var(--c-navy,#0D4478)] hover:bg-[var(--c-blue,#1F74B2)] text-white font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 rounded-2xl shadow-md hover:shadow-lg transition-all disabled:opacity-50"
             >
               {loading ? (
                 "Creating Account..."
@@ -343,9 +343,9 @@ export default function RegisterPage() {
 
           {providers.length > 0 && (<>
           <div className="flex items-center gap-4">
-            <div className="flex-1 h-px bg-[#D4ECFD]" />
+            <div className="flex-1 h-px bg-[var(--c-line,#D4ECFD)]" />
             <span className="text-[11px] uppercase tracking-widest text-[#55636F]">Or continue with</span>
-            <div className="flex-1 h-px bg-[#D4ECFD]" />
+            <div className="flex-1 h-px bg-[var(--c-line,#D4ECFD)]" />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
@@ -354,7 +354,7 @@ export default function RegisterPage() {
               type="button"
               onClick={() => handleOAuth("google")}
               disabled={oauthLoading !== null}
-              className="py-2.5 border border-[#D4ECFD] bg-white hover:bg-[#F8FCFF] rounded-xl text-xs font-bold text-[#0D4478] flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
+              className="py-2.5 border border-[var(--c-line,#D4ECFD)] bg-white hover:bg-[var(--c-bg,#F8FCFF)] rounded-xl text-xs font-bold text-[var(--c-navy,#0D4478)] flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
             >
               {oauthLoading === "google" ? "Redirecting..." : "Google"}
             </button>
@@ -364,7 +364,7 @@ export default function RegisterPage() {
               type="button"
               onClick={() => handleOAuth("facebook")}
               disabled={oauthLoading !== null}
-              className="py-2.5 border border-[#D4ECFD] bg-white hover:bg-[#F8FCFF] rounded-xl text-xs font-bold text-[#0D4478] flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
+              className="py-2.5 border border-[var(--c-line,#D4ECFD)] bg-white hover:bg-[var(--c-bg,#F8FCFF)] rounded-xl text-xs font-bold text-[var(--c-navy,#0D4478)] flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
             >
               {oauthLoading === "facebook" ? "Redirecting..." : "Facebook"}
             </button>
@@ -372,9 +372,9 @@ export default function RegisterPage() {
           </div>
           </>)}
 
-          <p className="text-center text-xs text-[#55636F] pt-3 border-t border-[#D4ECFD]">
+          <p className="text-center text-xs text-[#55636F] pt-3 border-t border-[var(--c-line,#D4ECFD)]">
             Already have an account?{" "}
-            <Link href="/login" className="font-bold text-[#17639B] hover:underline transition-colors">
+            <Link href="/login" className="font-bold text-[var(--c-blue-dark,#17639B)] hover:underline transition-colors">
               Sign in
             </Link>
           </p>
@@ -382,9 +382,9 @@ export default function RegisterPage() {
       </div>
 
       {/* Image Side */}
-      <div className="hidden md:block w-1/2 relative bg-[#0D4478] overflow-hidden">
+      <div className="hidden md:block w-1/2 relative bg-[var(--c-navy,#0D4478)] overflow-hidden">
         {signIn.registerImage && <img src={signIn.registerImage} alt="" className="absolute inset-0 w-full h-full object-cover" />}
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0D4478]/85 via-[#0D4478]/30 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[var(--c-navy,#0D4478)]/85 via-[var(--c-navy,#0D4478)]/30 to-transparent" />
         <div className="absolute bottom-10 left-10 right-10 text-white space-y-2">
           <h2 className="text-3xl font-heading font-black">{signIn.registerTitle}</h2>
           <p className="text-xs text-white/80 leading-relaxed max-w-md">{signIn.registerText}

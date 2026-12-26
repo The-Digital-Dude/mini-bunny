@@ -77,7 +77,7 @@ export default function DraftOrderClient({ draft }: { draft: Draft }) {
       </div>
 
       {!expired && draft.status === "OPEN" && (
-        <button onClick={acceptDraft} className="w-full py-3 bg-[#C4336A] hover:bg-[#B52D60] text-white rounded-xl font-semibold">
+        <button onClick={acceptDraft} className="w-full py-3 bg-[var(--c-pink,#C4336A)] hover:bg-[var(--c-pink-dark,#B52D60)] text-white rounded-xl font-semibold">
           Accept & Proceed to Checkout
         </button>
       )}

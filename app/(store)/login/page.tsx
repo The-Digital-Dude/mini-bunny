@@ -144,7 +144,7 @@ export default function LoginPage() {
       </div>
 
       {/* Image Side */}
-      <div className="hidden md:block w-1/2 relative bg-[#0D4478] overflow-hidden">
+      <div className="hidden md:block w-1/2 relative bg-[var(--c-navy,#0D4478)] overflow-hidden">
         {signIn.loginImage && <img src={signIn.loginImage} alt="" className="absolute inset-0 w-full h-full object-cover" />}
         <div className="absolute inset-0 bg-black/25" />
         <div className="absolute bottom-12 left-12 right-12 text-white">

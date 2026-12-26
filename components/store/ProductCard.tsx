@@ -84,7 +84,7 @@ export default function ProductCard({
         <div className="absolute top-2 left-2 flex flex-col gap-1 pointer-events-none">
           {isNew && <span className="bg-bunny-navy text-white text-[11px] font-bold uppercase tracking-widest px-2 py-1 rounded-full">New</span>}
           {hasFlashSale && <span className="bg-bunny-error text-white text-[11px] font-bold uppercase tracking-widest px-2 py-1 rounded-full flex items-center gap-1">⚡ {flashSaleLabel}</span>}
-          {!hasFlashSale && hasSale && <span className="bg-bunny-blue text-[#0D4478] text-[11px] font-bold uppercase tracking-widest px-2 py-1 rounded-full">Sale</span>}
+          {!hasFlashSale && hasSale && <span className="bg-bunny-blue text-[var(--c-navy,#0D4478)] text-[11px] font-bold uppercase tracking-widest px-2 py-1 rounded-full">Sale</span>}
           {isLowStock && <span className="bg-bunny-error text-white text-[11px] font-bold uppercase tracking-widest px-2 py-1 rounded-full">Low Stock</span>}
           {hasSet && <span className="bg-bunny-blue/90 text-white text-[11px] font-bold uppercase tracking-widest px-2 py-1 rounded-full">Set</span>}
         </div>
@@ -111,7 +111,7 @@ export default function ProductCard({
             aria-label={comparing ? "Remove from compare" : "Add to compare"}
             className={`p-1.5 rounded-full backdrop-blur-sm transition-all duration-300 opacity-0 group-hover:opacity-100 translate-y-2 group-hover:translate-y-0 delay-75 ${
               comparing
-                ? "bg-bunny-blue text-[#0D4478] opacity-100 translate-y-0"
+                ? "bg-bunny-blue text-[var(--c-navy,#0D4478)] opacity-100 translate-y-0"
                 : "bg-white/50 text-bunny-text-muted hover:bg-bunny-blue hover:text-white"
             }`}
             title="Compare"
@@ -137,7 +137,7 @@ export default function ProductCard({
           {product.name}
         </Link>
         <div className="flex items-center gap-2 mt-0.5">
-          <span className={`font-mono font-extrabold text-base leading-none px-2 py-1 rounded-md ${hasFlashSale ? "text-bunny-error bg-red-50" : "text-[#0D4478] bg-[#D4ECFD]"}`}>
+          <span className={`font-mono font-extrabold text-base leading-none px-2 py-1 rounded-md ${hasFlashSale ? "text-bunny-error bg-red-50" : "text-[var(--c-navy,#0D4478)] bg-[var(--c-line,#D4ECFD)]"}`}>
             ৳{displayPrice.toLocaleString()}
           </span>
           {(hasSale || hasFlashSale) && (

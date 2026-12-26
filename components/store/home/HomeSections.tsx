@@ -12,9 +12,9 @@ import { isShowing, safeLink, type HomeSection } from "@/lib/homeLayout"
 import type { HomeData } from "@/components/store/home/load"
 
 const fallbackImg = "/logo-icon.png"
-const h2 = "text-lg md:text-xl font-heading font-black text-[#0D4478]"
-const pill = "self-start mt-1 px-4 py-2 rounded-xl bg-white border border-[#D4ECFD] text-xs font-bold text-[#0D4478] hover:border-[#1F74B2] inline-flex items-center gap-1.5 min-h-10"
-const BG = { white: "bg-white", blue: "bg-[#E3F3FE]", pink: "bg-[#FFF0F3]" }
+const h2 = "text-lg md:text-xl font-heading font-black text-[var(--c-navy,#0D4478)]"
+const pill = "self-start mt-1 px-4 py-2 rounded-xl bg-white border border-[var(--c-line,#D4ECFD)] text-xs font-bold text-[var(--c-navy,#0D4478)] hover:border-[var(--c-blue,#1F74B2)] inline-flex items-center gap-1.5 min-h-10"
+const BG = { white: "bg-white", blue: "bg-[var(--c-soft,#E3F3FE)]", pink: "bg-[var(--c-pink-soft,#FFF0F3)]" }
 const rows = (v: unknown) => (Array.isArray(v) ? (v as any[]) : [])
 
 function chosen(data: HomeData, items: unknown) {
@@ -32,8 +32,8 @@ function Heading({ eyebrow, title, text, icon: Icon }: { eyebrow?: string; title
   if (!eyebrow && !title && !text) return null
   return (
     <div className="text-center max-w-2xl mx-auto mb-8 space-y-2">
-      {eyebrow && <span className="text-xs font-bold uppercase tracking-wider text-[#C4336A] flex items-center justify-center gap-1.5">{Icon && <Icon className="w-4 h-4" />} <span key={eyebrow} data-edit="eyebrow">{eyebrow}</span></span>}
-      {title && <h2 key={title} data-edit="heading" className="text-2xl md:text-3xl font-heading font-black text-[#0D4478]">{title}</h2>}
+      {eyebrow && <span className="text-xs font-bold uppercase tracking-wider text-[var(--c-pink,#C4336A)] flex items-center justify-center gap-1.5">{Icon && <Icon className="w-4 h-4" />} <span key={eyebrow} data-edit="eyebrow">{eyebrow}</span></span>}
+      {title && <h2 key={title} data-edit="heading" className="text-2xl md:text-3xl font-heading font-black text-[var(--c-navy,#0D4478)]">{title}</h2>}
       {text && <p key={text} data-edit="text" className="text-sm text-[#55636F]">{text}</p>}
     </div>
   )
@@ -48,9 +48,9 @@ function body(s: HomeSection, data: HomeData): React.ReactNode {
       const own = parseHeroSlides(JSON.stringify(rows(p.slides).map((x) => ({ ...x, active: x.show !== "Hide" }))))
       const slides = own.length ? own.filter((x) => x.active) : data.slides
       const tile = (size: string) => p.tile !== "Hide" && (
-        <Link href={safeLink(p.giftLink, "/gifts")} className={`group relative block overflow-hidden rounded-3xl border border-[#D4ECFD] bg-[#FFF0F3] ${size}`}>
+        <Link href={safeLink(p.giftLink, "/gifts")} className={`group relative block overflow-hidden rounded-3xl border border-[var(--c-line,#D4ECFD)] bg-[var(--c-pink-soft,#FFF0F3)] ${size}`}>
           <Image src={p.giftImage || "/gifts/collection.svg"} alt="" fill sizes="(max-width: 1024px) 100vw, 33vw" className={`${p.giftImage ? "object-cover" : "object-contain object-top"} group-hover:scale-105 transition-transform duration-500`} />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#0D4478]/75 via-[#0D4478]/20 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[var(--c-navy,#0D4478)]/75 via-[var(--c-navy,#0D4478)]/20 to-transparent" />
           <div className="absolute inset-x-0 bottom-0 p-5 md:p-6 text-white">
             <p key={p.giftTitle} data-edit="giftTitle" className="font-heading font-black text-xl">{p.giftTitle}</p>
             <p className="text-xs font-bold mt-1 inline-flex items-center gap-1"><span key={p.giftText} data-edit="giftText">{p.giftText}</span> <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" /></p>
@@ -76,15 +76,15 @@ function body(s: HomeSection, data: HomeData): React.ReactNode {
         <div className="container mx-auto">
           <div className="flex items-center justify-between mb-4">
             <h2 key={p.heading} data-edit="heading" className={h2}>{p.heading}</h2>
-            <Link href="/shop" className="text-xs font-bold text-[#17639B] flex items-center gap-1">All <ArrowRight className="w-3.5 h-3.5" /></Link>
+            <Link href="/shop" className="text-xs font-bold text-[var(--c-blue-dark,#17639B)] flex items-center gap-1">All <ArrowRight className="w-3.5 h-3.5" /></Link>
           </div>
           <div className="flex md:grid md:grid-cols-5 gap-3 md:gap-4 overflow-x-auto snap-x scrollbar-none pb-1">
             {list.map((cat: any) => (
               <Link key={cat.id} href={`/shop?category=${cat.slug}`} className="group shrink-0 snap-start w-[46%] sm:w-[31%] md:w-auto min-w-0">
-                <div className="relative aspect-[3/4] rounded-xl overflow-hidden bg-[#EEF8FF] border border-[#D4ECFD]">
+                <div className="relative aspect-[3/4] rounded-xl overflow-hidden bg-[#EEF8FF] border border-[var(--c-line,#D4ECFD)]">
                   <Image src={cat.image || fallbackImg} alt={cat.name} fill sizes="(max-width: 768px) 46vw, 20vw" className="object-cover group-hover:scale-105 transition-transform duration-500" />
                 </div>
-                <p className="mt-2 text-xs font-bold text-center text-[#0D4478] group-hover:text-[#17639B] transition-colors line-clamp-1">{cat.name}</p>
+                <p className="mt-2 text-xs font-bold text-center text-[var(--c-navy,#0D4478)] group-hover:text-[var(--c-blue-dark,#17639B)] transition-colors line-clamp-1">{cat.name}</p>
               </Link>
             ))}
           </div>
@@ -98,9 +98,9 @@ function body(s: HomeSection, data: HomeData): React.ReactNode {
       return (
         <div className="container mx-auto">
           <div className="flex items-start gap-3 md:gap-4 overflow-x-auto snap-x scrollbar-none pb-1 lg:grid lg:grid-cols-5 lg:overflow-visible">
-            <Link href={`/shop?category=${cat.slug}`} className="group relative shrink-0 snap-start w-[46%] sm:w-[31%] lg:w-auto overflow-hidden rounded-xl border border-[#D4ECFD] bg-[#EEF8FF] aspect-[3/4]">
+            <Link href={`/shop?category=${cat.slug}`} className="group relative shrink-0 snap-start w-[46%] sm:w-[31%] lg:w-auto overflow-hidden rounded-xl border border-[var(--c-line,#D4ECFD)] bg-[#EEF8FF] aspect-[3/4]">
               <Image src={cat.image || fallbackImg} alt="" fill sizes="(max-width: 1024px) 46vw, 20vw" className="object-cover group-hover:scale-105 transition-transform duration-500" />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#0D4478]/80 via-[#0D4478]/20 to-transparent" />
+              <div className="absolute inset-0 bg-gradient-to-t from-[var(--c-navy,#0D4478)]/80 via-[var(--c-navy,#0D4478)]/20 to-transparent" />
               <div className="absolute inset-x-0 bottom-0 p-5 text-white">
                 <h2 className="font-heading font-black text-xl">{cat.name}</h2>
                 <p className="text-xs font-bold mt-1 inline-flex items-center gap-1">View all <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" /></p>
@@ -133,7 +133,7 @@ function body(s: HomeSection, data: HomeData): React.ReactNode {
             {list.map((x: any) => <ProductCard key={x.id} product={x} />)}
           </div>
           {link && (
-            <Link href={link} className="mt-6 flex items-center justify-center gap-1.5 w-full py-3 rounded-xl bg-white border border-[#D4ECFD] hover:border-[#1F74B2] text-xs font-bold text-[#0D4478]">
+            <Link href={link} className="mt-6 flex items-center justify-center gap-1.5 w-full py-3 rounded-xl bg-white border border-[var(--c-line,#D4ECFD)] hover:border-[var(--c-blue,#1F74B2)] text-xs font-bold text-[var(--c-navy,#0D4478)]">
               {s.type === "deals" ? "Show more deals" : "See all"} <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           )}
@@ -147,15 +147,15 @@ function body(s: HomeSection, data: HomeData): React.ReactNode {
       if (!list.length) return null
       return (
         <div className="container mx-auto grid grid-cols-1 lg:grid-cols-3 gap-4">
-          <div className="rounded-3xl bg-[#E3F3FE] border border-[#D4ECFD] p-6 md:p-8 flex flex-col justify-center gap-3">
-            <span key={p.eyebrow} data-edit="eyebrow" className="text-[11px] font-bold uppercase tracking-wider text-[#17639B]">{p.eyebrow}</span>
-            <h2 key={p.heading} data-edit="heading" className="text-2xl font-heading font-black text-[#0D4478]">{p.heading}</h2>
+          <div className="rounded-3xl bg-[var(--c-soft,#E3F3FE)] border border-[var(--c-line,#D4ECFD)] p-6 md:p-8 flex flex-col justify-center gap-3">
+            <span key={p.eyebrow} data-edit="eyebrow" className="text-[11px] font-bold uppercase tracking-wider text-[var(--c-blue-dark,#17639B)]">{p.eyebrow}</span>
+            <h2 key={p.heading} data-edit="heading" className="text-2xl font-heading font-black text-[var(--c-navy,#0D4478)]">{p.heading}</h2>
             <p key={p.text} data-edit="text" className="text-sm text-[#55636F] leading-relaxed">{p.text}</p>
             {p.button && <Link href={safeLink(p.link)} className={pill}><span key={p.button} data-edit="button">{p.button}</span> <ArrowRight className="w-3.5 h-3.5" /></Link>}
           </div>
           <div className="lg:col-span-2 grid grid-cols-2 sm:grid-cols-3 gap-3">
             {list.map((x: any) => (
-              <Link key={x.id} href={`/shop/${x.slug}`} className="group relative aspect-[4/5] rounded-2xl overflow-hidden bg-[#EEF8FF] border border-[#D4ECFD]">
+              <Link key={x.id} href={`/shop/${x.slug}`} className="group relative aspect-[4/5] rounded-2xl overflow-hidden bg-[#EEF8FF] border border-[var(--c-line,#D4ECFD)]">
                 <Image src={x.images?.[0]?.url || "/placeholder.jpg"} alt={x.name} fill sizes="(max-width: 640px) 50vw, 22vw" className="object-cover group-hover:scale-105 transition-transform duration-500" />
                 <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 to-transparent p-3 pt-8">
                   <p className="text-white text-xs font-bold line-clamp-1">{x.name}</p>
@@ -171,16 +171,16 @@ function body(s: HomeSection, data: HomeData): React.ReactNode {
       if (!p.image) return null
       return (
         <div className="container mx-auto">
-          <Link href={safeLink(p.link)} className="relative block overflow-hidden rounded-3xl bg-[#E3F3FE]">
+          <Link href={safeLink(p.link)} className="relative block overflow-hidden rounded-3xl bg-[var(--c-soft,#E3F3FE)]">
             <picture>
               <source media="(min-width: 640px)" srcSet={p.image} />
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={p.mobileImage || p.image} alt={p.heading || "Offer"} loading="lazy" className="w-full aspect-[4/3] sm:aspect-[3/1] object-cover" />
             </picture>
             {(p.heading || p.button) && (
-              <span className="absolute inset-x-0 bottom-0 flex flex-col items-start gap-2 bg-gradient-to-t from-[#0D4478]/80 to-transparent p-5 md:p-8 pt-16 text-white">
+              <span className="absolute inset-x-0 bottom-0 flex flex-col items-start gap-2 bg-gradient-to-t from-[var(--c-navy,#0D4478)]/80 to-transparent p-5 md:p-8 pt-16 text-white">
                 {p.heading && <span key={p.heading} data-edit="heading" className="font-heading text-xl md:text-3xl font-black">{p.heading}</span>}
-                {p.button && <span key={p.button} data-edit="button" className="inline-flex min-h-10 items-center rounded-full bg-[#C4336A] px-5 text-sm font-bold">{p.button}</span>}
+                {p.button && <span key={p.button} data-edit="button" className="inline-flex min-h-10 items-center rounded-full bg-[var(--c-pink,#C4336A)] px-5 text-sm font-bold">{p.button}</span>}
               </span>
             )}
           </Link>
@@ -191,7 +191,7 @@ function body(s: HomeSection, data: HomeData): React.ReactNode {
       return (
         <div className={`container mx-auto grid items-center gap-6 ${p.image ? "md:grid-cols-2" : "text-center"}`}>
           <div className="flex flex-col gap-3">
-            <h2 key={p.heading} data-edit="heading" className="text-2xl md:text-3xl font-heading font-black text-[#0D4478]">{p.heading}</h2>
+            <h2 key={p.heading} data-edit="heading" className="text-2xl md:text-3xl font-heading font-black text-[var(--c-navy,#0D4478)]">{p.heading}</h2>
             <p key={p.text} data-edit="text" className="whitespace-pre-line text-sm leading-relaxed text-[#55636F]">{p.text}</p>
             {p.button && <Link href={safeLink(p.link)} className={`${pill} ${p.image ? "" : "!self-center"}`}><span key={p.button} data-edit="button">{p.button}</span> <ArrowRight className="w-3.5 h-3.5" /></Link>}
           </div>
@@ -212,10 +212,10 @@ function body(s: HomeSection, data: HomeData): React.ReactNode {
           <div className="flex md:justify-center gap-5 md:gap-8 overflow-x-auto scrollbar-none pb-1">
             {list.map((o, i) => (
               <Link key={i} href={o.href} className="group shrink-0 w-24 md:w-28 text-center">
-                <div className="relative w-24 h-24 md:w-28 md:h-28 mx-auto rounded-full overflow-hidden bg-[#EEF8FF] border-2 border-white shadow-sm ring-1 ring-[#D4ECFD]">
+                <div className="relative w-24 h-24 md:w-28 md:h-28 mx-auto rounded-full overflow-hidden bg-[#EEF8FF] border-2 border-white shadow-sm ring-1 ring-[var(--c-line,#D4ECFD)]">
                   <Image src={o.image} alt={o.label} fill sizes="112px" className="object-cover group-hover:scale-110 transition-transform duration-500" />
                 </div>
-                <p className="mt-2 text-xs font-bold text-[#0D4478] group-hover:text-[#C4336A] transition-colors line-clamp-2">{o.label}</p>
+                <p className="mt-2 text-xs font-bold text-[var(--c-navy,#0D4478)] group-hover:text-[var(--c-pink,#C4336A)] transition-colors line-clamp-2">{o.label}</p>
               </Link>
             ))}
           </div>
@@ -250,22 +250,22 @@ function body(s: HomeSection, data: HomeData): React.ReactNode {
               const { full, price } = bundlePrice(bundle)
               const href = `/bundles/${bundle.slug || bundle.id}`
               return (
-                <div key={bundle.id} className="group rounded-3xl overflow-hidden border border-[#D4ECFD] bg-white p-5 shadow-sm hover:shadow-xl transition-all flex flex-col justify-between">
+                <div key={bundle.id} className="group rounded-3xl overflow-hidden border border-[var(--c-line,#D4ECFD)] bg-white p-5 shadow-sm hover:shadow-xl transition-all flex flex-col justify-between">
                   <Link href={href} className="space-y-4 block">
-                    <div className="relative aspect-[4/3] rounded-2xl overflow-hidden bg-[#F8FCFF] border border-[#D4ECFD]">
+                    <div className="relative aspect-[4/3] rounded-2xl overflow-hidden bg-[var(--c-bg,#F8FCFF)] border border-[var(--c-line,#D4ECFD)]">
                       <Image src={bundle.image || fallbackImg} alt={bundle.name} fill sizes="(max-width: 768px) 100vw, 33vw" className="object-cover group-hover:scale-105 transition-transform duration-500" />
                     </div>
                     <div>
-                      <h3 className="font-heading font-black text-lg text-[#0D4478] group-hover:text-[#C4336A] transition-colors">{bundle.name}</h3>
+                      <h3 className="font-heading font-black text-lg text-[var(--c-navy,#0D4478)] group-hover:text-[var(--c-pink,#C4336A)] transition-colors">{bundle.name}</h3>
                       <p className="text-xs text-[#55636F] mt-1.5 line-clamp-2 leading-relaxed">{bundle.description}</p>
                     </div>
                   </Link>
-                  <div className="pt-5 mt-4 border-t border-[#D4ECFD] flex items-center justify-between">
+                  <div className="pt-5 mt-4 border-t border-[var(--c-line,#D4ECFD)] flex items-center justify-between">
                     <div>
                       {full > price && <span className="text-xs text-[#55636F] line-through block font-mono">৳{full.toLocaleString()}</span>}
-                      <span className="text-lg font-black font-mono text-[#0D4478]">৳{price.toLocaleString()}</span>
+                      <span className="text-lg font-black font-mono text-[var(--c-navy,#0D4478)]">৳{price.toLocaleString()}</span>
                     </div>
-                    <Link href={href} className="px-4 py-2 bg-[#C4336A] text-white text-xs font-bold rounded-xl flex items-center gap-1.5 min-h-10"><Gift className="w-3.5 h-3.5" /> Send as Gift</Link>
+                    <Link href={href} className="px-4 py-2 bg-[var(--c-pink,#C4336A)] text-white text-xs font-bold rounded-xl flex items-center gap-1.5 min-h-10"><Gift className="w-3.5 h-3.5" /> Send as Gift</Link>
                   </div>
                 </div>
               )
@@ -280,9 +280,9 @@ function body(s: HomeSection, data: HomeData): React.ReactNode {
       return (
         <div className="container mx-auto flex flex-wrap justify-center gap-6">
           {list.map((x, i) => (
-            <div key={i} className="w-full sm:w-64 p-6 rounded-3xl bg-[#F8FCFF] border border-[#D4ECFD] space-y-2">
-              <ShieldCheck className="w-6 h-6 text-[#17639B]" />
-              <h3 className="font-heading font-black text-base text-[#0D4478]">{x.title}</h3>
+            <div key={i} className="w-full sm:w-64 p-6 rounded-3xl bg-[var(--c-bg,#F8FCFF)] border border-[var(--c-line,#D4ECFD)] space-y-2">
+              <ShieldCheck className="w-6 h-6 text-[var(--c-blue-dark,#17639B)]" />
+              <h3 className="font-heading font-black text-base text-[var(--c-navy,#0D4478)]">{x.title}</h3>
               <p className="text-xs text-[#55636F] leading-relaxed">{x.text}</p>
             </div>
           ))}
@@ -297,9 +297,9 @@ function body(s: HomeSection, data: HomeData): React.ReactNode {
           <Heading title={p.heading} icon={Star} />
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {list.map((r, i) => (
-              <figure key={i} className="p-6 rounded-3xl bg-white border border-[#D4ECFD] space-y-3">
-                <blockquote className="text-xs text-[#0D4478] italic leading-relaxed">&ldquo;{r.comment}&rdquo;</blockquote>
-                <figcaption className="text-xs font-bold text-[#0D4478]">{r.name}<span className="block font-normal text-[11px] text-[#55636F]">{[r.detail, r.location].filter(Boolean).join(" · ")}</span></figcaption>
+              <figure key={i} className="p-6 rounded-3xl bg-white border border-[var(--c-line,#D4ECFD)] space-y-3">
+                <blockquote className="text-xs text-[var(--c-navy,#0D4478)] italic leading-relaxed">&ldquo;{r.comment}&rdquo;</blockquote>
+                <figcaption className="text-xs font-bold text-[var(--c-navy,#0D4478)]">{r.name}<span className="block font-normal text-[11px] text-[#55636F]">{[r.detail, r.location].filter(Boolean).join(" · ")}</span></figcaption>
               </figure>
             ))}
           </div>
@@ -311,24 +311,24 @@ function body(s: HomeSection, data: HomeData): React.ReactNode {
       if (!list.length) return null
       return (
         <div className="container mx-auto space-y-6 text-center">
-          <h2 key={p.heading} data-edit="heading" className="text-2xl font-heading font-black text-[#0D4478]">{p.heading}</h2>
+          <h2 key={p.heading} data-edit="heading" className="text-2xl font-heading font-black text-[var(--c-navy,#0D4478)]">{p.heading}</h2>
           {p.text && <p key={p.text} data-edit="text" className="text-sm text-[#55636F]">{p.text}</p>}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-left">
             {list.map((g, i) => {
               const product = data.products.find((x) => x.id === g.productId)
               return (
-                <div key={i} className="rounded-2xl overflow-hidden border border-[#D4ECFD] bg-white">
+                <div key={i} className="rounded-2xl overflow-hidden border border-[var(--c-line,#D4ECFD)] bg-white">
                   <div className="relative aspect-square"><Image src={g.image} alt={g.caption || g.handle || "Customer photo"} fill sizes="(max-width: 768px) 50vw, 25vw" className="object-cover" /></div>
                   <div className="p-3 space-y-1">
-                    {g.handle && <p className="text-xs font-bold text-[#0D4478]">{g.handle}</p>}
+                    {g.handle && <p className="text-xs font-bold text-[var(--c-navy,#0D4478)]">{g.handle}</p>}
                     {g.caption && <p className="text-[11px] text-[#55636F]">{g.caption}</p>}
-                    {product && <Link href={`/shop/${product.slug}`} className="text-[11px] font-bold text-[#C4336A] underline">Shop {product.name}</Link>}
+                    {product && <Link href={`/shop/${product.slug}`} className="text-[11px] font-bold text-[var(--c-pink,#C4336A)] underline">Shop {product.name}</Link>}
                   </div>
                 </div>
               )
             })}
           </div>
-          {p.link && <a href={safeLink(p.link)} target="_blank" rel="noopener noreferrer" className="inline-block text-xs font-bold text-[#17639B] underline">Follow us on Instagram</a>}
+          {p.link && <a href={safeLink(p.link)} target="_blank" rel="noopener noreferrer" className="inline-block text-xs font-bold text-[var(--c-blue-dark,#17639B)] underline">Follow us on Instagram</a>}
         </div>
       )
     }
@@ -337,11 +337,11 @@ function body(s: HomeSection, data: HomeData): React.ReactNode {
       if (!ends || ends < Date.now()) return null
       return (
         <div className="container mx-auto">
-          <div className="rounded-3xl bg-[#0D4478] p-6 md:p-8 text-center text-white space-y-3">
+          <div className="rounded-3xl bg-[var(--c-navy,#0D4478)] p-6 md:p-8 text-center text-white space-y-3">
             <h2 key={p.heading} data-edit="heading" className="font-heading text-xl md:text-2xl font-black">{p.heading}</h2>
             {p.text && <p key={p.text} data-edit="text" className="text-sm">{p.text}</p>}
             <Countdown ends={ends} />
-            {p.button && <Link href={safeLink(p.link)} className="inline-flex min-h-11 items-center rounded-full bg-[#C4336A] px-6 text-sm font-bold"><span key={p.button} data-edit="button">{p.button}</span></Link>}
+            {p.button && <Link href={safeLink(p.link)} className="inline-flex min-h-11 items-center rounded-full bg-[var(--c-pink,#C4336A)] px-6 text-sm font-bold"><span key={p.button} data-edit="button">{p.button}</span></Link>}
           </div>
         </div>
       )
@@ -352,7 +352,7 @@ function body(s: HomeSection, data: HomeData): React.ReactNode {
       return (
         <div className="container mx-auto max-w-4xl">
           <Heading title={p.heading} />
-          <iframe src={src} title={p.heading || "Video"} loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowFullScreen className="aspect-video w-full rounded-3xl border border-[#D4ECFD]" />
+          <iframe src={src} title={p.heading || "Video"} loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowFullScreen className="aspect-video w-full rounded-3xl border border-[var(--c-line,#D4ECFD)]" />
         </div>
       )
     }
@@ -360,7 +360,7 @@ function body(s: HomeSection, data: HomeData): React.ReactNode {
       const list = rows(p.items).filter((x) => x.text)
       if (!list.length) return null
       return (
-        <div className="overflow-hidden bg-[#0D4478] py-2 text-xs font-bold text-white">
+        <div className="overflow-hidden bg-[var(--c-navy,#0D4478)] py-2 text-xs font-bold text-white">
           <div className="home-marquee flex w-max gap-12 px-6">
             {[0, 1].map((copy) => (
               <div key={copy} aria-hidden={copy === 1} className="flex min-w-[100vw] justify-around gap-12">
@@ -379,8 +379,8 @@ function body(s: HomeSection, data: HomeData): React.ReactNode {
           <Heading title={p.heading} />
           <div className="space-y-2">
             {list.map((x, i) => (
-              <details key={i} className="rounded-2xl border border-[#D4ECFD] bg-white px-4">
-                <summary className="min-h-11 cursor-pointer py-3 text-sm font-bold text-[#0D4478]">{x.q}</summary>
+              <details key={i} className="rounded-2xl border border-[var(--c-line,#D4ECFD)] bg-white px-4">
+                <summary className="min-h-11 cursor-pointer py-3 text-sm font-bold text-[var(--c-navy,#0D4478)]">{x.q}</summary>
                 <p className="pb-4 text-sm text-[#55636F] whitespace-pre-line">{x.a}</p>
               </details>
             ))}

@@ -12,7 +12,7 @@ export default function PriceTag({ price, sale }: { price: number; sale?: { disc
   }, [])
   const off = !sale ? 0 : sale.discountType === "PERCENTAGE" ? Math.round((base * sale.discountValue) / 100) : sale.discountValue
   return (
-    <span className="font-mono text-3xl font-extrabold text-[#0D4478] bg-[#D4ECFD] px-3 py-1.5 rounded-xl">
+    <span className="font-mono text-3xl font-extrabold text-[var(--c-navy,#0D4478)] bg-[var(--c-line,#D4ECFD)] px-3 py-1.5 rounded-xl">
       ৳{Math.max(0, base - off).toLocaleString()}
     </span>
   )

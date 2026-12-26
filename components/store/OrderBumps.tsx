@@ -25,7 +25,7 @@ export default function OrderBumps({ subtotal }: { subtotal: number }) {
         const was = Number(b.variant.price ?? b.product.price)
         const now = Math.round(was * (1 - Number(b.discountPct) / 100))
         return (
-          <div key={b.id} className="flex items-center gap-3 border border-dashed border-[#C4336A] rounded-xl p-3">
+          <div key={b.id} className="flex items-center gap-3 border border-dashed border-[var(--c-pink,#C4336A)] rounded-xl p-3">
             <div className="relative w-14 h-14 shrink-0 rounded-lg overflow-hidden bg-bunny-muted">
               <Image src={b.product.images[0]?.url || "/placeholder.jpg"} alt="" fill sizes="56px" className="object-cover" />
             </div>
@@ -42,7 +42,7 @@ export default function OrderBumps({ subtotal }: { subtotal: number }) {
                 name: b.product.name, price: now, image: b.product.images[0]?.url || "", quantity: 1,
                 size: b.variant.size, color: b.variant.color, bumpId: b.id,
               })}
-              className="px-4 py-2 rounded-full bg-[#C4336A] text-white text-xs font-bold shrink-0"
+              className="px-4 py-2 rounded-full bg-[var(--c-pink,#C4336A)] text-white text-xs font-bold shrink-0"
             >
               Add
             </button>

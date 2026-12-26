@@ -34,13 +34,13 @@ export default async function ShopByAgePage({ searchParams }: { searchParams: Pr
   return (
     <div className="container mx-auto space-y-6 px-4 py-8 md:py-12">
       <div className="space-y-2 text-center">
-        <h1 className="font-heading text-2xl font-black text-[#0D4478] md:text-3xl">Shop by baby&apos;s age</h1>
+        <h1 className="font-heading text-2xl font-black text-[var(--c-navy,#0D4478)] md:text-3xl">Shop by baby&apos;s age</h1>
         <p className="text-sm text-[#55636F]">Pick an age, or enter a birthday and we will pick it for you.</p>
       </div>
       <nav aria-label="Age" className="flex flex-wrap justify-center gap-2">
         {AGE_BANDS.map((b) => (
           <Link key={b.code} href={`/shop-by-age?age=${b.code}`} aria-current={b.code === band?.code ? "page" : undefined}
-            className={`inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-bold ${b.code === band?.code ? "border-[#1F74B2] bg-[#1F74B2] text-white" : "border-[#D4ECFD] bg-white text-[#0D4478] hover:border-[#1F74B2]"}`}>
+            className={`inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-bold ${b.code === band?.code ? "border-[var(--c-blue,#1F74B2)] bg-[var(--c-blue,#1F74B2)] text-white" : "border-[var(--c-line,#D4ECFD)] bg-white text-[var(--c-navy,#0D4478)] hover:border-[var(--c-blue,#1F74B2)]"}`}>
             {b.label}
           </Link>
         ))}
@@ -48,12 +48,12 @@ export default async function ShopByAgePage({ searchParams }: { searchParams: Pr
       <AgeFinder />
       {band && (
         <>
-          <p className="text-center text-sm font-semibold text-[#0D4478]">{fits.length} items for {band.label}</p>
+          <p className="text-center text-sm font-semibold text-[var(--c-navy,#0D4478)]">{fits.length} items for {band.label}</p>
           <div className="grid grid-cols-2 gap-4 md:grid-cols-4 md:gap-6">
             {shown.map((p: any) => <ProductCard key={p.id} product={p} />)}
           </div>
           {pages > 1 && (
-            <div className="flex items-center justify-center gap-4 text-sm font-bold text-[#0D4478]">
+            <div className="flex items-center justify-center gap-4 text-sm font-bold text-[var(--c-navy,#0D4478)]">
               {page > 1 && <Link href={`/shop-by-age?age=${band.code}&page=${page - 1}`} className="inline-flex min-h-11 items-center">← Previous</Link>}
               <span>Page {page} of {pages}</span>
               {page < pages && <Link href={`/shop-by-age?age=${band.code}&page=${page + 1}`} className="inline-flex min-h-11 items-center">Next →</Link>}

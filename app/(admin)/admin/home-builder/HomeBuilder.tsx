@@ -7,6 +7,8 @@ import { Fields } from "@/components/admin/ContentFields"
 import { Button } from "@/components/admin/ui/Button"
 import { controlClass, Field } from "@/components/admin/ui/Field"
 import { confirmDialog } from "@/components/admin/ui/ConfirmDialog"
+import DesignPanel from "./DesignPanel"
+import type { Design } from "@/lib/design"
 import { dhakaToday, isShowing, newSection, SECTION_TYPES, type HomeSection } from "@/lib/homeLayout"
 import { cn } from "@/lib/utils"
 
@@ -16,6 +18,7 @@ type Props = {
   categories: { slug: string; name: string; image: string }[]
   unpublished: boolean
   canUndo: boolean
+  design: Design
 }
 
 const icon = "flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-30"
@@ -29,7 +32,11 @@ function Thumb({ src }: { src: string }) {
     : <span aria-hidden className="h-10 w-10 shrink-0 rounded-lg bg-secondary" />
 }
 
-export default function HomeBuilder({ initial, products, categories, unpublished, canUndo }: Props) {
+export default function HomeBuilder({ initial, products, categories, unpublished, canUndo, design }: Props) {
+  const [tab, setTab] = useState<"sections" | "design">("sections")
+  const [look, setLook] = useState(design)
+  const [savedLook, setSavedLook] = useState(design)
+  const [publishing, setPublishing] = useState(false)
   const [list, setList] = useState(initial)
   const [open, setOpen] = useState<string | null>(null)
   const [adding, setAdding] = useState(false)
@@ -77,6 +84,27 @@ export default function HomeBuilder({ initial, products, categories, unpublished
     window.addEventListener("message", ready)
     return () => window.removeEventListener("message", ready)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // the design is previewed on the real shop, header and footer included
+  const latestLook = useRef(look)
+  latestLook.current = look
+  const sendLook = () => frame.current?.contentWindow?.postMessage({ type: "design", design: latestLook.current }, window.location.origin)
+  useEffect(() => { sendLook() }, [look]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const ready = (e: MessageEvent) => e.origin === window.location.origin && e.source === frame.current?.contentWindow && e.data?.type === "design-ready" && sendLook()
+    window.addEventListener("message", ready)
+    return () => window.removeEventListener("message", ready)
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function publishLook() {
+    if (!(await confirmDialog({ title: "Publish this design?", description: "The whole shop changes right away.", confirmLabel: "Publish" }))) return
+    setPublishing(true)
+    const res = await fetch("/api/admin/design", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(look) }).catch(() => null)
+    setPublishing(false)
+    if (!res?.ok) return toast.error("Could not publish the design")
+    setSavedLook(look)
+    toast.success("Published. Your shop has the new look.")
+  }
 
   const change = (next: HomeSection[]) => {
     edited.current = true
@@ -161,7 +189,12 @@ export default function HomeBuilder({ initial, products, categories, unpublished
 
   return (
     <div className="space-y-3">
-      <div className="sticky top-0 z-20 flex flex-wrap items-center gap-2 rounded-2xl border border-border bg-card p-3 shadow-bunny-soft">
+      <div className="flex gap-2">
+        {(["sections", "design"] as const).map((t) => (
+          <Button key={t} size="sm" variant={tab === t ? "primary" : "secondary"} onClick={() => setTab(t)}>{t === "sections" ? "Homepage sections" : "Design"}</Button>
+        ))}
+      </div>
+      {tab === "sections" && <div className="sticky top-0 z-20 flex flex-wrap items-center gap-2 rounded-2xl border border-border bg-card p-3 shadow-bunny-soft">
         <p aria-live="polite" className={cn("mr-auto text-sm", status === "error" ? "font-semibold text-danger" : "text-muted-foreground")}>
           {status === "saving" ? "Saving draft…" : status === "error" ? "Draft not saved" : pending ? "Draft saved, not published yet" : "Up to date"}
         </p>
@@ -169,17 +202,19 @@ export default function HomeBuilder({ initial, products, categories, unpublished
         {undo && <Button size="sm" variant="ghost" disabled={busy} onClick={() => act("undo")}>Undo publish</Button>}
         {pending && <Button size="sm" variant="secondary" disabled={busy} onClick={() => act("discard")}>Discard</Button>}
         <Button size="sm" loading={busy} disabled={!pending} onClick={() => act("publish")}>Publish</Button>
-      </div>
+      </div>}
 
       <div className="flex gap-2 lg:hidden">
         {(["edit", "preview"] as const).map((v) => (
-          <Button key={v} size="sm" variant={view === v ? "primary" : "secondary"} onClick={() => setView(v)}>{v === "edit" ? "Sections" : "Preview"}</Button>
+          <Button key={v} size="sm" variant={view === v ? "primary" : "secondary"} onClick={() => setView(v)}>{v === "edit" ? "Settings" : "Preview"}</Button>
         ))}
       </div>
 
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
         <div className={cn("w-full space-y-2 lg:w-80 lg:shrink-0 xl:w-96", view === "preview" && "hidden lg:block")}>
-          {current && meta ? (
+          {tab === "design" ? (
+            <DesignPanel value={look} onChange={setLook} saved={savedLook} busy={publishing} onPublish={publishLook} />
+          ) : current && meta ? (
             <div className="space-y-4 rounded-2xl border border-border bg-card p-4 shadow-bunny-soft">
               <button type="button" onClick={() => setOpen(null)} className="flex min-h-10 items-center gap-1 text-sm font-semibold text-muted-foreground"><ChevronLeft className="h-4 w-4" />All sections</button>
               <div>
@@ -265,10 +300,10 @@ export default function HomeBuilder({ initial, products, categories, unpublished
           <div className="mb-2 flex items-center gap-1">
             <button type="button" className={cn(icon, !phone && "bg-secondary text-primary")} aria-label="Computer preview" aria-pressed={!phone} onClick={() => setPhone(false)}><Monitor className="h-4 w-4" /></button>
             <button type="button" className={cn(icon, phone && "bg-secondary text-primary")} aria-label="Phone preview" aria-pressed={phone} onClick={() => setPhone(true)}><Smartphone className="h-4 w-4" /></button>
-            <a href="/preview/home" target="_blank" rel="noreferrer" className="ml-auto flex min-h-10 items-center gap-1 text-sm font-medium text-bunny-blue">Open full preview<ExternalLink className="h-3.5 w-3.5" /></a>
+            <a href={tab === "design" ? "/" : "/preview/home"} target="_blank" rel="noreferrer" className="ml-auto flex min-h-10 items-center gap-1 text-sm font-medium text-bunny-blue">Open full preview<ExternalLink className="h-3.5 w-3.5" /></a>
           </div>
           <div className="overflow-hidden rounded-2xl border border-border bg-muted">
-            <ScaledFrame frameRef={frame} width={phone ? 390 : 1280} />
+            <ScaledFrame frameRef={frame} width={phone ? 390 : 1280} src={tab === "design" ? "/" : "/preview/home"} />
           </div>
         </div>
       </div>
@@ -277,7 +312,7 @@ export default function HomeBuilder({ initial, products, categories, unpublished
 }
 
 /** The real page at a phone or computer width, shrunk to fit the space. */
-function ScaledFrame({ frameRef, width }: { frameRef: React.RefObject<HTMLIFrameElement>; width: number }) {
+function ScaledFrame({ frameRef, width, src }: { frameRef: React.RefObject<HTMLIFrameElement>; width: number; src: string }) {
   const box = useRef<HTMLDivElement>(null)
   const [scale, setScale] = useState(0.5)
   const [height, setHeight] = useState(640)
@@ -296,7 +331,7 @@ function ScaledFrame({ frameRef, width }: { frameRef: React.RefObject<HTMLIFrame
   }, [width])
   return (
     <div ref={box} className="relative h-[calc(100vh-13rem)] min-h-[420px] w-full overflow-hidden">
-      <iframe ref={frameRef} src="/preview/home" title="Homepage preview" className="absolute left-1/2 top-0 origin-top bg-white"
+      <iframe ref={frameRef} src={src} title="Shop preview" className="absolute left-1/2 top-0 origin-top bg-white"
         style={{ width, height: height / scale, transform: `translateX(-50%) scale(${scale})` }} />
     </div>
   )

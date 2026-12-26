@@ -43,8 +43,8 @@ export default function HomeAgeFilter({ products, ages, counts, total }: { produ
               onClick={() => setActiveCode(tab.code)}
               className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-bold transition-all whitespace-nowrap ${
                 isActive
-                  ? "bg-[#1F74B2] text-white shadow-md shadow-[#1F74B2]/20 scale-105"
-                  : "bg-white text-[#0D4478] border border-[#D4ECFD] hover:border-[#1F74B2] hover:bg-[#E3F3FE]"
+                  ? "bg-[var(--c-blue,#1F74B2)] text-white shadow-md shadow-[var(--c-blue,#1F74B2)]/20 scale-105"
+                  : "bg-white text-[var(--c-navy,#0D4478)] border border-[var(--c-line,#D4ECFD)] hover:border-[var(--c-blue,#1F74B2)] hover:bg-[var(--c-soft,#E3F3FE)]"
               }`}
             >
               <span>{tab.icon}</span>
@@ -55,16 +55,16 @@ export default function HomeAgeFilter({ products, ages, counts, total }: { produ
       </div>
 
       {/* Selected Stage Banner */}
-      <div className="flex flex-col sm:flex-row items-center justify-between p-4 rounded-2xl bg-white border border-[#D4ECFD] shadow-xs gap-3">
+      <div className="flex flex-col sm:flex-row items-center justify-between p-4 rounded-2xl bg-white border border-[var(--c-line,#D4ECFD)] shadow-xs gap-3">
         <div className="text-center sm:text-left">
-          <p className="text-xs font-bold text-[#17639B] uppercase tracking-wider flex items-center justify-center sm:justify-start gap-1.5">
+          <p className="text-xs font-bold text-[var(--c-blue-dark,#17639B)] uppercase tracking-wider flex items-center justify-center sm:justify-start gap-1.5">
             <Sparkles className="w-3.5 h-3.5" /> Stage: {currentTab.label}
           </p>
           <p className="text-xs text-[#55636F] mt-0.5">{currentTab.desc}</p>
         </div>
         <Link
           href={`/shop-by-age?age=${activeCode}`}
-          className="text-xs font-bold text-[#0D4478] hover:text-[#17639B] flex items-center gap-1 transition-colors shrink-0"
+          className="text-xs font-bold text-[var(--c-navy,#0D4478)] hover:text-[var(--c-blue-dark,#17639B)] flex items-center gap-1 transition-colors shrink-0"
         >
           <span>View All {currentTab.label} ({counts[activeCode] || total} items)</span>
           <ArrowRight className="w-3.5 h-3.5" />

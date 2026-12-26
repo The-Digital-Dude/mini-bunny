@@ -4,6 +4,7 @@ import { requireAdmin } from "@/lib/adminAuth"
 import { PageHeader } from "@/components/admin/ui/AdminPageHeader"
 import { loadHome } from "@/components/store/home/load"
 import { LAYOUT_KEYS } from "@/lib/homeLayout"
+import { parseDesign } from "@/lib/design"
 import HomeBuilder from "./HomeBuilder"
 
 export const dynamic = "force-dynamic"
@@ -15,7 +16,7 @@ export default async function HomeBuilderPage() {
     loadHome("draft"),
     prisma.product.findMany({ where: { isActive: true }, select: { id: true, name: true, images: { select: { url: true }, orderBy: { sortOrder: "asc" }, take: 1 } }, orderBy: { name: "asc" } }),
     prisma.category.findMany({ where: { isActive: true }, select: { slug: true, name: true, image: true }, orderBy: { name: "asc" } }),
-    prisma.setting.findMany({ where: { key: { in: Object.values(LAYOUT_KEYS) } } }),
+    prisma.setting.findMany({ where: { key: { in: [...Object.values(LAYOUT_KEYS), "design"] } } }),
   ])
   const value = (key: string) => saved.find((r) => r.key === key)?.value
   const draft = value(LAYOUT_KEYS.draft)
@@ -30,6 +31,7 @@ export default async function HomeBuilderPage() {
         products={products.map((p) => ({ id: p.id, name: p.name, image: p.images[0]?.url ?? "" }))}
         categories={categories.map((c) => ({ ...c, image: c.image ?? "" }))}
         unpublished={!!draft && draft !== value(LAYOUT_KEYS.live)}
+        design={parseDesign(value("design"))}
         canUndo={value(LAYOUT_KEYS.previous) !== undefined}
       />
     </div>

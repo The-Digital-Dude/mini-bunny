@@ -456,17 +456,17 @@ export default function CheckoutForm({
       {loading && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-300">
           <div className="bg-white rounded-3xl p-8 max-w-sm w-full mx-auto shadow-2xl border border-bunny-border flex flex-col items-center text-center space-y-4">
-            <div className="relative w-16 h-16 rounded-full bg-[#E3F3FE] border-2 border-[#1F74B2]/30 flex items-center justify-center">
+            <div className="relative w-16 h-16 rounded-full bg-[var(--c-soft,#E3F3FE)] border-2 border-[var(--c-blue,#1F74B2)]/30 flex items-center justify-center">
               <span className="text-3xl animate-bounce">🐰</span>
-              <div className="absolute inset-0 rounded-full border-2 border-[#1F74B2] border-t-transparent animate-spin" />
+              <div className="absolute inset-0 rounded-full border-2 border-[var(--c-blue,#1F74B2)] border-t-transparent animate-spin" />
             </div>
             <div className="space-y-1.5">
-              <h3 className="font-heading font-black text-lg text-[#0D4478]">Securing Your Order...</h3>
+              <h3 className="font-heading font-black text-lg text-[var(--c-navy,#0D4478)]">Securing Your Order...</h3>
               <p className="text-xs text-[#55636F] leading-relaxed">
                 Please do not close or refresh this page while we book your baby essentials.
               </p>
             </div>
-            <div className="w-full bg-[#F8FCFF] border border-[#D4ECFD] py-2 px-3 rounded-xl flex items-center justify-center gap-2 text-[11px] font-semibold text-[#0D4478]">
+            <div className="w-full bg-[var(--c-bg,#F8FCFF)] border border-[var(--c-line,#D4ECFD)] py-2 px-3 rounded-xl flex items-center justify-center gap-2 text-[11px] font-semibold text-[var(--c-navy,#0D4478)]">
               <Lock className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
               <span>Safe & Encrypted Checkout</span>
             </div>
@@ -550,8 +550,8 @@ export default function CheckoutForm({
                       onClick={() => setIsGuest(false)}
                       className={`flex-1 py-3 px-4 text-xs font-bold uppercase tracking-wider rounded-2xl border-2 transition-all flex items-center justify-center gap-2 cursor-pointer ${
                         !isGuest
-                          ? "bg-[#0D4478] text-white border-[#0D4478] shadow-md shadow-[#0D4478]/20"
-                          : "border-[#D4ECFD] text-[#55636F] bg-[#F8FCFF] hover:border-[#0D4478]"
+                          ? "bg-[var(--c-navy,#0D4478)] text-white border-[var(--c-navy,#0D4478)] shadow-md shadow-[var(--c-navy,#0D4478)]/20"
+                          : "border-[var(--c-line,#D4ECFD)] text-[#55636F] bg-[var(--c-bg,#F8FCFF)] hover:border-[var(--c-navy,#0D4478)]"
                       }`}
                     >
                       <User className="w-4 h-4" />
@@ -562,8 +562,8 @@ export default function CheckoutForm({
                       onClick={() => setIsGuest(true)}
                       className={`flex-1 py-3 px-4 text-xs font-bold uppercase tracking-wider rounded-2xl border-2 transition-all flex items-center justify-center gap-2 cursor-pointer ${
                         isGuest
-                          ? "bg-[#0D4478] text-white border-[#0D4478] shadow-md shadow-[#0D4478]/20"
-                          : "border-[#D4ECFD] text-[#55636F] bg-[#F8FCFF] hover:border-[#0D4478]"
+                          ? "bg-[var(--c-navy,#0D4478)] text-white border-[var(--c-navy,#0D4478)] shadow-md shadow-[var(--c-navy,#0D4478)]/20"
+                          : "border-[var(--c-line,#D4ECFD)] text-[#55636F] bg-[var(--c-bg,#F8FCFF)] hover:border-[var(--c-navy,#0D4478)]"
                       }`}
                     >
                       <span>Guest Order</span>
@@ -571,14 +571,14 @@ export default function CheckoutForm({
                   </div>
 
                   {!isGuest ? (
-                    <div className="p-3.5 bg-[#E3F3FE] border border-[#1F74B2]/30 rounded-xl text-xs text-[#0D4478] flex items-center gap-2.5">
-                      <Sparkles className="w-4 h-4 text-[#17639B] shrink-0" />
+                    <div className="p-3.5 bg-[var(--c-soft,#E3F3FE)] border border-[var(--c-blue,#1F74B2)]/30 rounded-xl text-xs text-[var(--c-navy,#0D4478)] flex items-center gap-2.5">
+                      <Sparkles className="w-4 h-4 text-[var(--c-blue-dark,#17639B)] shrink-0" />
                       <p>
-                        We will save your delivery profile and email you a <strong>1-click Magic Login link</strong> to set a password, track live dispatches, and earn Club points. Already have an account? <a href="/login?redirect=/checkout" className="text-[#17639B] font-extrabold underline">Log in here</a>.
+                        We will save your delivery profile and email you a <strong>1-click Magic Login link</strong> to set a password, track live dispatches, and earn Club points. Already have an account? <a href="/login?redirect=/checkout" className="text-[var(--c-blue-dark,#17639B)] font-extrabold underline">Log in here</a>.
                       </p>
                     </div>
                   ) : (
-                    <div className="p-3.5 bg-[#F8FCFF] border border-[#D4ECFD] rounded-xl text-xs text-[#55636F]">
+                    <div className="p-3.5 bg-[var(--c-bg,#F8FCFF)] border border-[var(--c-line,#D4ECFD)] rounded-xl text-xs text-[#55636F]">
                       ⚡ Fast guest checkout without account registration.
                     </div>
                   )}
@@ -588,7 +588,7 @@ export default function CheckoutForm({
               <form onSubmit={handleSubmitStep1} className="space-y-4">
                 {!userId && (
                   <div className="space-y-1.5 pb-2">
-                    <label className="text-xs font-bold uppercase tracking-wider text-[#0D4478] flex items-center justify-between">
+                    <label className="text-xs font-bold uppercase tracking-wider text-[var(--c-navy,#0D4478)] flex items-center justify-between">
                       <span>{!isGuest ? "Email Address (for Account & Updates) *" : "Email Address (for Order Updates) *"}</span>
                       <span className="text-[11px] text-[#55636F] font-normal">Order tracking link sent here</span>
                     </label>
@@ -604,7 +604,7 @@ export default function CheckoutForm({
                 )}
                 {/* Quick Zone Selector for Bangladesh */}
                 <div className="space-y-1.5 pb-2">
-                  <label className="text-xs font-bold uppercase tracking-wider text-[#0D4478]">
+                  <label className="text-xs font-bold uppercase tracking-wider text-[var(--c-navy,#0D4478)]">
                     Delivery Area (Quick Pick)
                   </label>
                   <div className="grid grid-cols-2 gap-3">
@@ -621,8 +621,8 @@ export default function CheckoutForm({
                       }}
                       className={`p-3 rounded-2xl border text-left text-xs transition-all ${
                         address.district === "Dhaka"
-                          ? "border-[#1F74B2] bg-[#E3F3FE] text-[#0D4478] font-bold shadow-sm"
-                          : "border-[#D4ECFD] bg-[#F8FCFF] text-[#55636F] hover:border-[#1F74B2]"
+                          ? "border-[var(--c-blue,#1F74B2)] bg-[var(--c-soft,#E3F3FE)] text-[var(--c-navy,#0D4478)] font-bold shadow-sm"
+                          : "border-[var(--c-line,#D4ECFD)] bg-[var(--c-bg,#F8FCFF)] text-[#55636F] hover:border-[var(--c-blue,#1F74B2)]"
                       }`}
                     >
                       <span className="block font-bold">🏢 Inside Dhaka</span>
@@ -638,8 +638,8 @@ export default function CheckoutForm({
                       }}
                       className={`p-3 rounded-2xl border text-left text-xs transition-all ${
                         address.district && address.district !== "Dhaka"
-                          ? "border-[#1F74B2] bg-[#E3F3FE] text-[#0D4478] font-bold shadow-sm"
-                          : "border-[#D4ECFD] bg-[#F8FCFF] text-[#55636F] hover:border-[#1F74B2]"
+                          ? "border-[var(--c-blue,#1F74B2)] bg-[var(--c-soft,#E3F3FE)] text-[var(--c-navy,#0D4478)] font-bold shadow-sm"
+                          : "border-[var(--c-line,#D4ECFD)] bg-[var(--c-bg,#F8FCFF)] text-[#55636F] hover:border-[var(--c-blue,#1F74B2)]"
                       }`}
                     >
                       <span className="block font-bold">🏡 Outside Dhaka</span>
@@ -651,12 +651,12 @@ export default function CheckoutForm({
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {/* Phone First */}
                   <div className="space-y-1.5 md:col-span-2">
-                    <label className="text-xs font-bold uppercase tracking-wider text-[#0D4478] flex items-center justify-between">
+                    <label className="text-xs font-bold uppercase tracking-wider text-[var(--c-navy,#0D4478)] flex items-center justify-between">
                       <span>Mobile Number (11 Digits) *</span>
                       <span className="text-[11px] font-mono text-[#55636F]">e.g. 01712345678</span>
                     </label>
                     <div className="relative flex items-center">
-                      <span className="absolute left-3.5 text-xs font-bold text-[#55636F] border-r border-[#D4ECFD] pr-2.5">
+                      <span className="absolute left-3.5 text-xs font-bold text-[#55636F] border-r border-[var(--c-line,#D4ECFD)] pr-2.5">
                         🇧🇩 +88
                       </span>
                       <input
@@ -679,7 +679,7 @@ export default function CheckoutForm({
 
                   {/* Full Name */}
                   <div className="space-y-1.5 md:col-span-2">
-                    <label className="text-xs font-bold uppercase tracking-wider text-[#0D4478]">Recipient Full Name *</label>
+                    <label className="text-xs font-bold uppercase tracking-wider text-[var(--c-navy,#0D4478)]">Recipient Full Name *</label>
                     <input
                       placeholder="e.g. Tanzina Rahman"
                       value={address.name}
@@ -691,7 +691,7 @@ export default function CheckoutForm({
 
                   {/* Division */}
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold uppercase tracking-wider text-[#0D4478]">Division *</label>
+                    <label className="text-xs font-bold uppercase tracking-wider text-[var(--c-navy,#0D4478)]">Division *</label>
                     <select
                       value={address.division}
                       onChange={e => { setAddress({ ...address, division: e.target.value, district: "", area: "" }); setErrors(prev => ({...prev, division: ""})) }}
@@ -705,7 +705,7 @@ export default function CheckoutForm({
 
                   {/* District */}
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold uppercase tracking-wider text-[#0D4478]">District *</label>
+                    <label className="text-xs font-bold uppercase tracking-wider text-[var(--c-navy,#0D4478)]">District *</label>
                     <select
                       value={address.district}
                       onChange={e => { setAddress({ ...address, district: e.target.value, area: "" }); setErrors(prev => ({...prev, district: ""})) }}
@@ -720,7 +720,7 @@ export default function CheckoutForm({
 
                   {/* Area / Thana */}
                   <div className="space-y-1.5 md:col-span-2">
-                    <label className="text-xs font-bold uppercase tracking-wider text-[#0D4478]">Thana / Upazila / Police Station *</label>
+                    <label className="text-xs font-bold uppercase tracking-wider text-[var(--c-navy,#0D4478)]">Thana / Upazila / Police Station *</label>
                     <input
                       list="area-suggestions"
                       value={address.area}
@@ -737,7 +737,7 @@ export default function CheckoutForm({
 
                   {/* Full Street Address */}
                   <div className="space-y-1.5 md:col-span-2">
-                    <label className="text-xs font-bold uppercase tracking-wider text-[#0D4478]">House / Flat / Road / Landmark *</label>
+                    <label className="text-xs font-bold uppercase tracking-wider text-[var(--c-navy,#0D4478)]">House / Flat / Road / Landmark *</label>
                     <textarea
                       rows={2}
                       placeholder="e.g. House 14, Road 7, Block C, Apartment 4B (Near XYZ Mosque)"
@@ -750,7 +750,7 @@ export default function CheckoutForm({
                 </div>
 
                 <div className="pt-4">
-                  <button type="submit" className="w-full md:w-auto md:float-right px-8 py-4 bg-[#1F74B2] hover:bg-[#1F74B2] text-white font-bold tracking-wider flex items-center justify-center gap-2 transition-colors rounded-2xl text-xs shadow-sm">
+                  <button type="submit" className="w-full md:w-auto md:float-right px-8 py-4 bg-[var(--c-blue,#1F74B2)] hover:bg-[var(--c-blue,#1F74B2)] text-white font-bold tracking-wider flex items-center justify-center gap-2 transition-colors rounded-2xl text-xs shadow-sm">
                     Continue to Payment <ChevronRight className="w-4 h-4" />
                   </button>
                 </div>
@@ -845,7 +845,7 @@ export default function CheckoutForm({
                 )}
                   {enabledPaymentMethods.filter((m) => m === "SSLCOMMERZ" || m === "UDDOKTAPAY").map((m) => (
                     <label key={m} className={`flex items-center gap-4 p-4 border rounded-xl cursor-pointer ${paymentMethod === m ? "border-bunny-navy shadow-sm" : "border-bunny-border"}`}>
-                      <input type="radio" name="payment" value={m} checked={paymentMethod === m} onChange={() => setPaymentMethod(m)} className="w-4 h-4 accent-[#0D4478]" />
+                      <input type="radio" name="payment" value={m} checked={paymentMethod === m} onChange={() => setPaymentMethod(m)} className="w-4 h-4 accent-[var(--c-navy,#0D4478)]" />
                       <span className="text-sm font-bold">{m === "SSLCOMMERZ" ? "Card / Mobile Banking (SSLCommerz)" : "Online Payment (UddoktaPay)"}</span>
                     </label>
                   ))}
@@ -1113,7 +1113,7 @@ export default function CheckoutForm({
               <button
                 onClick={handlePlaceOrder}
                 disabled={loading}
-                className="w-full py-4 bg-[#C4336A] text-white font-bold uppercase tracking-widest flex items-center justify-center gap-2 hover:bg-[#B52D60] hover:shadow-lg hover:shadow-bunny-blue/20 transition-all duration-300 rounded-full disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
+                className="w-full py-4 bg-[var(--c-pink,#C4336A)] text-white font-bold uppercase tracking-widest flex items-center justify-center gap-2 hover:bg-[var(--c-pink-dark,#B52D60)] hover:shadow-lg hover:shadow-bunny-blue/20 transition-all duration-300 rounded-full disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
               >
                 {loading ? (
                   <>

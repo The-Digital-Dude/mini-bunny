@@ -61,20 +61,20 @@ export default async function GiftsPage() {
   const hamper = steps.length > 0 && steps.every((s) => s.products.length) ? steps : null
 
   return (
-    <div className="w-full bg-[#F8FCFF] pb-24">
+    <div className="w-full bg-[var(--c-bg,#F8FCFF)] pb-24">
       
       {/* Hero */}
-      <section className="relative bg-gradient-to-b from-[#FFF0F3]/80 via-[#F3FAFF]/60 to-[#F8FCFF] py-20 px-4 text-center overflow-hidden border-b border-[#D4ECFD]">
-        <div className="absolute top-0 right-10 w-72 h-72 rounded-full bg-[#F3849B]/15 blur-3xl pointer-events-none" />
-        <div className="absolute bottom-0 left-10 w-72 h-72 rounded-full bg-[#1F74B2]/10 blur-3xl pointer-events-none" />
+      <section className="relative bg-gradient-to-b from-[var(--c-pink-soft,#FFF0F3)]/80 via-[#F3FAFF]/60 to-[var(--c-bg,#F8FCFF)] py-20 px-4 text-center overflow-hidden border-b border-[var(--c-line,#D4ECFD)]">
+        <div className="absolute top-0 right-10 w-72 h-72 rounded-full bg-[var(--c-pink-light,#F3849B)]/15 blur-3xl pointer-events-none" />
+        <div className="absolute bottom-0 left-10 w-72 h-72 rounded-full bg-[var(--c-blue,#1F74B2)]/10 blur-3xl pointer-events-none" />
 
         <div className="relative z-10 max-w-3xl mx-auto space-y-4">
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/90 border border-[#D4ECFD] text-[#C4336A] font-bold text-xs uppercase tracking-widest shadow-sm">
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/90 border border-[var(--c-line,#D4ECFD)] text-[var(--c-pink,#C4336A)] font-bold text-xs uppercase tracking-widest shadow-sm">
             <Gift className="w-4 h-4" />
             <span>The Baby Gift Boutique</span>
           </div>
 
-          <h1 className="text-4xl md:text-6xl font-heading font-black text-[#0D4478] tracking-tight">
+          <h1 className="text-4xl md:text-6xl font-heading font-black text-[var(--c-navy,#0D4478)] tracking-tight">
             {content.heading}
           </h1>
 
@@ -96,7 +96,7 @@ export default async function GiftsPage() {
             <FadeIn key={c.title} delay={i * 0.1}>
               <Link
                 href={c.link || "/shop"}
-                className="group p-5 bg-white rounded-3xl border border-[#D4ECFD] hover:border-[#F3849B] shadow-sm hover:shadow-bunny-pink transition-all duration-300 flex flex-col justify-between h-full hover:-translate-y-1"
+                className="group p-5 bg-white rounded-3xl border border-[var(--c-line,#D4ECFD)] hover:border-[var(--c-pink-light,#F3849B)] shadow-sm hover:shadow-bunny-pink transition-all duration-300 flex flex-col justify-between h-full hover:-translate-y-1"
               >
                 <div className="space-y-3">
                     <div className="relative aspect-[4/3] rounded-2xl overflow-hidden bg-[#F3FAFF]">
@@ -104,11 +104,11 @@ export default async function GiftsPage() {
                     </div>
                   <div className="flex items-center justify-between">
                     <span className="text-3xl">{c.emoji}</span>
-                    <span className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#FFF0F3] text-[#C4336A]">
+                    <span className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[var(--c-pink-soft,#FFF0F3)] text-[var(--c-pink,#C4336A)]">
                       {c.tag}
                     </span>
                   </div>
-                  <h3 className="font-heading font-black text-lg text-[#0D4478] group-hover:text-[#C4336A] transition-colors">
+                  <h3 className="font-heading font-black text-lg text-[var(--c-navy,#0D4478)] group-hover:text-[var(--c-pink,#C4336A)] transition-colors">
                     {c.title}
                   </h3>
                   <p className="text-xs text-[#55636F] leading-relaxed">
@@ -116,7 +116,7 @@ export default async function GiftsPage() {
                   </p>
                 </div>
 
-                <div className="pt-6 border-t border-[#D4ECFD] flex items-center justify-between text-xs font-bold text-[#C4336A]">
+                <div className="pt-6 border-t border-[var(--c-line,#D4ECFD)] flex items-center justify-between text-xs font-bold text-[var(--c-pink,#C4336A)]">
                   <span>Explore Gifts</span>
                   <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
                 </div>
@@ -127,12 +127,12 @@ export default async function GiftsPage() {
 
         {/* Gift Wrapping Feature Highlight Banner */}
         {content.bannerTitle && <FadeIn>
-          <div className="p-8 md:p-12 rounded-3xl bg-gradient-to-r from-[#FFF0F3] via-[#F3FAFF] to-[#E3F3FE] border border-[#D4ECFD] flex flex-col md:flex-row items-center gap-8 shadow-sm">
-            <div className="w-20 h-20 rounded-3xl bg-white text-[#C4336A] flex items-center justify-center shrink-0 shadow-md">
+          <div className="p-8 md:p-12 rounded-3xl bg-gradient-to-r from-[var(--c-pink-soft,#FFF0F3)] via-[#F3FAFF] to-[var(--c-soft,#E3F3FE)] border border-[var(--c-line,#D4ECFD)] flex flex-col md:flex-row items-center gap-8 shadow-sm">
+            <div className="w-20 h-20 rounded-3xl bg-white text-[var(--c-pink,#C4336A)] flex items-center justify-center shrink-0 shadow-md">
               <Gift className="w-10 h-10" />
             </div>
             <div className="flex-1 space-y-2 text-center md:text-left">
-              <h2 className="text-2xl md:text-3xl font-heading font-black text-[#0D4478]">
+              <h2 className="text-2xl md:text-3xl font-heading font-black text-[var(--c-navy,#0D4478)]">
                 {content.bannerTitle}
               </h2>
               <p className="text-xs md:text-sm text-[#55636F] leading-relaxed max-w-2xl">
@@ -141,7 +141,7 @@ export default async function GiftsPage() {
             </div>
             <Link
               href={content.bannerLink || "/bundles"}
-              className="px-6 py-3.5 bg-[#C4336A] hover:bg-[#F3849B] text-white font-bold text-xs rounded-2xl shadow-sm transition-all shrink-0"
+              className="px-6 py-3.5 bg-[var(--c-pink,#C4336A)] hover:bg-[var(--c-pink-light,#F3849B)] text-white font-bold text-xs rounded-2xl shadow-sm transition-all shrink-0"
             >
               {content.bannerButton || "Shop now"}
             </Link>
@@ -152,14 +152,14 @@ export default async function GiftsPage() {
 
         {/* Ready-to-Gift Products Grid */}
         <div className="space-y-8">
-          <div className="flex items-end justify-between border-b border-[#D4ECFD] pb-4">
+          <div className="flex items-end justify-between border-b border-[var(--c-line,#D4ECFD)] pb-4">
             <div>
-              <span className="text-xs font-bold uppercase tracking-wider text-[#C4336A]">Ready to Gift</span>
-              <h2 className="text-2xl md:text-3xl font-heading font-black text-[#0D4478]">
+              <span className="text-xs font-bold uppercase tracking-wider text-[var(--c-pink,#C4336A)]">Ready to Gift</span>
+              <h2 className="text-2xl md:text-3xl font-heading font-black text-[var(--c-navy,#0D4478)]">
                 Popular Gifts
               </h2>
             </div>
-            <Link href="/shop" className="text-xs font-bold text-[#17639B] hover:underline flex items-center gap-1">
+            <Link href="/shop" className="text-xs font-bold text-[var(--c-blue-dark,#17639B)] hover:underline flex items-center gap-1">
               <span>View All</span>
               <ArrowRight className="w-4 h-4" />
             </Link>

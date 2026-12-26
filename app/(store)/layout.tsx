@@ -2,6 +2,9 @@ import { getAuthProviders } from "@/lib/authProviders"
 import AppBanner from "@/components/store/AppBanner";
 import { getContent } from "@/lib/siteContentServer"
 import { StoreInfoProvider } from "@/components/store/StoreInfo"
+import { DesignProvider } from "@/components/store/Design"
+import { parseDesign } from "@/lib/design"
+import { FONT_FAMILIES } from "@/lib/designFonts"
 export const revalidate = 300 // ISR: cache store layout and revalidate every 5 minutes
 
 import Navbar from "@/components/store/Navbar";
@@ -30,7 +33,14 @@ const SETTING_KEYS = [
   "social_tiktok",
   "meta_pixel_id",
   "gtm_id",
+  "design",
 ]
+
+export async function generateMetadata() {
+  const row = await prisma.setting.findUnique({ where: { key: "design" } }).catch(() => null)
+  const { favicon } = parseDesign(row?.value)
+  return favicon ? { icons: { icon: favicon, apple: favicon } } : {}
+}
 
 export default async function StoreLayout({
   children,
@@ -98,6 +108,7 @@ export default async function StoreLayout({
 
   return (
     <StoreInfoProvider value={storeInfo}>
+    <DesignProvider value={parseDesign(settingsMap.design)} fonts={FONT_FAMILIES}>
     <div className="min-h-screen flex flex-col bg-bunny-bg text-bunny-text">
       <TagManager ids={settingsMap.gtm_id || ""} />
       {metaPixelId && (
@@ -147,6 +158,7 @@ export default async function StoreLayout({
       <FloatingWhatsApp />
       <AppBanner />
     </div>
+    </DesignProvider>
     </StoreInfoProvider>
   );
 }

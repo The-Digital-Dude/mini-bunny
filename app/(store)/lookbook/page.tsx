@@ -9,7 +9,7 @@ export default async function LookbookPage() {
   const looks = c.looks.filter((l: any) => l.image)
   return (
     <div>
-      <div className="relative min-h-[40vh] flex items-end overflow-hidden bg-[#0D4478]">
+      <div className="relative min-h-[40vh] flex items-end overflow-hidden bg-[var(--c-navy,#0D4478)]">
         {c.heroImage && <img src={c.heroImage} alt="" className="absolute inset-0 w-full h-full object-cover opacity-60" />}
         <div className="relative z-10 px-8 md:px-16 py-12 text-white">
           {c.eyebrow && <p className="text-[#BCE3FB] font-bold tracking-[0.2em] text-xs uppercase mb-3">{c.eyebrow}</p>}

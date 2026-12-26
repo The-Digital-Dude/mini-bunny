@@ -77,16 +77,16 @@ export default function StickyAddToCart({
         visible ? "translate-y-0" : "translate-y-full"
       }`}
     >
-      <div className="bg-white/95 backdrop-blur-md border-t border-[#D4ECFD] shadow-2xl px-4 py-2.5 flex items-center justify-between gap-3 max-w-screen-xl mx-auto">
+      <div className="bg-white/95 backdrop-blur-md border-t border-[var(--c-line,#D4ECFD)] shadow-2xl px-4 py-2.5 flex items-center justify-between gap-3 max-w-screen-xl mx-auto">
         <div className="flex items-center gap-3 min-w-0">
           {image && (
-            <div className="relative w-10 h-12 shrink-0 overflow-hidden rounded-xl border border-[#D4ECFD] bg-[#F8FCFF]">
+            <div className="relative w-10 h-12 shrink-0 overflow-hidden rounded-xl border border-[var(--c-line,#D4ECFD)] bg-[var(--c-bg,#F8FCFF)]">
               <Image src={image} alt={productName} fill className="object-cover" sizes="40px" />
             </div>
           )}
           <div className="min-w-0">
-            <p className="text-xs font-bold text-[#0D4478] truncate max-w-[140px] sm:max-w-xs">{productName}</p>
-            <p className="text-sm font-mono font-black text-[#17639B]">৳{price.toLocaleString()}</p>
+            <p className="text-xs font-bold text-[var(--c-navy,#0D4478)] truncate max-w-[140px] sm:max-w-xs">{productName}</p>
+            <p className="text-sm font-mono font-black text-[var(--c-blue-dark,#17639B)]">৳{price.toLocaleString()}</p>
           </div>
         </div>
 
@@ -95,7 +95,7 @@ export default function StickyAddToCart({
             type="button"
             onClick={handleClickAdd}
             disabled={btnDisabled}
-            className="flex items-center gap-1.5 px-3 sm:px-4 py-2.5 rounded-xl border border-[#1F74B2] text-[#17639B] bg-[#E3F3FE] hover:bg-[#1F74B2] hover:text-white text-xs font-bold uppercase tracking-wider transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+            className="flex items-center gap-1.5 px-3 sm:px-4 py-2.5 rounded-xl border border-[var(--c-blue,#1F74B2)] text-[var(--c-blue-dark,#17639B)] bg-[var(--c-soft,#E3F3FE)] hover:bg-[var(--c-blue,#1F74B2)] hover:text-white text-xs font-bold uppercase tracking-wider transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
           >
             <ShoppingBag className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Add to Bag</span>
@@ -106,7 +106,7 @@ export default function StickyAddToCart({
             type="button"
             onClick={handleClickBuy}
             disabled={btnDisabled}
-            className="flex items-center gap-1.5 px-4 sm:px-5 py-2.5 bg-[#C4336A] hover:bg-[#B52D60] text-white text-xs font-bold uppercase tracking-wider rounded-xl shadow-md transition-all active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+            className="flex items-center gap-1.5 px-4 sm:px-5 py-2.5 bg-[var(--c-pink,#C4336A)] hover:bg-[var(--c-pink-dark,#B52D60)] text-white text-xs font-bold uppercase tracking-wider rounded-xl shadow-md transition-all active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
           >
             <span>Buy Now</span>
           </button>
