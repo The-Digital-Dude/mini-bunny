@@ -73,6 +73,8 @@ export default function ManualOrderForm({ defaultChannel = "FACEBOOK" }: { defau
   ])
   const [discount, setDiscount] = useState("")
   const [shippingCharge, setShippingCharge] = useState(defaultChannel === "POS" ? "0" : "60")
+  // follows the delivery zones until a charge is typed or was agreed in the chat
+  const [shippingAuto, setShippingAuto] = useState(true)
   const clientOrderId = useRef(typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : String(Date.now()))
   const isCounter = channel === "POS"
   const [note, setNote] = useState("")
@@ -115,6 +117,9 @@ export default function ManualOrderForm({ defaultChannel = "FACEBOOK" }: { defau
 
   async function fillFromChat() {
     const read = parseChatOrder(chat)
+    // a charge agreed in the chat wins; otherwise the delivery zones decide
+    if (read.deliveryCharge !== null && !isCounter) setShippingCharge(String(read.deliveryCharge))
+    setShippingAuto(read.deliveryCharge === null)
     setAddress((a) => ({
       name: read.name || a.name, phone: read.phone || a.phone, fullAddress: read.address || a.fullAddress,
       division: read.division || a.division, district: read.district || a.district, area: read.district ? "" : a.area,
@@ -180,6 +185,17 @@ export default function ManualOrderForm({ defaultChannel = "FACEBOOK" }: { defau
   const discountNum = Math.min(subtotal, Math.max(0, Number(discount) || 0))
   const shippingNum = isCounter ? 0 : Math.max(0, Number(shippingCharge) || 0)
   const total = subtotal - discountNum + shippingNum
+
+  const pieces = items.reduce((n, i) => n + i.quantity, 0)
+  useEffect(() => {
+    if (isCounter || !shippingAuto || !address.district) return
+    let current = true
+    fetch(`/api/store/shipping-estimate?${new URLSearchParams({ district: address.district, subtotal: String(subtotal), qty: String(pieces) })}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (current && d) setShippingCharge(String(d.charge)) })
+      .catch(() => {})
+    return () => { current = false }
+  }, [isCounter, shippingAuto, address.district, subtotal, pieces])
   const lineSum = lines.reduce((s, l) => s + Math.max(0, Math.floor(Number(l.amount) || 0)), 0)
   const paidNum = split ? Math.min(total, lineSum) : markPaid ? total : Math.min(total, Math.max(0, Number(amountPaid) || 0))
   const due = total - paidNum
@@ -423,7 +439,7 @@ export default function ManualOrderForm({ defaultChannel = "FACEBOOK" }: { defau
             {!isCounter && (
               <div className="space-y-2">
                 <label htmlFor="mo-ship" className="text-sm font-medium">Shipping Charge (৳)</label>
-                <Input id="mo-ship" type="number" min="0" value={shippingCharge} onChange={(e) => setShippingCharge(e.target.value)} />
+                <Input id="mo-ship" type="number" min="0" value={shippingCharge} onChange={(e) => { setShippingAuto(false); setShippingCharge(e.target.value) }} />
               </div>
             )}
             <div className="space-y-2">

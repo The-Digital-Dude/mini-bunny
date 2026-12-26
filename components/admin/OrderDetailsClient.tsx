@@ -15,7 +15,7 @@ import { toast } from "sonner"
 import { StatusBadge, statusLabel } from "@/components/admin/ui/StatusBadge"
 import { AdminCard } from "@/components/admin/ui/AdminCard"
 import { AdminPageHeader } from "@/components/admin/ui/AdminPageHeader"
-import { Sections } from "@/components/admin/ui/Sections"
+import { Sections, showSection } from "@/components/admin/ui/Sections"
 import {
   Printer,
   AlertTriangle,
@@ -313,6 +313,13 @@ export default function OrderDetailsClient({
         actions={
           <>
             <OrderManage order={order} />
+
+            {order.orderType !== "EXCHANGE" && (order.status === "DELIVERED" || (order.status === "PARTIALLY_DELIVERED" && order.partialItemsConfirmed)) && (
+              <button type="button" className={buttonClass("primary", "sm")} onClick={() => { showSection("after"); const q = new URLSearchParams(window.location.search); q.set("exchange", "1"); window.history.replaceState(null, "", `?${q}`) }}>
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span>Exchange</span>
+              </button>
+            )}
 
             {phone && (
               <a

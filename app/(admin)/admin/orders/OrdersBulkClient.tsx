@@ -8,7 +8,7 @@ import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { StatusBadge, statusLabel } from "@/components/admin/ui/StatusBadge"
 import { EmptyState } from "@/components/admin/ui/EmptyState"
-import { Eye, Printer, AlertTriangle, CheckSquare, Square, ShoppingCart, Sparkles, PanelRightOpen } from "lucide-react"
+import { Eye, Printer, AlertTriangle, CheckSquare, Square, ShoppingCart, Sparkles, PanelRightOpen, RotateCcw } from "lucide-react"
 import Link from "next/link"
 import OrderPeek from "@/components/admin/OrderPeek"
 import FraudCheckButton from "@/components/admin/FraudCheckButton"
@@ -19,6 +19,7 @@ type Order = {
   id: string
   orderNumber: string
   channel?: string
+  orderType?: string
   amountPaid?: number | string
   shippingName: string
   shippingPhone?: string
@@ -363,6 +364,15 @@ export default function OrdersBulkClient({
                       <FraudCheckButton phone={phone} name={order.shippingName || order.user?.name} level={risk?.riskLevel} />
                     </td>
                     <td className="py-3.5 pr-4 pl-3 text-right">
+                      {order.status === "DELIVERED" && order.orderType !== "EXCHANGE" && (
+                        <Link
+                          href={`/admin/orders/${order.id}?section=after&exchange=1`}
+                          className="mr-1.5 inline-flex h-10 items-center gap-1.5 rounded-xl border border-border bg-card px-3 text-xs font-semibold text-primary hover:bg-secondary"
+                        >
+                          <RotateCcw className="h-3.5 w-3.5" />
+                          Exchange
+                        </Link>
+                      )}
                       <button
                         type="button"
                         onClick={() => setPeek(order.id)}

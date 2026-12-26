@@ -1,5 +1,6 @@
 "use client"
 
+import { useSearchParams } from "next/navigation"
 import { confirmDialog } from "@/components/admin/ui/ConfirmDialog"
 import { statusLabel } from "@/components/admin/ui/StatusBadge"
 import { useEffect, useState } from "react"
@@ -57,12 +58,18 @@ export default function AfterDelivery({ order }: { order: any }) {
   const [busy, setBusy] = useState(false)
   const [back, setBack] = useState<Record<string, { quantity: number; pick?: Pick }>>({})
   const [extras, setExtras] = useState<Pick[]>([])
-  const [delivery, setDelivery] = useState(0)
+  const [delivery, setDelivery] = useState("")
   const [note, setNote] = useState("")
   const [anyway, setAnyway] = useState(false)
   const [kept, setKept] = useState<Record<string, number>>({})
   const [cash, setCash] = useState("")
   const [via, setVia] = useState("BKASH")
+
+  // the Exchange buttons elsewhere open this form straight away
+  const wantsExchange = useSearchParams().get("exchange") === "1"
+  useEffect(() => {
+    if (wantsExchange && canExchange) setMode("exchange")
+  }, [wantsExchange, canExchange])
 
   useEffect(() => {
     fetch(`/api/admin/orders/${order.id}/exchange`).then((r) => (r.ok ? r.json() : null)).then(setData).catch(() => {})
@@ -203,7 +210,7 @@ export default function AfterDelivery({ order }: { order: any }) {
 
               <label className="flex items-center gap-2">
                 <span className="flex-1">Delivery charge for this parcel (৳)</span>
-                <input type="number" min={0} className={`${input} w-32`} value={delivery} onChange={(e) => setDelivery(Math.max(0, Number(e.target.value) || 0))} />
+                <input type="number" min={0} className={`${input} w-32`} value={delivery} onChange={(e) => setDelivery(e.target.value)} />
               </label>
               <input className={`${input} w-full`} aria-label="Note for the rider" placeholder="Note for the rider (optional)" value={note} onChange={(e) => setNote(e.target.value)} />
               <label className="flex items-center gap-2">
@@ -211,17 +218,18 @@ export default function AfterDelivery({ order }: { order: any }) {
                 Allow even if more than {data?.windowDays ?? 7} days since delivery
               </label>
               <p className="font-semibold">
-                Rider collects ৳{Math.max(0, difference) + delivery}
+                Rider collects ৳{Math.max(0, difference) + (Number(delivery) || 0)}
                 {difference < 0 && <span className="text-warning"> · you will owe the customer ৳{-difference}</span>}
               </p>
-              <button disabled={busy || !chosen.length || chosen.some(([, b]) => !b.pick)} className={primary}
+              <button disabled={busy || delivery === "" || Number(delivery) < 0 || !chosen.length || chosen.some(([, b]) => !b.pick)} className={primary}
                 onClick={() => send("exchange", "POST", {
                   returns: chosen.map(([orderItemId, b]) => ({ orderItemId, newVariantId: b.pick!.variantId, quantity: b.quantity })),
                   extras: extras.map((x) => ({ variantId: x.variantId })),
-                  deliveryCharge: delivery, note, ignoreWindow: anyway,
+                  deliveryCharge: Number(delivery), note, ignoreWindow: anyway,
                 }, "Exchange created")}>
                 Create exchange order
               </button>
+              {delivery === "" && <p className="text-muted-foreground">Type the delivery charge (0 if free) to continue.</p>}
             </div>
           )}
         </div>
