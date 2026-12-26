@@ -7,7 +7,7 @@ import { API_URL } from "./config"
 import type { InboxTab } from "./Inbox"
 import { Button, Card, colors, Header, Icon, IconName, T, useToast } from "./ui"
 
-export default function More({ me, alertProblem, onSignOut, onCustomers, onInbox, onStock, onMoney }: { me: Me; alertProblem: string; onSignOut: () => void; onCustomers: () => void; onInbox: (tab: InboxTab) => void; onStock: () => void; onMoney: () => void }) {
+export default function More({ me, alertProblem, onSignOut, onCustomers, onInbox, onStock, onMoney, onMarketing, onHomepage }: { me: Me; alertProblem: string; onSignOut: () => void; onCustomers: () => void; onInbox: (tab: InboxTab) => void; onStock: () => void; onMoney: () => void; onMarketing: () => void; onHomepage: () => void }) {
   const toast = useToast()
   const [checking, setChecking] = useState(false)
 
@@ -44,6 +44,8 @@ export default function More({ me, alertProblem, onSignOut, onCustomers, onInbox
         {me.role === "ADMIN" && (
           <Card style={{ gap: 4 }}>
             {row("bar-chart-2", "Money", "Sales, profit, expenses, COD and dues", onMoney)}
+            {row("gift", "Marketing", "Coupons, flash sales, emails", onMarketing)}
+            {row("layout", "Homepage", "Sections, banners, publish", onHomepage)}
             {row("package", "Stock", "Reorder, purchases, suppliers, history", onStock)}
             {row("users", "Customers", "History, notes, call or WhatsApp", onCustomers)}
             {row("inbox", "Inbox", "Messages and product questions", () => onInbox("messages"))}
