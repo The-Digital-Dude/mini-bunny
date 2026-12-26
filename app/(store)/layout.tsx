@@ -75,7 +75,7 @@ export default async function StoreLayout({
     socialTiktok: settingsMap.social_tiktok || "",
   }
 
-  const [storeContent, giftContent, sizeContent, chat] = await Promise.all([getContent("store"), getContent("gifts"), getContent("sizes"), getContent("chat")])
+  const [storeContent, giftContent, sizeContent, chat, topbar] = await Promise.all([getContent("store"), getContent("gifts"), getContent("sizes"), getContent("chat"), getContent("topbar")])
   const storeInfo = {
     sizes: sizeContent.clothing.filter((r: any) => r.size),
     chat,
@@ -124,6 +124,7 @@ export default async function StoreLayout({
       )}
       <TrafficTracker />
       <Navbar
+        topBar={topbar}
         freeShippingThreshold={freeShippingThreshold}
         storeName={branding.storeName}
         storeTagline={branding.storeTagline}

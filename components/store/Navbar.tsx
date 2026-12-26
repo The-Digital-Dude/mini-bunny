@@ -7,7 +7,7 @@ import { useState, useEffect } from "react"
 import { useCartStore } from "@/store/useCartStore"
 import { useWishlistStore } from "@/store/useWishlistStore"
 import CartDrawer from "@/components/store/CartDrawer"
-import { useStoreInfo } from "@/components/store/StoreInfo"
+import { AGE_BANDS } from "@/lib/babyAge"
 import SearchModal from "@/components/store/SearchModal"
 import BunnyLogo from "@/components/store/BunnyLogo"
 import ChildSwitcher from "@/components/store/ChildSwitcher"
@@ -54,14 +54,15 @@ export default function Navbar({
   storeTagline = "Quality is our main priority",
   categories = [],
   activeFlashSale = null,
+  topBar,
 }: {
   freeShippingThreshold?: number | null
   storeName?: string
   storeTagline?: string
   categories?: NavCategory[]
   activeFlashSale?: NavFlashSale | null
+  topBar?: { text: string; show: string }
 }) {
-  const AGE_STAGES = useStoreInfo().ages.map((a) => ({ label: a.label, stage: a.note, slug: a.code }))
   const pathname = usePathname()
   const [mobileOpen, setMobileOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
@@ -85,31 +86,35 @@ export default function Navbar({
   return (
     <>
       {/* Announcement Bar */}
-      <div
-        className={`text-white text-center py-2 text-xs md:text-sm font-medium tracking-wide overflow-hidden transition-colors ${
-          activeFlashSale && flashCountdown ? "bg-[#C4336A]" : "bg-[#0D4478]"
-        }`}
-      >
-        {activeFlashSale && flashCountdown ? (
-          <p className="flex items-center justify-center gap-2 flex-wrap">
-            <Zap className="w-3 h-3 inline shrink-0" />
-            <span>
-              {activeFlashSale.name} — {flashLabel} sitewide!
-            </span>
-            <span className="font-mono bg-white/20 px-2 py-0.5 rounded text-[11px] font-bold">
-              Ends in {flashCountdown}
-            </span>
-            <Zap className="w-3 h-3 inline shrink-0" />
-          </p>
-        ) : freeShippingThreshold ? (
-          <p className="flex items-center justify-center gap-2">
-            <span>Free delivery across Bangladesh on orders above ৳{freeShippingThreshold.toLocaleString()}</span>
-            <span className="hidden sm:inline">🚚</span>
-          </p>
-        ) : (
-          <p>Hygienic sterile packing · 7-Day size exchange · Made with Love</p>
-        )}
-      </div>
+      {topBar?.show !== "Hide" && (
+        <div
+          className={`text-white text-center py-2 text-xs md:text-sm font-medium tracking-wide overflow-hidden transition-colors ${
+            activeFlashSale && flashCountdown ? "bg-[#C4336A]" : "bg-[#0D4478]"
+          }`}
+        >
+          {activeFlashSale && flashCountdown ? (
+            <p className="flex items-center justify-center gap-2 flex-wrap">
+              <Zap className="w-3 h-3 inline shrink-0" />
+              <span>
+                {activeFlashSale.name} — {flashLabel} sitewide!
+              </span>
+              <span className="font-mono bg-white/20 px-2 py-0.5 rounded text-[11px] font-bold">
+                Ends in {flashCountdown}
+              </span>
+              <Zap className="w-3 h-3 inline shrink-0" />
+            </p>
+          ) : topBar?.text.trim() ? (
+            <p>{topBar.text}</p>
+          ) : freeShippingThreshold ? (
+            <p className="flex items-center justify-center gap-2">
+              <span>Free delivery across Bangladesh on orders above ৳{freeShippingThreshold.toLocaleString()}</span>
+              <span className="hidden sm:inline">🚚</span>
+            </p>
+          ) : (
+            <p>Hygienic sterile packing · 7-Day size exchange · Made with Love</p>
+          )}
+        </div>
+      )}
 
       {/* Main Header */}
       <header className="sticky top-0 z-50 w-full border-b border-[#D4ECFD] bg-white/95 backdrop-blur-md">
@@ -239,16 +244,13 @@ export default function Navbar({
                         <Baby className="w-3 h-3" /> Growth Milestones
                       </span>
                     </div>
-                    {AGE_STAGES.map((age) => (
+                    {AGE_BANDS.map((age) => (
                       <Link
-                        key={age.slug}
-                        href={`/shop?age=${age.slug}`}
+                        key={age.code}
+                        href={`/shop-by-age?age=${age.code}`}
                         className="flex items-center justify-between px-3 py-2 rounded-xl text-xs hover:bg-[#E3F3FE] transition-colors group"
                       >
                         <span className="font-bold text-[#0D4478] group-hover:text-[#17639B]">{age.label}</span>
-                        <span className="text-[11px] font-medium text-[#55636F] bg-gray-50 px-2 py-0.5 rounded-full border border-gray-100">
-                          {age.stage}
-                        </span>
                       </Link>
                     ))}
                     <Link
@@ -426,10 +428,10 @@ export default function Navbar({
                   Shop by Age
                 </span>
                 <div className="grid grid-cols-2 gap-1.5">
-                  {AGE_STAGES.map((age) => (
+                  {AGE_BANDS.map((age) => (
                     <Link
-                      key={age.slug}
-                      href={`/shop?age=${age.slug}`}
+                      key={age.code}
+                      href={`/shop-by-age?age=${age.code}`}
                       prefetch={false}
                       onClick={() => setMobileOpen(false)}
                       className="text-xs text-[#0D4478] bg-[#F8FCFF] p-2 rounded-xl text-center hover:bg-[#E3F3FE] font-medium"

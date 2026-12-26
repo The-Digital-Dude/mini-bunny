@@ -41,6 +41,15 @@ export const SECTIONS: Record<string, Section> = {
       galleryTitle: "Join the Mini Bunny family", galleryText: "", galleryLink: "", gallery: [],
     },
   },
+  topbar: {
+    label: "Top bar",
+    help: "The thin strip above the menu on every shop page. Type your own message, or leave it empty to show the free delivery limit (or the standard line). A running flash sale always shows instead.",
+    fields: [
+      t("text", "Your message (leave empty for automatic)"),
+      { key: "show", label: "Top bar", type: "select", options: ["Show", "Hide"] },
+    ],
+    defaults: { text: "", show: "Show" },
+  },
   gifts: {
     label: "Gifts & hampers",
     help: "The /gifts page and the build-a-hamper tool.",
