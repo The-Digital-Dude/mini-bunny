@@ -9,8 +9,8 @@
     "android": {
       "package": "com.minibunnybd.admin",
       "adaptiveIcon": {
-        "foregroundImage": "./assets/icon.png",
-        "backgroundColor": "#ffffff"
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#1f74b2"
       },
       "predictiveBackGestureEnabled": false
     },
