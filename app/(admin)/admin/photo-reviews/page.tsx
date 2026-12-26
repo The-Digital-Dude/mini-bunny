@@ -11,8 +11,8 @@ export default async function PhotoReviewsPage() {
   if (error) redirect("/login")
   return (
     <div className="space-y-4">
-      <PageHeader title="Photo reviews" description={`Sent from the review link after delivery. Approved ones show on the product and landing pages; a photo earns ${REVIEW_POINTS} points.`} />
-      <PhotoReviewList reviews={await photoReviews()} />
+      <PageHeader title="Photo reviews" description={`Sent from the review link after delivery. Approved ones show on the product and landing pages; a photo earns ${REVIEW_POINTS} points only when you approve it.`} />
+      <PhotoReviewList reviews={await photoReviews()} points={REVIEW_POINTS} />
     </div>
   )
 }

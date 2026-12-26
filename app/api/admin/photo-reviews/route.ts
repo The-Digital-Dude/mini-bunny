@@ -16,8 +16,10 @@ export async function POST(req: Request) {
 
   if (action === "delete") {
     await prisma.setting.delete({ where: { key } })
-  } else if (action === "approve") {
+  } else if (action === "approve" || action === "approveText") {
     const review = JSON.parse(row.value) as PhotoReview
+    // a photo the admin turns down is not shown and earns nothing
+    if (action === "approveText") review.photo = ""
     if (!review.approved) {
       await prisma.setting.update({ where: { key }, data: { value: JSON.stringify({ ...review, approved: true }) } })
       const order = review.photo ? await prisma.order.findUnique({ where: { id: review.orderId }, select: { userId: true, shippingPhone: true } }) : null

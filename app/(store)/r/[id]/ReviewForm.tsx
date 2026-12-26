@@ -32,7 +32,7 @@ export default function ReviewForm({ orderId, points }: { orderId: string; point
         ))}
       </div>
       <textarea name="text" rows={4} maxLength={600} aria-label="Your words" placeholder="পণ্যটি কেমন লেগেছে?" className={input} />
-      <label className="block text-sm font-bold">ছবি দিন (ছবি দিলে {points} পয়েন্ট)
+      <label className="block text-sm font-bold">ছবি দিন (আমরা ছবিটি অনুমোদন করলে {points} পয়েন্ট পাবেন)
         <input name="photo" type="file" accept="image/*" className={`${input} mt-1`} />
       </label>
       {error && <p role="alert" className="font-bold text-[#C4336A]">{error}</p>}
