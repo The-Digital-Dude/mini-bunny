@@ -56,11 +56,11 @@ export default function LandingList({ pages, products }: { pages: Row[]; product
         <div key={r.slug} className="flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-card p-4 shadow-bunny-soft">
           <div className="mr-auto min-w-0">
             <Link href={`/admin/landing-pages/${r.slug}`} className="font-bold hover:underline">{r.page.title}</Link>
-            <p className="text-xs text-muted-foreground">/l/{r.slug} · {r.page.published}</p>
+            <p className="text-xs text-muted-foreground">/l/{r.slug} · {r.page.published}{r.page.testWith ? ` · /go/${r.slug} tests it against ${r.page.testWith}` : ""}</p>
           </div>
           <p className="text-sm">{r.views} visitors · {r.orders} orders · {r.views ? ((r.orders / r.views) * 100).toFixed(1) : "0"}% · ৳{r.sales.toLocaleString()}</p>
           <Button size="sm" variant="secondary" onClick={() => { void navigator.clipboard.writeText(`${window.location.origin}/l/${r.slug}`); toast.success("Link copied") }}>Copy link</Button>
-          <Button size="sm" variant="secondary" disabled={busy} onClick={() => create(`${r.slug.slice(0, 50)}-copy${Math.random().toString(36).slice(2, 5)}`, { ...r.page, title: `${r.page.title} (copy)`, published: "Draft" })}>Duplicate</Button>
+          <Button size="sm" variant="secondary" disabled={busy} onClick={() => create(`${r.slug.slice(0, 50)}-copy${Math.random().toString(36).slice(2, 5)}`, { ...r.page, title: `${r.page.title} (copy)`, published: "Draft", testWith: "" })}>Duplicate</Button>
           <Button size="sm" variant="ghost" onClick={() => remove(r)}>Delete</Button>
         </div>
       ))}

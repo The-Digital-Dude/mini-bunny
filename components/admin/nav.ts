@@ -106,6 +106,7 @@ export const GROUPS: NavGroup[] = [
       { href: "/admin/reports", label: "Profit & loss", icon: TrendingUp, keywords: "reports" },
       { href: "/admin/profit", label: "Profit per order", icon: Percent },
       { href: "/admin/expenses", label: "Expenses", icon: Receipt },
+      { href: "/admin/reports/ads", label: "Ad profit", icon: TrendingUp, keywords: "ads spend roas campaign" },
       { href: "/admin/reports/channels", label: "Sales channels", icon: Route },
       { href: "/admin/reports/traffic", label: "Traffic", icon: Activity, keywords: "visitors" },
       { href: "/admin/analytics/products", label: "Product performance", icon: PackageSearch },

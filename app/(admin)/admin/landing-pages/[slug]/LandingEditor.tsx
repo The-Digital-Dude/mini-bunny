@@ -11,7 +11,7 @@ import { newSection, SECTION_KINDS, SETTING_FIELDS, type Landing } from "@/lib/l
 const card = "space-y-3 rounded-2xl border border-border bg-card p-4 shadow-bunny-soft"
 const icon = "flex h-10 w-10 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted disabled:opacity-30"
 
-export default function LandingEditor({ slug, initial, products }: { slug: string; initial: Landing; products: { id: string; name: string }[] }) {
+export default function LandingEditor({ slug, initial, products, others }: { slug: string; initial: Landing; products: { id: string; name: string }[]; others: string[] }) {
   const [page, setPage] = useState(initial)
   const [saved, setSaved] = useState(initial)
   const [busy, setBusy] = useState(false)
@@ -46,7 +46,8 @@ export default function LandingEditor({ slug, initial, products }: { slug: strin
         </div>
         <div className={card}>
           <h2 className="font-heading text-base font-bold">Product, offers and order form</h2>
-          <Fields fields={SETTING_FIELDS} value={page} products={products} categories={[]} onChange={setPage} />
+          <Fields fields={[...SETTING_FIELDS, { key: "testWith", label: "Test against another page (optional)", type: "select", options: others }]} value={page} products={products} categories={[]} onChange={setPage} />
+          {page.testWith && <p className="text-sm text-muted-foreground">Use <b>/go/{slug}</b> in your ads: half the visitors see this page and half see /l/{page.testWith}. Both must be Live. Compare them on the Landing pages list.</p>}
         </div>
         <h2 className="pt-2 font-heading text-base font-bold">Page sections</h2>
         {sections.map((s, i) => (

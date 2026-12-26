@@ -38,7 +38,7 @@ export const SETTING_FIELDS: Field[] = [
 
 export type Offer = { qty: number; price: number; label: string; freeDelivery: boolean; best: boolean }
 export type Section = { id: string; type: string; props: any }
-export type Landing = Record<"title" | "productId" | "published" | "lang" | "menu" | "button" | "bumpId" | "bumpPrice" | "bumpText" | "advance" | "advanceAmount" | "phone" | "whatsapp", string> & { offers: any[]; sections: Section[] }
+export type Landing = Record<"title" | "productId" | "published" | "lang" | "menu" | "button" | "bumpId" | "bumpPrice" | "bumpText" | "advance" | "advanceAmount" | "phone" | "whatsapp" | "testWith", string> & { offers: any[]; sections: Section[] }
 
 export const LANDING_PREFIX = "landing:"
 export const validSlug = (s: string) => /^[a-z0-9][a-z0-9-]{1,60}$/.test(s)
@@ -48,7 +48,7 @@ export const newSection = (type: string, props: any = {}): Section => ({ id: `${
 
 export function blankLanding(title: string, productId: string): Landing {
   return {
-    title, productId, published: "Draft", lang: "Bangla", menu: "Hide", button: "", bumpId: "", bumpPrice: "", bumpText: "", advance: "None", advanceAmount: "", phone: "", whatsapp: "", offers: [],
+    title, productId, published: "Draft", lang: "Bangla", menu: "Hide", button: "", bumpId: "", bumpPrice: "", bumpText: "", advance: "None", advanceAmount: "", phone: "", whatsapp: "", testWith: "", offers: [],
     sections: [
       newSection("hero", { headline: title }),
       newSection("benefits", { heading: "কেন নিবেন?", items: [] }),
