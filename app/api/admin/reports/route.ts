@@ -1,7 +1,7 @@
 import { bdDate } from "@/lib/bdTime"
 import { NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
-import { subDays, startOfMonth } from "date-fns"
+import { subDays } from "date-fns"
 import { requireAdmin } from "@/lib/adminAuth"
 
 export async function GET(req: Request) {
@@ -11,19 +11,17 @@ export async function GET(req: Request) {
     const { searchParams } = new URL(req.url)
     const range = searchParams.get("range") || "30" // today, 7, 30, 90, this_month, all
     
+    // days start at midnight in Bangladesh, not on the server's clock
+    const today = bdDate(new Date())
+    const midnight = new Date(`${today}T00:00:00+06:00`)
     let fromDate = new Date(0)
-    const now = new Date()
 
     if (range === "today") {
-      fromDate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0)
-    } else if (range === "7") {
-      fromDate = subDays(new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0), 6)
-    } else if (range === "30") {
-      fromDate = subDays(new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0), 29)
-    } else if (range === "90") {
-      fromDate = subDays(new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0), 89)
+      fromDate = midnight
+    } else if (range === "7" || range === "30" || range === "90") {
+      fromDate = subDays(midnight, Number(range) - 1)
     } else if (range === "this_month") {
-      fromDate = startOfMonth(now)
+      fromDate = new Date(`${today.slice(0, 8)}01T00:00:00+06:00`)
     }
 
     const where = range === "all" ? {} : { createdAt: { gte: fromDate } }

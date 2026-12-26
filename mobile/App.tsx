@@ -21,6 +21,7 @@ import Alerts from "./src/Alerts"
 import More from "./src/More"
 import Stock, { type PurchaseLine, type StockTab } from "./src/Stock"
 import NewPurchase from "./src/NewPurchase"
+import Money, { type MoneyTab } from "./src/Money"
 import Customers from "./src/Customers"
 import Customer from "./src/Customer"
 import Inbox, { type InboxTab } from "./src/Inbox"
@@ -29,7 +30,7 @@ import { Button, colors, Icon, IconName, T, ToastProvider } from "./src/ui"
 
 export type Me = { name: string | null; email: string; role: "ADMIN" | "STAFF" }
 type Tab = "today" | "orders" | "new" | "products" | "more"
-type Page = { name: "order" | "product"; id: string } | { name: "alerts" | "newProduct" | "customers" | "stock" } | { name: "purchase"; lines: PurchaseLine[] }
+type Page = { name: "order" | "product"; id: string } | { name: "alerts" | "newProduct" | "customers" | "stock" | "money" } | { name: "purchase"; lines: PurchaseLine[] }
   | { name: "customer"; phone: string } | { name: "inbox"; tab: InboxTab } | { name: "exchange"; orderId: string; items: ExchangeItem[] }
 const TABS: [Tab, IconName, string][] = [["today", "home", "Today"], ["orders", "package", "Orders"], ["new", "plus", "New order"], ["products", "tag", "Products"], ["more", "menu", "More"]]
 
@@ -72,6 +73,7 @@ function Shell() {
   const [productView, setProductView] = useState("")
   const [alertProblem, setAlertProblem] = useState("")
   const [stockTab, setStockTab] = useState<StockTab>("reorder")
+  const [moneyTab, setMoneyTab] = useState<MoneyTab>("sales")
   const page = pages[pages.length - 1]
 
   const open = (p: Page) => setPages((all) => [...all, p])
@@ -151,7 +153,7 @@ function Shell() {
         <View style={show("orders")}><Orders filter={filter} setFilter={setFilter} reload={reload} onOpen={(id) => open({ name: "order", id })} /></View>
         {admin && <View style={show("new")}><NewOrder active={tab === "new" && !page} onDone={(id) => { go("orders"); open({ name: "order", id }) }} /></View>}
         {admin && <View style={show("products")}><Products view={productView} setView={setProductView} reload={reload} onOpen={(id) => open({ name: "product", id })} onNew={() => open({ name: "newProduct" })} /></View>}
-        <View style={show("more")}><More me={me} alertProblem={alertProblem} onSignOut={signOut} onCustomers={() => open({ name: "customers" })} onStock={() => open({ name: "stock" })} onInbox={(tab) => open({ name: "inbox", tab })} /></View>
+        <View style={show("more")}><More me={me} alertProblem={alertProblem} onSignOut={signOut} onCustomers={() => open({ name: "customers" })} onStock={() => open({ name: "stock" })} onMoney={() => open({ name: "money" })} onInbox={(tab) => open({ name: "inbox", tab })} /></View>
       </View>
 
       {/* the order stays open underneath while an exchange is being made */}
@@ -159,6 +161,7 @@ function Shell() {
       {page?.name === "exchange" && <Exchange orderId={page.orderId} items={page.items} onBack={back} onDone={(id) => setPages((all) => [...all.slice(0, -1), { name: "order", id }])} />}
       {page?.name === "stock" && <Stock tab={stockTab} setTab={setStockTab} reload={reload} onBack={back} onPurchase={(lines) => open({ name: "purchase", lines })} />}
       {page?.name === "purchase" && <NewPurchase start={page.lines} onBack={back} onDone={() => { setStockTab("purchases"); back() }} />}
+      {page?.name === "money" && <Money tab={moneyTab} setTab={setMoneyTab} onBack={back} onOrder={(id) => open({ name: "order", id })} />}
       {page?.name === "customers" && <Customers onBack={back} onOpen={(phone) => open({ name: "customer", phone })} />}
       {page?.name === "customer" && <Customer key={page.phone} phone={page.phone} onBack={back} onOrder={(id) => open({ name: "order", id })} />}
       {page?.name === "inbox" && <Inbox start={page.tab} onBack={back} onOrder={(id) => open({ name: "order", id })} />}
