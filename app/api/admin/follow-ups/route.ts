@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server"
 import { randomBytes } from "crypto"
 import prisma from "@/lib/prisma"
-import { requireAdmin } from "@/lib/adminAuth"
+import { requireAdmin, requireOrderStaff } from "@/lib/adminAuth"
 import { logAudit } from "@/lib/auditLog"
 import { fill, parseWinback, phoneKey } from "@/lib/buyers"
 import { winbackSettings, contacted, recent } from "@/lib/followUps"
@@ -12,9 +12,10 @@ const save = (key: string, value: string) => prisma.setting.upsert({ where: { ke
 
 /** Record a message and give back the WhatsApp link to send it by hand. Also saves the wording. */
 export async function POST(req: Request) {
-  const { error } = await requireAdmin()
-  if (error) return error
   const body = await req.json().catch(() => ({}))
+  // staff may send the review reminder from an order; coupons and wording stay with the admin
+  const { error } = await (body.kind === "review" && body.action !== "settings" ? requireOrderStaff() : requireAdmin())
+  if (error) return error
 
   if (body.action === "settings") {
     await save("winback", JSON.stringify(parseWinback(JSON.stringify(body.settings))))

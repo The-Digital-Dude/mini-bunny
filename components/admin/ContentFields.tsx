@@ -55,6 +55,11 @@ export function Fields({ fields, value, onChange, products, categories }: { fiel
                   ? categories.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)
                   : products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
               </select>
+            ) : f.type === "color" ? (
+              <div className="flex items-center gap-3">
+                <input aria-label={f.label} type="color" className="h-10 w-14 cursor-pointer rounded-lg border border-border" value={v || "#ffffff"} onChange={(e) => set(e.target.value)} />
+                {v ? <button type="button" className="underline" onClick={() => set("")}>Use standard</button> : <span className="text-muted-foreground">Standard</span>}
+              </div>
             ) : f.type === "image" ? (
               <div className="flex items-center gap-3">
                 {/* eslint-disable-next-line @next/next/no-img-element */}

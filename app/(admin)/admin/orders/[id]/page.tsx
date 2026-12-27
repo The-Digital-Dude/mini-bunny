@@ -5,6 +5,7 @@ import OrderDetailsClient from "@/components/admin/OrderDetailsClient"
 import { getCustomerRisk } from "@/lib/customerRisk"
 import { getOrderWarnings } from "@/lib/orderRisk"
 import OrderMessages from "@/components/store/OrderMessages"
+import ReviewReminder from "@/components/admin/ReviewReminder"
 import { AdminCard } from "@/components/admin/ui/AdminCard"
 import { MessageSquare } from "lucide-react"
 
@@ -43,6 +44,8 @@ export default async function OrderDetailPage({
 
   return (
     <div className="mx-auto max-w-6xl w-full space-y-6">
+      {order.status === "DELIVERED" && <ReviewReminder order={{ id: order.id, orderNumber: order.orderNumber, shippingName: order.shippingName, shippingPhone: order.shippingPhone, email: order.user?.email || order.guestEmail }} />}
+
       <OrderDetailsClient
         initialOrder={serialize(order, { keepCost: true })}
         customerRisk={risk}

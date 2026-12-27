@@ -1,6 +1,7 @@
 import prisma from "@/lib/prisma"
-import { LANDING_PREFIX, parseLanding, validSlug } from "@/lib/landing"
+import { LANDING_PREFIX, parseLanding, validSlug, type Landing } from "@/lib/landing"
 import { priceItems } from "@/lib/pricing"
+import { approvedFor } from "@/lib/photoReviews"
 
 export async function getLanding(slug: string) {
   if (!validSlug(slug)) return null
@@ -23,3 +24,28 @@ export async function landingProduct(id: string) {
   }
 }
 export type LandingProduct = NonNullable<Awaited<ReturnType<typeof landingProduct>>>
+
+/** Everything a landing page shows besides its own text. Null when the product is gone. */
+export async function landingData(slug: string, page: Landing) {
+  const [product, bump, upsell, extras, numbers, sold] = await Promise.all([
+    landingProduct(page.productId),
+    landingProduct(page.bumpId),
+    landingProduct(page.upsellId),
+    Promise.all([...new Set(page.extras.map((x) => String(x?.productId || "")))].filter((id) => id && id !== page.productId).slice(0, 8).map(landingProduct)),
+    prisma.setting.findMany({ where: { key: { in: ["bkash_merchant_number", "nagad_merchant_number"] } } }),
+    // district and time only: nothing that says who bought
+    page.popups === "On"
+      ? prisma.order.findMany({ where: { status: { notIn: ["CANCELLED", "RETURNED"] }, createdAt: { gte: new Date(Date.now() - 14 * 86_400_000) }, items: { some: { productId: page.productId } } }, orderBy: { createdAt: "desc" }, take: 10, select: { shippingDistrict: true, createdAt: true } })
+      : Promise.resolve([]),
+  ])
+  if (!product) return null
+  const value = (k: string) => numbers.find((n) => n.key === k)?.value || ""
+  return {
+    slug, page, product, bump, upsell,
+    extras: extras.filter((x): x is LandingProduct => !!x),
+    bkash: value("bkash_merchant_number"),
+    nagad: value("nagad_merchant_number"),
+    reviews: await approvedFor(product.id),
+    recent: sold.filter((o) => o.shippingDistrict).map((o) => ({ district: o.shippingDistrict, at: o.createdAt.toISOString() })),
+  }
+}

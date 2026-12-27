@@ -7,7 +7,8 @@ import { toast } from "sonner"
 import { Button } from "@/components/admin/ui/Button"
 import { controlClass, Field } from "@/components/admin/ui/Field"
 import { confirmDialog } from "@/components/admin/ui/ConfirmDialog"
-import { blankLanding, type Landing } from "@/lib/landing"
+import type { Landing } from "@/lib/landing"
+import { fromTemplate, TEMPLATES } from "@/lib/landingTemplates"
 
 type Row = { slug: string; page: Landing; views: number; orders: number; sales: number }
 
@@ -18,6 +19,7 @@ export default function LandingList({ pages, products }: { pages: Row[]; product
   const [name, setName] = useState("")
   const [link, setLink] = useState("")
   const [productId, setProductId] = useState("")
+  const [template, setTemplate] = useState("Simple")
   const [busy, setBusy] = useState(false)
   const slug = toSlug(link || name)
 
@@ -38,8 +40,8 @@ export default function LandingList({ pages, products }: { pages: Row[]; product
 
   return (
     <div className="space-y-4">
-      <form className="grid gap-3 rounded-2xl border border-border bg-card p-4 shadow-bunny-soft md:grid-cols-[1fr_1fr_1fr_auto] md:items-end"
-        onSubmit={(e) => { e.preventDefault(); if (name && productId && slug.length > 1) create(slug, blankLanding(name, productId)); else toast.error("Give a name, a link in English letters and a product") }}>
+      <form className="grid gap-3 rounded-2xl border border-border bg-card p-4 shadow-bunny-soft md:grid-cols-[1fr_1fr_1fr_1fr_auto] md:items-end"
+        onSubmit={(e) => { e.preventDefault(); if (name && productId && slug.length > 1) create(slug, fromTemplate(template, name, productId)); else toast.error("Give a name, a link in English letters and a product") }}>
         <Field label="Page name"><input className={controlClass} value={name} onChange={(e) => setName(e.target.value)} /></Field>
         <Field label={`Link: /l/${slug || "…"}`}><input className={controlClass} placeholder="english-letters" value={link} onChange={(e) => setLink(e.target.value)} /></Field>
         <Field label="Product">
@@ -48,6 +50,7 @@ export default function LandingList({ pages, products }: { pages: Row[]; product
             {products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
         </Field>
+        <Field label="Start from"><select className={controlClass} value={template} onChange={(e) => setTemplate(e.target.value)}>{Object.keys(TEMPLATES).map((x) => <option key={x}>{x}</option>)}</select></Field>
         <Button type="submit" loading={busy}>Create page</Button>
       </form>
 
