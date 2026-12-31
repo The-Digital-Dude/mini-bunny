@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils"
 
 type Props = {
   initial: HomeSection[]
-  products: { id: string; name: string; image: string }[]
+  products: { id: string; name: string; image: string; slug: string }[]
   categories: { slug: string; name: string; image: string }[]
   unpublished: boolean
   canUndo: boolean
@@ -175,6 +175,21 @@ export default function HomeBuilder({ initial, products, categories, unpublished
     window.location.reload()
   }
 
+  // the products the open section is showing, read off the preview
+  const [showing, setShowing] = useState<string[]>([])
+  useEffect(() => {
+    setShowing([])
+    if (!open) return
+    const read = () => {
+      const links = frame.current?.contentDocument?.querySelectorAll(`[data-section="${open}"] a[href^="/shop/"]`) ?? []
+      const ids = Array.from(new Set(Array.from(links, (a) => products.find((p) => `/shop/${p.slug}` === a.getAttribute("href"))?.id).filter(Boolean) as string[]))
+      setShowing((old) => (old.join() === ids.join() ? old : ids))
+    }
+    read()
+    const timer = setInterval(read, 700)
+    return () => clearInterval(timer)
+  }, [open, products])
+
   const current = list.find((s) => s.id === open)
   const meta = current && SECTION_TYPES[current.type]
   const title = (s: HomeSection) => (s.type === "categoryRow" ? categories.find((c) => c.slug === s.props.slug)?.name : s.props.heading) || ""
@@ -221,7 +236,7 @@ export default function HomeBuilder({ initial, products, categories, unpublished
                 <h2 className="font-heading text-base font-bold">{meta.label}</h2>
                 <p className="text-xs text-muted-foreground">{meta.help}</p>
               </div>
-              <Fields fields={meta.fields} value={current.props} products={products} categories={categories} onChange={(props) => patch(current.id, { props })} />
+              <Fields showing={showing} fields={meta.fields} value={current.props} products={products} categories={categories} onChange={(props) => patch(current.id, { props })} />
               <div className="space-y-3 border-t border-border pt-4">
                 <p className="text-sm font-bold">Look</p>
                 <Field label="Background">

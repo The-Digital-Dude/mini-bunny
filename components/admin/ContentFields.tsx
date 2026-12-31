@@ -18,7 +18,7 @@ type Category = { slug: string; name: string }
 const upload = (file: File) =>
   uploadImage(file, "banner-images").catch((e) => { toast.error(e.message); return null })
 
-export function Fields({ fields, value, onChange, products, categories }: { fields: Field[]; value: any; onChange: (v: any) => void; products: Product[]; categories: Category[] }) {
+export function Fields({ fields, value, onChange, products, categories, showing }: { fields: Field[]; value: any; onChange: (v: any) => void; products: Product[]; categories: Category[]; showing?: string[] }) {
   return (
     <div className="space-y-3">
       {fields.map((f) => {
@@ -26,7 +26,7 @@ export function Fields({ fields, value, onChange, products, categories }: { fiel
         const set = (next: any) => onChange({ ...value, [f.key]: next })
         if (f.type === "list" && f.item.length === 1 && f.item[0].type === "product") {
           const key = f.item[0].key
-          return <ProductPicker key={f.key} label={f.label} products={products} ids={(v ?? []).map((r: any) => r[key]).filter(Boolean)} onChange={(ids) => set(ids.map((id) => ({ [key]: id })))} />
+          return <ProductPicker key={f.key} label={f.label} products={products} showing={f.key === "pinned" ? showing : undefined} ids={(v ?? []).map((r: any) => r[key]).filter(Boolean)} onChange={(ids) => set(ids.map((id) => ({ [key]: id })))} />
         }
         if (f.type === "list") {
           const rows: any[] = v ?? []

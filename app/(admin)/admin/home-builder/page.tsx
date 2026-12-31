@@ -14,7 +14,7 @@ export default async function HomeBuilderPage() {
   if (error) redirect("/login")
   const [{ layout, slides }, products, categories, saved] = await Promise.all([
     loadHome("draft"),
-    prisma.product.findMany({ where: { isActive: true }, select: { id: true, name: true, images: { select: { url: true }, orderBy: { sortOrder: "asc" }, take: 1 } }, orderBy: { name: "asc" } }),
+    prisma.product.findMany({ where: { isActive: true }, select: { id: true, name: true, slug: true, images: { select: { url: true }, orderBy: { sortOrder: "asc" }, take: 1 } }, orderBy: { name: "asc" } }),
     prisma.category.findMany({ where: { isActive: true }, select: { slug: true, name: true, image: true }, orderBy: { name: "asc" } }),
     prisma.setting.findMany({ where: { key: { in: [...Object.values(LAYOUT_KEYS), "design"] } } }),
   ])
@@ -28,7 +28,7 @@ export default async function HomeBuilderPage() {
         initial={layout.map((s) => (s.type === "banners" && !s.props.slides?.length
           ? { ...s, props: { ...s.props, slides: slides.map(({ active, ...x }) => ({ ...x, mobileImage: x.mobileImage ?? "", show: "Show" })) } }
           : s))}
-        products={products.map((p) => ({ id: p.id, name: p.name, image: p.images[0]?.url ?? "" }))}
+        products={products.map((p) => ({ id: p.id, name: p.name, slug: p.slug, image: p.images[0]?.url ?? "" }))}
         categories={categories.map((c) => ({ ...c, image: c.image ?? "" }))}
         unpublished={!!draft && draft !== value(LAYOUT_KEYS.live)}
         design={parseDesign(value("design"))}
