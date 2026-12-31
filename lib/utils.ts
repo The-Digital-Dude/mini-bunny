@@ -27,3 +27,9 @@ export function serialize<T>(data: T, { keepCost = false } = {}): T {
 export function formatPrice(amount: number): string {
   return `৳${amount.toLocaleString('en-BD')}`
 }
+
+/** The crossed-out price, whether it was typed on the product or on one of its sizes. */
+export function oldPrice(p: { price: unknown; comparePrice?: unknown; variants?: { comparePrice?: unknown }[] }): number | null {
+  const best = Math.max(Number(p.comparePrice) || 0, ...(p.variants ?? []).map((v) => Number(v.comparePrice) || 0))
+  return best > Number(p.price) ? best : null
+}

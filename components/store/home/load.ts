@@ -1,5 +1,5 @@
 import prisma from "@/lib/prisma"
-import { serialize } from "@/lib/utils"
+import { oldPrice, serialize } from "@/lib/utils"
 import { getContent } from "@/lib/siteContentServer"
 import { DEFAULT_HERO_SLIDES, HERO_SLIDES_KEY, parseHeroSlides } from "@/lib/heroSlides"
 import { AGE_BANDS, ageBands } from "@/lib/babyAge"
@@ -31,7 +31,7 @@ export async function loadHome(which: "live" | "draft") {
   ])
   // only what a product card draws; descriptions and the like stay on the server
   const products: any[] = serialize(rawProducts).map((p: any) => ({
-    id: p.id, name: p.name, slug: p.slug, price: p.price, comparePrice: p.comparePrice, createdAt: p.createdAt,
+    id: p.id, name: p.name, slug: p.slug, price: p.price, comparePrice: oldPrice(p), createdAt: p.createdAt,
     isFeatured: p.isFeatured, bundleId: p.bundleId, categoryId: p.categoryId,
     category: p.category && { name: p.category.name, slug: p.category.slug },
     ages: ageBands(p),

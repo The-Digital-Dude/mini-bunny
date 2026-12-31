@@ -1,7 +1,7 @@
 import { searchProductIds } from "@/lib/searchProducts"
 import prisma from "@/lib/prisma"
 import { getActiveFlashSaleBatch, applyFlashSaleDiscount } from "@/lib/flashSale"
-import { serialize } from "@/lib/utils"
+import { oldPrice, serialize } from "@/lib/utils"
 
 export async function getStoreProducts(sp: URLSearchParams) {
   const category  = sp.get("category")  || ""
@@ -37,7 +37,7 @@ export async function getStoreProducts(sp: URLSearchParams) {
     }
   }
   if (brandId)  where.brandId = brandId
-  if (saleOnly) where.comparePrice = { not: null }
+  if (saleOnly) where.OR = [{ comparePrice: { not: null } }, { variants: { some: { comparePrice: { not: null } } } }]
   if (minPrice || maxPrice) {
     where.price = {}
     if (minPrice) where.price.gte = Number(minPrice)
@@ -67,6 +67,7 @@ export async function getStoreProducts(sp: URLSearchParams) {
     const sale = flashSaleMap.get(p.id)
     return {
       ...p,
+      comparePrice: oldPrice(p),
       flashSalePrice: sale ? applyFlashSaleDiscount(Number(p.price), sale) : null,
       flashSaleLabel: sale
         ? sale.discountType === "PERCENTAGE"

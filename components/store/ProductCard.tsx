@@ -1,4 +1,6 @@
 "use client"
+
+import { oldPrice } from "@/lib/utils"
 import Link from "next/link"
 import Image from "next/image"
 import { Heart, ShoppingBag, Columns2 } from "lucide-react"
@@ -27,7 +29,7 @@ export default function ProductCard({
   const hoverImage = images[1]?.url || null
 
   const isNew = (Date.now() - new Date(product.createdAt).getTime()) < 1000 * 60 * 60 * 24 * 7
-  const comparePriceNum = Number(product.comparePrice) || 0
+  const comparePriceNum = oldPrice(product) ?? 0
   const priceNum = Number(product.price) || 0
   const hasCompareDiscount = comparePriceNum > priceNum
   const hasSale = hasCompareDiscount || !!flashSalePrice
@@ -143,7 +145,7 @@ export default function ProductCard({
           {(hasSale || hasFlashSale) && (
             <>
               <span className="font-mono text-xs text-bunny-text-muted line-through">
-                ৳{Number(product.comparePrice || product.price).toLocaleString()}
+                ৳{Number(comparePriceNum || product.price).toLocaleString()}
               </span>
               <span className="text-[11px] text-bunny-success font-bold bg-bunny-success/10 px-1.5 py-0.5 rounded">
                 -{discountPercent}%

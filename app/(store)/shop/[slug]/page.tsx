@@ -1,7 +1,7 @@
 import { cache } from "react"
 import { productSeoTitle, productSeoDescription } from "@/lib/seo"
 import prisma from "@/lib/prisma"
-import { serialize } from "@/lib/utils"
+import { oldPrice, serialize } from "@/lib/utils"
 import { notFound } from "next/navigation"
 import ProductGallery from "@/components/store/ProductGallery"
 import VariantSelector from "@/components/store/VariantSelector"
@@ -115,7 +115,8 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
 
   const salePrice = flashSale ? applyFlashSaleDiscount(Number(product.price), flashSale) : null
   const displayPrice = salePrice ?? Number(product.price)
-  const hasCompareDiscount = Number(product.comparePrice) > Number(product.price)
+  const wasPrice = oldPrice(product)
+  const hasCompareDiscount = wasPrice !== null
 
   // Fetch related products, FBT suggestions, settings, and set bundle in parallel
   const [relatedProducts, fbtPairs, shippingSettings, bundle] = await Promise.all([
@@ -201,7 +202,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
       "@type": "AggregateOffer",
       priceCurrency: "BDT",
       lowPrice: Number(product.price),
-      highPrice: hasCompareDiscount ? Number(product.comparePrice) : Number(product.price),
+      highPrice: wasPrice ?? Number(product.price),
       offerCount: product.variants.length || 1,
       priceValidUntil,
       itemCondition: "https://schema.org/NewCondition",
@@ -298,7 +299,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
                 <PriceTag price={Number(product.price)} sale={flashSale ? serialize(flashSale) : null} />
                 {(hasCompareDiscount || (flashSale && Number(product.price) !== displayPrice)) && (
                   <span className="font-mono text-lg text-bunny-text-muted line-through">
-                    ৳{Number(hasCompareDiscount ? product.comparePrice : product.price).toLocaleString()}
+                    ৳{(wasPrice ?? Number(product.price)).toLocaleString()}
                   </span>
                 )}
                 {flashSale && (
