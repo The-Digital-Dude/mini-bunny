@@ -1,9 +1,10 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   images: {
-    // Sharp optimizes and compresses uploads to WebP (quality 82, max 1200px)
-    // Cloudflare CDN handles edge caching and global delivery
-    unoptimized: true,
+    // phones get a smaller copy of each picture; copies are kept for a month
+    minimumCacheTTL: 2678400,
+    deviceSizes: [640, 828, 1200, 1920],
+    imageSizes: [96, 256, 384],
     remotePatterns: [
       // Cloudflare Custom CDN
       {

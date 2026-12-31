@@ -22,6 +22,7 @@ async function shrink(file: File): Promise<File> {
 
 /** Returns the address of the saved picture, or throws with a message fit to show. */
 export async function uploadImage(file: File, bucket?: string): Promise<string> {
+  if (/\.(heic|heif)$/i.test(file.name)) throw new Error("iPhone HEIC photos cannot be used. Send it as JPG, or take a screenshot of it.")
   if (!file.type.startsWith("image/")) throw new Error("Only picture files can be uploaded")
   const small = await shrink(file)
   if (small.size > 4_000_000) throw new Error(`${file.name} is too large. Use a JPG under 4 MB.`)

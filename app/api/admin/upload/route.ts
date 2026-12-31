@@ -38,9 +38,12 @@ export async function POST(req: NextRequest) {
     if (!file) return NextResponse.json({ error: "No file provided" }, { status: 400 })
 
     const ext = file.name.split(".").pop()?.toLowerCase() || "jpg"
-    const allowed = ["jpg", "jpeg", "png", "webp", "avif"]
+    if (ext === "heic" || ext === "heif") {
+      return NextResponse.json({ error: "iPhone HEIC photos cannot be used. Send it as JPG, or take a screenshot of it." }, { status: 400 })
+    }
+    const allowed = ["jpg", "jpeg", "jfif", "png", "webp", "avif", "gif"]
     if (!allowed.includes(ext)) {
-      return NextResponse.json({ error: "Only JPG, PNG, WEBP, AVIF allowed" }, { status: 400 })
+      return NextResponse.json({ error: "Only JPG, PNG, WEBP, AVIF or GIF pictures can be used" }, { status: 400 })
     }
 
     const arrayBuffer = await file.arrayBuffer()
