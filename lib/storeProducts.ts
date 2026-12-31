@@ -1,4 +1,5 @@
 import { searchProductIds } from "@/lib/searchProducts"
+import { getShopOrder } from "@/lib/shopOrder"
 import prisma from "@/lib/prisma"
 import { getActiveFlashSaleBatch, applyFlashSaleDiscount } from "@/lib/flashSale"
 import { oldPrice, serialize } from "@/lib/utils"
@@ -49,13 +50,19 @@ export async function getStoreProducts(sp: URLSearchParams) {
     if (color) where.variants.some.color = { equals: color, mode: "insensitive" }
   }
 
+  const include = { category: true, images: true, variants: true, brand: true }
+  // on the normal (newest) view the owner's chosen products lead
+  const first = sort === "newest" && !search ? await getShopOrder() : []
+  const list = async () => {
+    if (!first.length) return prisma.product.findMany({ where, include, orderBy, take })
+    const found = await prisma.product.findMany({ where: { AND: [where, { id: { in: first } }] }, include })
+    const top = found.sort((a, b) => first.indexOf(a.id) - first.indexOf(b.id)).slice(0, take)
+    const rest = await prisma.product.findMany({ where: { AND: [where, { id: { notIn: first } }] }, include, orderBy, take: take - top.length })
+    return [...top, ...rest]
+  }
+
   const [products, total] = await Promise.all([
-    prisma.product.findMany({
-      where,
-      include: { category: true, images: true, variants: true, brand: true },
-      orderBy,
-      take,
-    }).catch(() => []),
+    list().catch(() => []),
     prisma.product.count({ where }).catch(() => 0),
   ])
 

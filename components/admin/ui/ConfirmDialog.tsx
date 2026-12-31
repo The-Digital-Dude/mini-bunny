@@ -11,6 +11,8 @@ export interface ConfirmOptions {
   cancelLabel?: string
   /** "danger" for delete, cancel and anything that cannot be undone */
   tone?: "default" | "danger"
+  /** a word the person must type before the button works */
+  requireText?: string
 }
 
 type Request = ConfirmOptions & { resolve: (ok: boolean) => void }
@@ -27,6 +29,7 @@ export function confirmDialog(options: ConfirmOptions): Promise<boolean> {
 export function ConfirmHost() {
   const [request, setRequest] = useState<Request | null>(null)
   const [open, setOpen] = useState(false)
+  const [typed, setTyped] = useState("")
 
   useEffect(() => {
     show = (next) => {
@@ -34,6 +37,7 @@ export function ConfirmHost() {
         prev?.resolve(false)
         return next
       })
+      setTyped("")
       setOpen(true)
     }
     return () => {
@@ -56,9 +60,14 @@ export function ConfirmHost() {
           {request?.description && (
             <DialogPrimitive.Description render={<div />} className="mt-2 text-sm text-muted-foreground">{request.description}</DialogPrimitive.Description>
           )}
+          {request?.requireText && (
+            <label className="mt-4 block text-sm font-medium text-foreground">Type {request.requireText} to confirm
+              <input value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" className="mt-1 h-10 w-full rounded-lg border border-border bg-card px-3 text-sm" />
+            </label>
+          )}
           <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Button variant="secondary" onClick={() => answer(false)}>{request?.cancelLabel ?? "Cancel"}</Button>
-            <Button variant={request?.tone === "danger" ? "danger" : "primary"} onClick={() => answer(true)}>{request?.confirmLabel ?? "Confirm"}</Button>
+            <Button variant={request?.tone === "danger" ? "danger" : "primary"} disabled={!!request?.requireText && typed.trim().toUpperCase() !== request.requireText} onClick={() => answer(true)}>{request?.confirmLabel ?? "Confirm"}</Button>
           </div>
         </DialogPrimitive.Popup>
       </DialogPrimitive.Portal>

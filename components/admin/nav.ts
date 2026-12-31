@@ -150,6 +150,7 @@ export const GROUPS: NavGroup[] = [
     label: "Website", icon: Globe,
     entries: [
       { href: "/admin/home-builder", label: "Homepage builder", icon: Image, keywords: "home page sections drag design" },
+      { href: "/admin/shop-order", label: "Shop page order", icon: ListChecks, keywords: "sort arrange products first" },
       { href: "/admin/landing-pages", label: "Landing pages", icon: FileText, keywords: "single product ads funnel" },
       { href: "/admin/banners", label: "Homepage banners", icon: Image },
       { href: "/admin/content", label: "Site text", icon: FileText, keywords: "content homepage" },

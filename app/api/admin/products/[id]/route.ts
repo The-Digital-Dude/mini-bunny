@@ -2,6 +2,8 @@ import { NextResponse } from "next/server"
 import { notifyPriceDrop } from "@/lib/priceDrop"
 import { revalidatePath } from "next/cache"
 import prisma from "@/lib/prisma"
+import { removeProduct, removeVariant } from "@/lib/removeProduct"
+import { logAudit } from "@/lib/auditLog"
 import { requireAdmin } from "@/lib/adminAuth"
 import { notifyStockAlerts } from "@/lib/stockAlert"
 import { sendAdminLowStockAlert } from "@/lib/email"
@@ -105,11 +107,8 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
         }
       }
 
-      // Remove variants the admin deleted (skip ones that have order history)
-      const removed = existing.filter((v) => !variantIds.includes(v.id))
-      for (const v of removed) {
-        await prisma.productVariant.delete({ where: { id: v.id } }).catch(() => {})
-      }
+      // removed sizes are erased, or hidden for good if past orders use them
+      for (const v of existing.filter((v) => !variantIds.includes(v.id))) await removeVariant(v.id)
     }
 
     revalidatePath("/", "layout")
@@ -130,17 +129,11 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ id: s
   if (error) return error
   const { id } = await params
   try {
-    await prisma.product.delete({ where: { id } })
+    const result = await removeProduct(id)
+    await logAudit({ action: "product.deleted", entityType: "Product", entityId: id, after: { result } })
     revalidatePath("/", "layout")
-    return NextResponse.json({ success: true })
+    return NextResponse.json({ success: true, result })
   } catch (error: any) {
-    // P2003 = foreign key constraint (product has orders)
-    if (error.code === "P2003") {
-      // Soft-delete: deactivate instead of deleting
-      await prisma.product.update({ where: { id }, data: { isActive: false } })
-      revalidatePath("/", "layout")
-      return NextResponse.json({ success: true, softDeleted: true, message: "Product has orders — it has been deactivated instead of deleted." })
-    }
     return NextResponse.json({ error: error.message }, { status: 500 })
   }
 }

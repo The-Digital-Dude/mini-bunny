@@ -1,5 +1,6 @@
 "use client"
 
+import { Button } from "@/components/admin/ui/Button"
 import { confirmDialog } from "@/components/admin/ui/ConfirmDialog"
 import { useState, useEffect } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
@@ -18,24 +19,23 @@ export default function ProductsTable({ products }: { products: any[] }) {
   useEffect(() => { sessionStorage.setItem("mb-products-list", query) }, [query])
   const [deleting, setDeleting] = useState<string | null>(null)
 
-  const handleDelete = async (id: string, name: string) => {
-    if (!(await confirmDialog({ title: `Delete ${name}?`, description: "This cannot be undone. A product with past orders is archived instead.", confirmLabel: "Delete product", tone: "danger" }))) return
-    setDeleting(id)
-    try {
-      const res = await fetch(`/api/admin/products/${id}`, { method: "DELETE" })
-      const data = await res.json()
-      if (!res.ok) throw new Error(data.error || "Delete failed")
-      if (data.softDeleted) {
-        toast.warning(`"${name}" has existing customer orders — archived instead.`)
-      } else {
-        toast.success(`"${name}" removed successfully`)
-      }
-      router.refresh()
-    } catch (e: any) {
-      toast.error(e.message || "Failed to delete product")
-    } finally {
-      setDeleting(null)
+  const [ticked, setTicked] = useState<string[]>([])
+  const chosen = ticked.filter((id) => products.some((p) => p.id === id))
+
+  const remove = async (list: { id: string; name: string }[]) => {
+    const many = list.length > 1
+    if (!(await confirmDialog({ title: many ? `Permanently delete ${list.length} products?` : `Permanently delete ${list[0].name}?`, description: "This cannot be undone. Past orders keep their record of the item.", confirmLabel: "Delete permanently", tone: "danger", requireText: "DELETE" }))) return
+    let done = 0
+    for (const p of list) {
+      setDeleting(p.id)
+      const res = await fetch(`/api/admin/products/${p.id}`, { method: "DELETE" }).catch(() => null)
+      if (res?.ok) done++
+      else toast.error(`Could not delete ${p.name}: ${(await res?.json().catch(() => null))?.error || "try again"}`)
     }
+    setDeleting(null)
+    setTicked([])
+    if (done) toast.success(`${done} ${done === 1 ? "product" : "products"} deleted`)
+    router.refresh()
   }
 
   if (products.length === 0) {
@@ -59,6 +59,15 @@ export default function ProductsTable({ products }: { products: any[] }) {
 
   return (
     <div className="overflow-x-auto">
+      <div className="flex min-h-12 flex-wrap items-center gap-3 border-b border-border px-5 py-2 text-xs">
+        <label className="flex cursor-pointer items-center gap-2 font-semibold">
+          <input type="checkbox" checked={chosen.length === products.length} onChange={(e) => setTicked(e.target.checked ? products.map((p) => p.id) : [])} />
+          Select all on this page
+        </label>
+        {chosen.length > 0 && (
+          <Button variant="danger" size="sm" disabled={!!deleting} onClick={() => remove(products.filter((p) => chosen.includes(p.id)))}>Delete {chosen.length} permanently</Button>
+        )}
+      </div>
       <table className="admin-table-cards w-full text-left border-collapse">
         <thead>
           <tr className="border-b border-border bg-muted/75 text-xs font-bold uppercase tracking-wider text-muted-foreground">
@@ -86,6 +95,7 @@ export default function ProductsTable({ products }: { products: any[] }) {
               >
                 {/* Product Name & Image */}
                 <td className="py-3.5 pl-5 pr-3">
+                  <input type="checkbox" className="float-left mr-3 mt-3" aria-label={`Select ${product.name}`} checked={chosen.includes(product.id)} onChange={(e) => setTicked(e.target.checked ? [...chosen, product.id] : chosen.filter((x) => x !== product.id))} />
                   <div className="flex items-center gap-3">
                     <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-xl border border-border bg-muted">
                       {product.images?.[0] ? (
@@ -184,7 +194,7 @@ export default function ProductsTable({ products }: { products: any[] }) {
                       <Edit className="h-3.5 w-3.5" />
                     </Link>
                     <button
-                      onClick={() => handleDelete(product.id, product.name)}
+                      onClick={() => remove([product])}
                       disabled={deleting === product.id}
                       className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-card text-danger hover:border-danger-line hover:bg-danger-soft hover:text-danger transition-all shadow-2xs disabled:opacity-50"
                       title="Delete product" aria-label={`Delete ${product.name}`}

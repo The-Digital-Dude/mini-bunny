@@ -25,6 +25,8 @@ const count = pick("count", "How many products", ["4", "5", "8", "10", "12"])
 const category: Field = { key: "slug", label: "Category", type: "category" }
 const products = list("items", "Chosen products", [{ key: "productId", label: "Product", type: "product" }])
 
+const pinned = list("pinned", "Show these first", [{ key: "productId", label: "Product", type: "product" }])
+
 export const SOURCES = ["Newest", "On sale", "Featured", "One category", "Hand-picked"]
 
 const slides = list("slides", "Banner slides", [
@@ -46,17 +48,17 @@ export const SECTION_TYPES: Record<string, { label: string; help: string; fields
   },
   categoryRow: {
     label: "Category row", help: "One category's picture with its newest products beside it.",
-    fields: [category, pick("count", "How many products", ["4", "8"])],
+    fields: [category, pick("count", "How many products", ["4", "8"]), pinned],
     defaults: { slug: "", count: "4" },
   },
   products: {
     label: "Product grid", help: "Choose where the products come from. Category and hand-picked need the boxes below.",
-    fields: [heading, pick("source", "Products", SOURCES), category, products, count, t("link", "“See all” link (blank hides it)")],
+    fields: [heading, pick("source", "Products", SOURCES), category, products, pinned, count, t("link", "“See all” link (blank hides it)")],
     defaults: { heading: "New arrivals", source: "Newest", slug: "", items: [], count: "8", link: "/shop" },
   },
   deals: {
     label: "Deals", help: "Discounted products first, then the newest.",
-    fields: [heading, count], defaults: { heading: "Today's big deals", count: "10" },
+    fields: [heading, count, pinned], defaults: { heading: "Today's big deals", count: "10" },
   },
   picks: {
     label: "Editors' picks", help: "With no products chosen, featured ones show.",

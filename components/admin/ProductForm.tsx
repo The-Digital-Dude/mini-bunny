@@ -1,6 +1,7 @@
 "use client"
 
 import { uploadImage } from "@/lib/uploadImage"
+import { IMAGE_HOSTS } from "@/lib/imageHosts.mjs"
 import { StatusBadge } from "@/components/admin/ui/StatusBadge"
 import { confirmDialog } from "@/components/admin/ui/ConfirmDialog"
 import { Button } from "@/components/admin/ui/Button"
@@ -212,6 +213,16 @@ export default function ProductForm({ initialData, categories }: { initialData?:
   const [dragImageIdx, setDragImageIdx] = useState<number | null>(null)
   const [dragOverIdx, setDragOverIdx] = useState<number | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
+
+  const addImageUrl = () => {
+    const url = newImageUrl.trim()
+    if (!url) return
+    // a picture from another website would not show in the shop
+    let ok = url.startsWith("/")
+    try { ok = ok || (new URL(url).protocol === "https:" && IMAGE_HOSTS.includes(new URL(url).hostname)) } catch {}
+    if (!ok) { toast.error("Links from other websites do not show. Save the picture and upload it instead."); return }
+    setImages([...images, { url, alt: "" }]); setNewImageUrl(""); setImagesChanged(true)
+  }
 
   const uploadFile = useCallback(async (file: File) => {
     setUploading(true)
@@ -518,7 +529,7 @@ export default function ProductForm({ initialData, categories }: { initialData?:
                       placeholder="Or paste an image URL" aria-label="Or paste an image URL"
                       className="w-full h-10 pl-9 pr-3 rounded-lg border border-border text-sm focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent" />
                   </div>
-                  <button type="button" onClick={() => { if (!newImageUrl.trim()) return; setImages([...images, { url: newImageUrl.trim(), alt: "" }]); setNewImageUrl(""); setImagesChanged(true) }}
+                  <button type="button" onClick={addImageUrl}
                     className="px-4 h-10 bg-muted text-foreground text-sm font-medium rounded-lg hover:bg-border transition-colors whitespace-nowrap">
                     Add URL
                   </button>

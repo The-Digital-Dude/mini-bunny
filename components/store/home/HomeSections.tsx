@@ -21,6 +21,12 @@ function chosen(data: HomeData, items: unknown) {
   return rows(items).map((i) => data.products.find((p) => p.id === i.productId)).filter(Boolean) as any[]
 }
 
+// the owner's "show these first" products, then the rest as before
+function pin(data: HomeData, items: unknown, list: any[]) {
+  const first = chosen(data, items)
+  return first.length ? [...first, ...list.filter((x) => !first.some((f) => f.id === x.id))] : list
+}
+
 function videoSrc(url: string) {
   const yt = url.match(/^https:\/\/(?:www\.)?(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{11})/)
   if (yt) return `https://www.youtube-nocookie.com/embed/${yt[1]}`
@@ -106,7 +112,7 @@ function body(s: HomeSection, data: HomeData): React.ReactNode {
                 <p className="text-xs font-bold mt-1 inline-flex items-center gap-1">View all <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" /></p>
               </div>
             </Link>
-            {products.slice(0, Number(p.count) || 4).map((x: any) => (
+            {pin(data, p.pinned, products).slice(0, Number(p.count) || 4).map((x: any) => (
               <div key={x.id} className="shrink-0 snap-start w-[46%] sm:w-[31%] lg:w-auto min-w-0"><ProductCard product={x} /></div>
             ))}
           </div>
@@ -123,7 +129,7 @@ function body(s: HomeSection, data: HomeData): React.ReactNode {
         : p.source === "One category" ? data.inCategory(p.slug)?.products ?? []
         : p.source === "Hand-picked" ? chosen(data, p.items)
         : data.products
-      const list = source.slice(0, Number(p.count) || 8)
+      const list = pin(data, p.pinned, source).slice(0, Number(p.count) || 8)
       if (!list.length) return null
       const link = s.type === "deals" ? "/shop?sale=true" : p.link ? safeLink(p.link) : ""
       return (

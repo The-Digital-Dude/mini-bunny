@@ -10,8 +10,9 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import type { Field } from "@/lib/siteContent"
+import { ProductPicker } from "@/components/admin/ProductPicker"
 
-type Product = { id: string; name: string }
+type Product = { id: string; name: string; image?: string }
 type Category = { slug: string; name: string }
 
 const upload = (file: File) =>
@@ -23,6 +24,10 @@ export function Fields({ fields, value, onChange, products, categories }: { fiel
       {fields.map((f) => {
         const v = value?.[f.key]
         const set = (next: any) => onChange({ ...value, [f.key]: next })
+        if (f.type === "list" && f.item.length === 1 && f.item[0].type === "product") {
+          const key = f.item[0].key
+          return <ProductPicker key={f.key} label={f.label} products={products} ids={(v ?? []).map((r: any) => r[key]).filter(Boolean)} onChange={(ids) => set(ids.map((id) => ({ [key]: id })))} />
+        }
         if (f.type === "list") {
           const rows: any[] = v ?? []
           return (

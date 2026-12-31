@@ -1,3 +1,5 @@
+import { IMAGE_HOSTS } from "./lib/imageHosts.mjs"
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   images: {
@@ -5,33 +7,7 @@ const nextConfig = {
     minimumCacheTTL: 2678400,
     deviceSizes: [640, 828, 1200, 1920],
     imageSizes: [96, 256, 384],
-    remotePatterns: [
-      // Cloudflare Custom CDN
-      {
-        protocol: "https",
-        hostname: "cdn.**",
-      },
-      {
-        protocol: "https",
-        hostname: "images.**",
-      },
-      // Supabase Storage (direct fallback)
-      {
-        protocol: "https",
-        hostname: "**.supabase.co",
-        pathname: "/storage/v1/object/public/**",
-      },
-      // Unsplash fallback
-      {
-        protocol: "https",
-        hostname: "images.unsplash.com",
-      },
-      // Generic fallback
-      {
-        protocol: "https",
-        hostname: "**",
-      },
-    ],
+    remotePatterns: IMAGE_HOSTS.map((hostname) => ({ protocol: "https", hostname })),
   },
   async rewrites() {
     return {

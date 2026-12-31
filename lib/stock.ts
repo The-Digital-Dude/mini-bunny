@@ -35,7 +35,7 @@ async function record(db: Db, variantId: string, delta: number, reason: StockRea
 export async function takeStock(db: Db, variantId: string, qty: number, reason: StockReason = "SALE", ref?: string): Promise<boolean> {
   if (qty <= 0) return true
   const r = await db.productVariant.updateMany({
-    where: { id: variantId, stock: { gte: qty } },
+    where: { id: variantId, stock: { gte: qty }, isArchived: false },
     data: { stock: { decrement: qty } },
   })
   if (r.count !== 1) return false
