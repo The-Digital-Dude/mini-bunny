@@ -13,7 +13,7 @@ export default async function AuditLogPage({ searchParams }: { searchParams: Pro
   const session = await requireAdmin()
   if (!session) redirect("/login")
   const { entity, actor, page: pageParam } = await searchParams
-  const PAGE_SIZE = pageSize(((await searchParams) as { size?: string }).size)
+  const PAGE_SIZE = pageSize(((await searchParams) as { per?: string }).per)
   const page = Math.max(1, parseInt(pageParam || "1") || 1)
   const where = {
     ...(entity ? { entityType: entity } : {}),

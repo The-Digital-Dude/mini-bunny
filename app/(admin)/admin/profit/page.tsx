@@ -51,7 +51,7 @@ export default async function ProfitPage({ searchParams }: { searchParams: Promi
   const sum = (k: "revenue" | "goods" | "courier") => rows.reduce((s, r) => s + r[k], 0)
   const net = sum("revenue") - sum("goods") - sum("courier") - ads - other
   const missing = variants.filter((v) => !Number(v.costPrice))
-  const PAGE_SIZE = pageSize((sp as { size?: string }).size)
+  const PAGE_SIZE = pageSize((sp as { per?: string }).per)
   const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE))
   const page = Math.min(pages, Math.max(1, Number(sp.page) || 1))
 

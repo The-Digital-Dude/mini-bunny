@@ -12,7 +12,7 @@ import { Eye, Plus } from "lucide-react"
 
 export default async function PurchaseOrdersPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
   const { page: pageParam } = await searchParams
-  const PAGE_SIZE = pageSize(((await searchParams) as { size?: string }).size)
+  const PAGE_SIZE = pageSize(((await searchParams) as { per?: string }).per)
   const page = Math.max(1, parseInt(pageParam || "1") || 1)
   const [purchaseOrders, total] = await Promise.all([
     prisma.purchaseOrder.findMany({

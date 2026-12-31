@@ -19,11 +19,11 @@ export default function AdminPagination({
   const searchParams = useSearchParams()
 
   // stays while a size is chosen, so it can be changed back
-  if (totalPages <= 1 && !searchParams.get("size")) return null
+  if (totalPages <= 1 && !searchParams.get("per")) return null
 
   const resize = (size: number) => {
     const params = new URLSearchParams(searchParams.toString())
-    params.set("size", String(size))
+    params.set("per", String(size))
     params.delete("page")
     router.push(`${basePath}?${params.toString()}`)
   }
@@ -39,7 +39,7 @@ export default function AdminPagination({
       <p className="text-sm text-muted-foreground">
         Page {page} of {totalPages}
       </p>
-      <PageSizeSelect value={pageSize(searchParams.get("size"))} onChange={resize} />
+      <PageSizeSelect value={pageSize(searchParams.get("per"))} onChange={resize} />
       <div className="flex gap-2">
         <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => goTo(page - 1)}>
           <ChevronLeft className="h-4 w-4" />

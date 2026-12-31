@@ -125,11 +125,11 @@ export default function ProductGallery({ images, videoUrl }: { images: any[]; vi
     {lightboxOpen && (
       <Lightbox images={images} startIndex={activeIndex} onClose={() => setLightboxOpen(false)} />
     )}
-    <div className="flex flex-col md:flex-row-reverse gap-4 md:gap-6 sticky top-20">
+    <div className="flex flex-col md:flex-row-reverse md:items-start gap-4 md:gap-6 lg:sticky lg:top-20 w-full max-w-[560px] lg:max-w-[min(100%,calc(100vh+1rem))] mx-auto">
 
       {/* Main Image / Video */}
-      <div className="w-full flex-1 relative bg-bunny-muted overflow-hidden group">
-        <div className="aspect-[3/4] md:aspect-[4/5] w-full">
+      <div className="w-full min-w-0 flex-1 relative bg-bunny-muted overflow-hidden rounded-2xl group">
+        <div className="aspect-square w-full">
           {showVideo && videoUrl ? (
             getYouTubeId(videoUrl) ? (
               <iframe
@@ -139,7 +139,7 @@ export default function ProductGallery({ images, videoUrl }: { images: any[]; vi
                 title="Product video"
               />
             ) : (
-              <video src={videoUrl} controls autoPlay className="w-full h-full object-cover" />
+              <video src={videoUrl} controls autoPlay className="w-full h-full object-contain" />
             )
           ) : (
             <button onClick={openLightbox} className="absolute inset-0 w-full h-full cursor-zoom-in">
@@ -148,7 +148,7 @@ export default function ProductGallery({ images, videoUrl }: { images: any[]; vi
                 alt="Product Image"
                 fill
                 sizes="(max-width: 768px) 100vw, 50vw"
-                className="object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                className="object-contain transition-transform duration-700 ease-out group-hover:scale-105"
                 priority
               />
             </button>
@@ -182,7 +182,7 @@ export default function ProductGallery({ images, videoUrl }: { images: any[]; vi
           <button
             key={img.id}
             onClick={() => setActiveIndex(idx)}
-            className={`relative aspect-[3/4] w-20 md:w-full overflow-hidden transition-all snap-center rounded-sm ${activeIndex === idx ? "ring-1 ring-bunny-navy ring-offset-2 opacity-100" : "opacity-60 hover:opacity-100"}`}
+            className={`relative aspect-square shrink-0 w-16 md:w-full overflow-hidden transition-all snap-center rounded-sm ${activeIndex === idx ? "ring-1 ring-bunny-navy ring-offset-2 opacity-100" : "opacity-60 hover:opacity-100"}`}
           >
             <Image src={img.url} alt={img.alt || "Thumbnail"} fill sizes="96px" className="object-cover" />
           </button>
@@ -190,13 +190,13 @@ export default function ProductGallery({ images, videoUrl }: { images: any[]; vi
         {videoUrl && (
           <button
             onClick={() => setActiveIndex(-1)}
-            className={`relative aspect-[3/4] w-20 md:w-full overflow-hidden transition-all snap-center rounded-sm bg-bunny-navy flex items-center justify-center ${activeIndex === -1 ? "ring-1 ring-bunny-blue ring-offset-2" : "opacity-70 hover:opacity-100"}`}
+            className={`relative aspect-square shrink-0 w-16 md:w-full overflow-hidden transition-all snap-center rounded-sm bg-bunny-navy flex items-center justify-center ${activeIndex === -1 ? "ring-1 ring-bunny-blue ring-offset-2" : "opacity-70 hover:opacity-100"}`}
           >
             <Play className="w-6 h-6 text-white fill-white" />
           </button>
         )}
         {images.length === 0 && !videoUrl && (
-          <div className="aspect-[3/4] w-20 md:w-full bg-bunny-muted rounded-sm" />
+          <div className="aspect-square w-16 md:w-full bg-bunny-muted rounded-sm" />
         )}
       </div>
 

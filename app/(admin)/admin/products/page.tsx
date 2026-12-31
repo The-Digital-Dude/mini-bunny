@@ -24,7 +24,7 @@ export default async function ProductsPage({
   }>
 }) {
   const params = await searchParams
-  const PAGE_SIZE = pageSize((params as { size?: string }).size)
+  const PAGE_SIZE = pageSize((params as { per?: string }).per)
   const search = params.search || ""
   const size = params.size || ""
   const status = params.status || ""

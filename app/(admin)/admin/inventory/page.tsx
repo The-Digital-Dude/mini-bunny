@@ -22,7 +22,7 @@ export default async function InventoryPage({
   if (error) redirect("/login")
 
   const params = await searchParams
-  const PAGE_SIZE = pageSize((params as { size?: string }).size)
+  const PAGE_SIZE = pageSize((params as { per?: string }).per)
   const search = params.search || ""
   const category = params.category || ""
   const size = params.size || ""

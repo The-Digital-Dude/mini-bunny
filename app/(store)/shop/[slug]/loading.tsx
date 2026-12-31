@@ -16,17 +16,17 @@ export default function ProductDetailLoading() {
         <div className="flex flex-col lg:flex-row gap-12 lg:gap-20">
           
           {/* Left: Gallery Skeleton */}
-          <div className="w-full lg:w-3/5 flex flex-col md:flex-row-reverse gap-4 md:gap-6">
-            <div className="w-full flex-1 aspect-[3/4] md:aspect-[4/5] bg-bunny-muted/60 rounded-2xl" />
+          <div className="w-full lg:w-1/2 flex flex-col md:flex-row-reverse gap-4 md:gap-6">
+            <div className="w-full flex-1 aspect-square bg-bunny-muted/60 rounded-2xl" />
             <div className="flex md:flex-col gap-3 overflow-hidden shrink-0">
               {Array.from({ length: 4 }).map((_, i) => (
-                <div key={i} className="aspect-[3/4] w-20 md:w-20 bg-bunny-muted/50 rounded-lg shrink-0" />
+                <div key={i} className="aspect-square w-16 md:w-20 bg-bunny-muted/50 rounded-lg shrink-0" />
               ))}
             </div>
           </div>
 
           {/* Right: Product Info Skeleton */}
-          <div className="w-full lg:w-2/5 space-y-6 pt-4 lg:pt-8">
+          <div className="w-full lg:w-1/2 space-y-6 pt-4 lg:pt-8">
             <div className="h-4 w-24 bg-bunny-muted/50 rounded-full" />
             <div className="space-y-2">
               <div className="h-8 w-4/5 bg-bunny-muted/70 rounded-full" />

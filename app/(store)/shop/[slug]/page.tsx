@@ -270,15 +270,15 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
       </div>
 
       <div className="container mx-auto pb-16 md:pb-24">
-        <div className="flex flex-col lg:flex-row gap-12 lg:gap-20">
+        <div className="flex flex-col lg:flex-row gap-8 lg:gap-14">
           
           {/* Image Gallery - Split layout on desktop, stacked on mobile */}
-          <div className="w-full lg:w-3/5">
+          <div className="w-full lg:w-1/2 min-w-0">
             <ProductGallery images={serialize(product.images)} videoUrl={(product as any).videoUrl} />
           </div>
 
           {/* Product Info */}
-          <div className="w-full lg:w-2/5 flex flex-col pt-4 lg:pt-10 sticky top-20 h-max">
+          <div className="w-full lg:w-1/2 flex flex-col lg:pt-4 lg:sticky lg:top-20 h-max">
 
             {/* Title & Price */}
             <div className="mb-8">

@@ -13,7 +13,7 @@ export default async function ReorderRemindersPage({ searchParams }: { searchPar
     searchParams,
   ])
   const due = await dueReminders(days)
-  const PER_PAGE = pageSize((sp as { size?: string }).size)
+  const PER_PAGE = pageSize((sp as { per?: string }).per)
   const pages = Math.max(1, Math.ceil(due.length / PER_PAGE))
   const page = Math.min(pages, Math.max(1, Number(sp.page) || 1))
 

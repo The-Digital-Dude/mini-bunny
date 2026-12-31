@@ -11,14 +11,28 @@ import { Button } from "@/components/ui/button"
  * The page resets to 1 whenever the list length changes (search, filter, add, delete).
  */
 export function usePagination<T>(items: T[], initialSize = 20) {
-  const [page, setPage] = useState(1)
+  const [wanted, setWanted] = useState(1)
   const [pageSize, setSize] = useState(PAGE_SIZES.includes(initialSize) ? initialSize : 20)
-  const setPageSize = (size: number) => { setSize(size); setPage(1) }
   const totalPages = Math.max(1, Math.ceil(items.length / pageSize))
+  // not clamped in state: a list still loading must not throw away the page asked for
+  const page = Math.min(wanted, totalPages)
 
+  // read after mounting, so the server and first browser render match
   useEffect(() => {
-    setPage((p) => Math.min(p, totalPages))
-  }, [totalPages])
+    const q = new URLSearchParams(window.location.search)
+    const per = Number(q.get("per"))
+    if (PAGE_SIZES.includes(per)) setSize(per)
+    setWanted(Math.max(1, Number(q.get("page")) || 1))
+  }, [])
+
+  const remember = (key: string, value: number, drop?: string) => {
+    const url = new URL(window.location.href)
+    url.searchParams.set(key, String(value))
+    if (drop) url.searchParams.delete(drop)
+    window.history.replaceState(window.history.state, "", url)
+  }
+  const setPage = (p: number) => { setWanted(p); remember("page", p) }
+  const setPageSize = (size: number) => { setSize(size); setWanted(1); remember("per", size, "page") }
 
   const pageItems = useMemo(
     () => items.slice((page - 1) * pageSize, page * pageSize),

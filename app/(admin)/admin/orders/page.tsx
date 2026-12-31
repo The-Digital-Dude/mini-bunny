@@ -27,7 +27,7 @@ export default async function OrdersPage({
   }>
 }) {
   const params = await searchParams
-  const PAGE_SIZE = pageSize((params as { size?: string }).size)
+  const PAGE_SIZE = pageSize((params as { per?: string }).per)
   const search = params.search || ""
   const status = params.status || ""
   const paymentMethod = params.paymentMethod || ""

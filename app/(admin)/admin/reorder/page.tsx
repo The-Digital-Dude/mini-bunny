@@ -20,7 +20,7 @@ export default async function ReorderPage({
   const { error } = await requireAdmin()
   if (error) redirect("/login")
   const sp = await searchParams
-  const PAGE_SIZE = pageSize((sp as { size?: string }).size)
+  const PAGE_SIZE = pageSize((sp as { per?: string }).per)
   const lookback = LOOKBACKS.includes(Number(sp.lookback)) ? Number(sp.lookback) : 30
   const cover = COVERS.includes(Number(sp.cover)) ? Number(sp.cover) : 30
   const page = Math.max(1, parseInt(sp.page || "1") || 1)
