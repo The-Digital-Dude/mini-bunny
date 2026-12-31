@@ -2,6 +2,7 @@
 
 import { pageSize } from "@/lib/pageSize"
 import PageSizeSelect from "@/components/admin/PageSizeSelect"
+import PageNumbers from "@/components/admin/PageNumbers"
 import { useRouter, useSearchParams } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { ChevronLeft, ChevronRight } from "lucide-react"
@@ -40,11 +41,12 @@ export default function AdminPagination({
         Page {page} of {totalPages}
       </p>
       <PageSizeSelect value={pageSize(searchParams.get("per"))} onChange={resize} />
-      <div className="flex gap-2">
+      <div className="flex flex-wrap items-center gap-1">
         <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => goTo(page - 1)}>
           <ChevronLeft className="h-4 w-4" />
           Prev
         </Button>
+        <PageNumbers page={page} totalPages={totalPages} onPage={goTo} />
         <Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => goTo(page + 1)}>
           Next
           <ChevronRight className="h-4 w-4" />

@@ -1,8 +1,8 @@
 "use client"
 
 import { confirmDialog } from "@/components/admin/ui/ConfirmDialog"
-import { useState } from "react"
-import { useRouter } from "next/navigation"
+import { useState, useEffect } from "react"
+import { useRouter, useSearchParams } from "next/navigation"
 import Link from "next/link"
 import Image from "next/image"
 import { StatusBadge } from "@/components/admin/ui/StatusBadge"
@@ -13,6 +13,9 @@ import { cn } from "@/lib/utils"
 
 export default function ProductsTable({ products }: { products: any[] }) {
   const router = useRouter()
+  // saving a product comes back to this page, size and filters
+  const query = useSearchParams().toString()
+  useEffect(() => { sessionStorage.setItem("mb-products-list", query) }, [query])
   const [deleting, setDeleting] = useState<string | null>(null)
 
   const handleDelete = async (id: string, name: string) => {

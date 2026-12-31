@@ -295,7 +295,9 @@ export default function ProductForm({ initialData, categories }: { initialData?:
       const res = await fetch(url, { method: initialData ? "PUT" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) })
       if (!res.ok) { const err = await res.json().catch(() => ({})); throw new Error(err.error || "Failed to save") }
       toast.success(initialData ? "Product updated" : "Product created")
-      router.push("/admin/products"); router.refresh()
+      // an edited product returns to where it was in the list; a new one is at the top
+      const back = initialData ? sessionStorage.getItem("mb-products-list") : ""
+      router.push(back ? `/admin/products?${back}` : "/admin/products"); router.refresh()
     } catch (error: any) { toast.error(error.message || "Something went wrong") }
     finally { setLoading(false) }
   }

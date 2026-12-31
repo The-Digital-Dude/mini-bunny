@@ -2,6 +2,7 @@
 
 import { PAGE_SIZES } from "@/lib/pageSize"
 import PageSizeSelect from "@/components/admin/PageSizeSelect"
+import PageNumbers from "@/components/admin/PageNumbers"
 import { useEffect, useMemo, useState } from "react"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -67,11 +68,12 @@ export function Pager({
         {from}–{to} of {total} · Page {page} of {totalPages}
       </p>
       {setPageSize && <PageSizeSelect value={pageSize} onChange={setPageSize} />}
-      <div className="flex gap-2">
+      <div className="flex flex-wrap items-center gap-1">
         <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => onPage(page - 1)}>
           <ChevronLeft className="h-4 w-4" />
           Prev
         </Button>
+        <PageNumbers page={page} totalPages={totalPages} onPage={onPage} />
         <Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => onPage(page + 1)}>
           Next
           <ChevronRight className="h-4 w-4" />
