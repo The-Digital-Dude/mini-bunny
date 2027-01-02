@@ -11,7 +11,7 @@ import { getCustomerRisk } from "@/lib/customerRisk"
 import { syncAlerts } from "@/lib/adminNotifications"
 import { logAudit } from "@/lib/auditLog"
 import { sendAdminNewOrder } from "@/lib/email"
-import { sendMetaEvent } from "@/lib/metaConversionsApi"
+import { rememberMatch, sendMetaEvent } from "@/lib/metaConversionsApi"
 
 const bad = (error: string, status = 400, more: object = {}) => NextResponse.json({ error, ...more }, { status })
 const PHONE = /^01[3-9]\d{8}$/
@@ -204,6 +204,7 @@ export async function POST(req: Request) {
     await Promise.allSettled([
       syncAlerts(),
       sendAdminNewOrder({ orderNumber: order.orderNumber, customerName: name, customerEmail: "", customerPhone: phone, items: b.lines.map((l) => ({ productName: l.name, size: l.size, color: l.color, quantity: 1, price: l.price })), subtotal: b.subtotal, shippingCharge: shipping, discount, total, paymentMethod: "COD", shippingAddress: address, shippingArea: district, shippingDistrict: district, shippingDivision: division }),
+      rememberMatch(order.id, { clientIp: ip, userAgent: req.headers.get("user-agent"), fbp: cookie("_fbp"), fbc: cookie("_fbc") }),
       sendMetaEvent({ eventName: "Purchase", eventId: order.id, phone, name, city: district, state: division, eventSourceUrl: `${process.env.NEXT_PUBLIC_SITE_URL || "https://minibunnybd.com"}/l/${slug}`, clientIp: ip, userAgent: req.headers.get("user-agent"), fbp: cookie("_fbp"), fbc: cookie("_fbc"), externalId: phone, customData: { currency: "BDT", value: total, content_name: slug, content_type: "product_group", content_ids: b.lines.map((l) => l.productId) } }),
     ])
   })

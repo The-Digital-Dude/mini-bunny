@@ -70,7 +70,8 @@ export default async function StoreLayout({
 
   const settingsMap = Object.fromEntries(settings.map((s) => [s.key, s.value]))
   const freeShippingThreshold = settingsMap.free_shipping_above ? parseInt(settingsMap.free_shipping_above, 10) : null
-  const metaPixelId = settingsMap.meta_pixel_id ?? process.env.NEXT_PUBLIC_META_PIXEL_ID ?? ""
+  // no Pixel while developing, so test visits are not reported to Meta
+  const metaPixelId = process.env.NODE_ENV !== "production" ? "" : settingsMap.meta_pixel_id ?? process.env.NEXT_PUBLIC_META_PIXEL_ID ?? ""
 
   const branding = {
     storeName: settingsMap.store_name || "Mini Bunny",

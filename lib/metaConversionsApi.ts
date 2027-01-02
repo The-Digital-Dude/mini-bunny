@@ -41,6 +41,8 @@ type EventInput = {
  * Never throws — tracking must not break checkout or order updates.
  */
 export async function sendMetaEvent(input: EventInput): Promise<void> {
+  // testing on a developer's computer must not count as real shop traffic
+  if (process.env.NODE_ENV !== "production") return
   try {
     const accessToken = await getIntegration("meta_capi_access_token")
     const testCode = await getIntegration("meta_test_event_code")
@@ -91,12 +93,22 @@ export async function sendMetaEvent(input: EventInput): Promise<void> {
   }
 }
 
+const matchKey = (orderId: string) => `meta_match:${orderId}`
+
+/** Keeps the buyer's browser details so the later "delivered" event can still be matched to their ad click. */
+export async function rememberMatch(orderId: string, match: Pick<EventInput, "clientIp" | "userAgent" | "fbp" | "fbc">) {
+  const value = JSON.stringify(match)
+  await prisma.setting.upsert({ where: { key: matchKey(orderId) }, update: { value }, create: { key: matchKey(orderId), value } }).catch(() => {})
+}
+
 /** A cash-on-delivery order that actually reached the customer: a better signal than the order placed. */
 export async function sendDeliveredEvent(orderId: string) {
   try {
     const order = await prisma.order.findUnique({ where: { id: orderId }, include: { items: { include: { variant: { select: { productId: true } } } } } })
     if (!order || order.channel !== "WEBSITE") return
+    const saved = await prisma.setting.findUnique({ where: { key: matchKey(orderId) } })
     await sendMetaEvent({
+      ...(saved ? JSON.parse(saved.value) : {}),
       eventName: "OrderDelivered",
       eventId: `delivered_${order.id}`,
       actionSource: "system_generated",
@@ -108,6 +120,8 @@ export async function sendDeliveredEvent(orderId: string) {
       externalId: order.userId || order.guestEmail || order.shippingPhone,
       customData: { currency: "BDT", value: Number(order.total), content_type: "product_group", content_ids: order.items.map((i) => i.variant.productId), order_id: order.orderNumber },
     })
+    // used once, then not kept
+    await prisma.setting.deleteMany({ where: { key: matchKey(orderId) } })
   } catch (err) {
     console.error("Delivered event failed", err)
   }

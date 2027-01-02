@@ -16,7 +16,7 @@ import { cookies } from "next/headers"
 import { randomUUID } from "crypto"
 import { sendOrderConfirmation, sendAdminNewOrder, sendWelcomeEmail } from "@/lib/email"
 import { brevoOrderPlaced, brevoAddTags } from "@/lib/brevo"
-import { sendMetaEvent } from "@/lib/metaConversionsApi"
+import { rememberMatch, sendMetaEvent } from "@/lib/metaConversionsApi"
 import { sendWhatsAppMessage, buildWhatsAppOrderConfirmation } from "@/lib/whatsapp"
 
 export async function POST(req: Request) {
@@ -502,7 +502,18 @@ export async function POST(req: Request) {
     ;(async () => {
       const cookieHeader = req.headers.get("cookie") || ""
       const getCookie = (name: string) => cookieHeader.match(new RegExp(`${name}=([^;]+)`))?.[1] || null
+      const browser = {
+        clientIp: req.headers.get("x-forwarded-for")?.split(",")[0]?.trim()
+          || req.headers.get("x-real-ip")
+          || req.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim()
+          || null,
+        userAgent: req.headers.get("user-agent"),
+        fbp: getCookie("_fbp"),
+        fbc: getCookie("_fbc"),
+      }
+      await rememberMatch(order.id, browser)
       await sendMetaEvent({
+        ...browser,
         eventName: "Purchase",
         eventId: order.id,
         email: toEmail,
@@ -511,13 +522,6 @@ export async function POST(req: Request) {
         city: order.shippingDistrict,
         state: order.shippingDivision,
         eventSourceUrl: `${process.env.NEXT_PUBLIC_SITE_URL || "https://minibunnybd.com"}/order/${order.id}`,
-        clientIp: req.headers.get("x-forwarded-for")?.split(",")[0]?.trim()
-          || req.headers.get("x-real-ip")
-          || req.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim()
-          || null,
-        userAgent: req.headers.get("user-agent"),
-        fbp: getCookie("_fbp"),
-        fbc: getCookie("_fbc"),
         externalId: userId || toEmail || address.phone || null,
         customData: { currency: "BDT", value: serverTotal, content_type: "product_group", content_ids: items.map((item: any) => item.productId) },
       })
