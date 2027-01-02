@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { revalidatePath } from "next/cache"
 import prisma from "@/lib/prisma"
+import { NOT_DEAD_COPY } from "@/lib/sellable"
 import { settlePrices } from "@/lib/prices"
 import { requireAdmin } from "@/lib/adminAuth"
 
@@ -23,8 +24,7 @@ export async function GET(req: Request) {
             }
           : {}),
         ...(categoryId ? { categoryId } : {}),
-        // copies left behind by the duplicate merge have no sizes and cannot be sold
-        ...(search ? { AND: [{ OR: [{ tags: null }, { NOT: { tags: { contains: "merged-into-" } } }] }] } : {}),
+        ...(search ? { AND: [NOT_DEAD_COPY] } : {}),
       },
       include: {
         category: true,

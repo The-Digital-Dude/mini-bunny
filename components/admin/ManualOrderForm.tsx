@@ -275,6 +275,15 @@ export default function ManualOrderForm({ defaultChannel = "FACEBOOK" }: { defau
                       return
                     }
                   }
+                  // many codes are only written in the product name, as (CapM04)
+                  const plain = (t: string) => t.replace(/[^a-z0-9]/gi, "").toUpperCase()
+                  const named = list.filter((p) => (p.name.match(/\(([^)]+)\)/g) ?? []).some((c) => plain(c) === plain(q)))
+                  if (named.length === 1 && named[0].variants.length === 1) {
+                    const [v] = named[0].variants
+                    if (v.stock > 0) addVariant(named[0], v)
+                    else toast.error(`${named[0].name} is out of stock`)
+                    setSearch("")
+                  }
                 }}
                 className="pl-9"
               />

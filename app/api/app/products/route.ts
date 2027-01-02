@@ -1,3 +1,4 @@
+import { NOT_DEAD_COPY } from "@/lib/sellable"
 import { NextResponse } from "next/server"
 import type { Prisma } from "@prisma/client"
 import prisma from "@/lib/prisma"
@@ -15,7 +16,7 @@ export async function GET(req: Request) {
   const size = 25
 
   // copies left behind by the duplicate merge have no sizes and cannot be sold
-  const real: Prisma.ProductWhereInput = { OR: [{ tags: null }, { NOT: { tags: { contains: "merged-into-" } } }] }
+  const real = NOT_DEAD_COPY
   const { lowStock } = await getAlertSettings()
   const views: Record<string, Prisma.ProductWhereInput> = {
     low: { isActive: true, variants: { some: { stock: { gt: 0, lte: lowStock } } } },
