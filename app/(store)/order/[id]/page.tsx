@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic"
 
+import { variantImage } from "@/lib/variantImage"
 import PushButton from "@/components/store/PushButton"
 import prisma from "@/lib/prisma"
 import { serialize } from "@/lib/utils"
@@ -41,7 +42,7 @@ export default async function OrderConfirmationPage({
         include: {
           product: {
             include: {
-              images: { orderBy: { sortOrder: 'asc' }, take: 1 }
+              images: { orderBy: { sortOrder: 'asc' } }
             }
           }
         }
@@ -174,7 +175,7 @@ export default async function OrderConfirmationPage({
               {order.items.map((item) => (
                 <div key={item.id} className="flex gap-4">
                   <div className="relative h-20 w-16 bg-bunny-muted shrink-0 rounded overflow-hidden">
-                    <Image src={item.product.images[0]?.url || "/placeholder.jpg"} alt={item.productName} fill sizes="64px" className="object-cover" />
+                    <Image src={variantImage(item.product.images, item.size, item.color) || "/placeholder.jpg"} alt={item.productName} fill sizes="64px" className="object-cover" />
                   </div>
                   <div className="flex-1 text-sm flex flex-col justify-center">
                     <h4 className="font-medium line-clamp-1">{item.productName}</h4>

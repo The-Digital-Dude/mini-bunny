@@ -66,7 +66,7 @@ export default function NewOrder({ active, onDone }: { active: boolean; onDone: 
     setLines((all) => {
       const had = all.find((l) => l.variantId === v.id)
       const want = Math.min(v.stock, (had?.quantity ?? 0) + quantity)
-      const line = { productId: p.id, variantId: v.id, name: p.name, size: v.size, color: v.color, price: v.price, stock: v.stock, quantity: want, image: p.images[0] }
+      const line = { productId: p.id, variantId: v.id, name: p.name, size: v.size, color: v.color, price: v.price, stock: v.stock, quantity: want, image: v.image ?? p.images[0] }
       return had ? all.map((l) => (l.variantId === v.id ? line : l)) : [...all, line]
     })
   }

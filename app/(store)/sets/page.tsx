@@ -13,14 +13,14 @@ export default async function SetsPage() {
   const primaryProducts = await prisma.product.findMany({
     where: { bundleId: { not: null }, isActive: true },
     include: {
-      images: { take: 1 },
+      images: { orderBy: { sortOrder: "asc" } },
       category: true,
       setBundle: {
         include: {
           items: {
             include: {
               product: {
-                include: { images: { take: 1 } },
+                include: { images: { orderBy: { sortOrder: "asc" } } },
               },
             },
             orderBy: { sortOrder: "asc" },

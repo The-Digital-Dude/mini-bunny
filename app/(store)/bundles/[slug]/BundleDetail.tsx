@@ -1,5 +1,6 @@
 "use client"
 
+import { variantImage } from "@/lib/variantImage"
 import { useState } from "react"
 import Image from "next/image"
 import { useCartStore } from "@/store/useCartStore"
@@ -69,7 +70,7 @@ export default function BundleDetail({ bundle }: { bundle: Bundle }) {
         variantId: variant.id,
         name: item.product.name,
         price: Math.round(Number(item.product.price) * (1 - pct / 100)),
-        image: item.product.images[0]?.url ?? "",
+        image: variantImage(item.product.images, variant.size, variant.color) ?? "",
         quantity: item.quantity,
         size: variant.size ?? "",
         color: variant.color ?? "",

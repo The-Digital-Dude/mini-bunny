@@ -1,5 +1,6 @@
 "use client"
 
+import { variantImage } from "@/lib/variantImage"
 import { useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
@@ -107,7 +108,7 @@ export default function CompleteTheSet({
         price: Number(v.price ?? p.price),
         size: v.size,
         color: v.color,
-        image: p.images[0]?.url || "",
+        image: variantImage(p.images, v.size, v.color) || "",
         quantity: 1,
         setGroupId,
       })

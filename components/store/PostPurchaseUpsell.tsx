@@ -1,4 +1,5 @@
 "use client"
+import { variantImage } from "@/lib/variantImage"
 import { useState, useEffect } from "react"
 import Image from "next/image"
 import { useCartStore } from "@/store/useCartStore"
@@ -7,8 +8,8 @@ interface Product {
   id: string
   name: string
   slug: string
-  images: { url: string }[]
-  variants: { id: string; price: number; stock: number }[]
+  images: { url: string; alt?: string | null }[]
+  variants: { id: string; price: number; stock: number; size?: string; color?: string }[]
 }
 
 export default function PostPurchaseUpsell({ orderId }: { orderId: string }) {
@@ -40,7 +41,7 @@ export default function PostPurchaseUpsell({ orderId }: { orderId: string }) {
       variantId: variant.id,
       name: product.name,
       price: variant.price,
-      image: product.images[0]?.url ?? "",
+      image: variantImage(product.images, variant.size, variant.color) ?? "",
       quantity: 1,
       size: "",
       color: "",

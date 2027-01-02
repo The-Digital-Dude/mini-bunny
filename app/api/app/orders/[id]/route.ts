@@ -1,3 +1,4 @@
+import { variantImage } from "@/lib/variantImage"
 import { NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
 import { requireOrderStaff } from "@/lib/adminAuth"
@@ -14,7 +15,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     include: {
       delivery: true,
       _count: { select: { statusLogs: { where: { note: { startsWith: "Call:" } } } } },
-      items: { include: { product: { select: { images: { take: 1, orderBy: { sortOrder: "asc" }, select: { url: true } } } } } },
+      items: { include: { product: { select: { images: { orderBy: { sortOrder: "asc" }, select: { url: true, alt: true } } } } } },
     },
   })
   if (!order) return NextResponse.json({ error: "Order not found" }, { status: 404 })
@@ -44,7 +45,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       : null,
     items: order.items.map((i) => ({
       id: i.id, productId: i.productId, variantId: i.variantId, awaitingBack: i.exchangeReturnStatus === "PENDING_PICKUP", name: i.productName, size: i.size, color: i.color, quantity: i.quantity, price: Number(i.price),
-      image: i.product?.images[0]?.url ?? null,
+      image: variantImage(i.product?.images, i.size, i.color) ?? null,
     })),
   })
 }

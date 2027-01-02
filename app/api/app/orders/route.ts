@@ -1,3 +1,4 @@
+import { variantImage } from "@/lib/variantImage"
 import { NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
 import { requireOrderStaff } from "@/lib/adminAuth"
@@ -32,7 +33,7 @@ export async function GET(req: Request) {
     take: PAGE + 1,
     select: {
       id: true, orderNumber: true, createdAt: true, status: true, total: true, shippingName: true, shippingPhone: true, shippingDistrict: true, shippingAddress: true, paymentMethod: true,
-      items: { select: { productName: true, quantity: true, size: true, color: true, product: { select: { images: { take: 1, orderBy: { sortOrder: "asc" }, select: { url: true } } } } } },
+      items: { select: { productName: true, quantity: true, size: true, color: true, product: { select: { images: { orderBy: { sortOrder: "asc" }, select: { url: true, alt: true } } } } } },
     },
   })
 
@@ -41,7 +42,7 @@ export async function GET(req: Request) {
     orders: orders.slice(0, PAGE).map((o) => ({
       id: o.id, orderNumber: o.orderNumber, createdAt: o.createdAt, status: o.status, total: Number(o.total),
       name: o.shippingName, phone: o.shippingPhone, district: o.shippingDistrict, address: o.shippingAddress, paymentMethod: o.paymentMethod,
-      items: o.items.map((i) => ({ name: i.productName, quantity: i.quantity, size: i.size, color: i.color, image: i.product?.images[0]?.url ?? null })),
+      items: o.items.map((i) => ({ name: i.productName, quantity: i.quantity, size: i.size, color: i.color, image: variantImage(i.product?.images, i.size, i.color) ?? null })),
     })),
   })
 }

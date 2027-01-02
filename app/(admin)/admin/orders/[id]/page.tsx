@@ -1,3 +1,4 @@
+import { withLinePhotos } from "@/lib/variantImage"
 import prisma from "@/lib/prisma"
 import { serialize } from "@/lib/utils"
 import { notFound } from "next/navigation"
@@ -38,6 +39,7 @@ export default async function OrderDetailPage({
   if (!order) {
     notFound()
   }
+  withLinePhotos(order)
 
   const risk = await getCustomerRisk(order.shippingPhone).catch(() => null)
   const warnings = ["CANCELLED", "DELIVERED", "RETURNED"].includes(order.status) ? [] : await getOrderWarnings(order as any).catch(() => [])

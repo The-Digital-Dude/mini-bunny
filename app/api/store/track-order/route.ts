@@ -1,3 +1,4 @@
+import { variantImage } from "@/lib/variantImage"
 import { checkRateLimit } from "@/lib/rateLimit"
 import { NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
@@ -18,7 +19,7 @@ export async function POST(req: Request) {
     const order = await prisma.order.findFirst({
       where: { orderNumber: orderNumber.trim() },
       include: {
-        items: { include: { product: { include: { images: { take: 1, orderBy: { sortOrder: "asc" } } } } } },
+        items: { include: { product: { include: { images: { orderBy: { sortOrder: "asc" } } } } } },
         delivery: true,
         statusLogs: { orderBy: { createdAt: "asc" } },
       },
@@ -42,7 +43,7 @@ export async function POST(req: Request) {
         color: i.color,
         quantity: i.quantity,
         price: i.price,
-        image: i.product.images[0]?.url || null,
+        image: variantImage(i.product.images, i.size, i.color) || null,
       })),
       delivery: order.delivery
         ? { courier: order.delivery.courier, trackingCode: order.delivery.trackingCode }

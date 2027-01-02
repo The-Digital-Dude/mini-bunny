@@ -1,3 +1,4 @@
+import { variantImage } from "@/lib/variantImage"
 import type { Prisma, PrismaClient } from "@prisma/client"
 
 /** A product as the app sees it. Fields are listed by hand so cost prices never leave the server. */
@@ -9,7 +10,7 @@ export async function listProducts(db: PrismaClient, where: Prisma.ProductWhereI
     select: {
       id: true, name: true, price: true, comparePrice: true, isActive: true,
       category: { select: { name: true } },
-      images: { select: { url: true }, orderBy: { sortOrder: "asc" } },
+      images: { select: { url: true, alt: true }, orderBy: { sortOrder: "asc" } },
       variants: { select: { id: true, size: true, color: true, stock: true, price: true, sku: true }, orderBy: { sku: "asc" } },
     },
   })
@@ -21,6 +22,6 @@ export async function listProducts(db: PrismaClient, where: Prisma.ProductWhereI
     isActive: p.isActive,
     category: p.category?.name ?? "",
     images: p.images.map((i) => i.url),
-    variants: p.variants.map((v) => ({ id: v.id, size: v.size, color: v.color ?? "", sku: v.sku ?? "", stock: v.stock, price: Number(v.price ?? p.price) })),
+    variants: p.variants.map((v) => ({ id: v.id, size: v.size, color: v.color ?? "", sku: v.sku ?? "", stock: v.stock, price: Number(v.price ?? p.price), image: variantImage(p.images, v.size, v.color) })),
   }))
 }

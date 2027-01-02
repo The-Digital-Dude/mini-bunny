@@ -129,7 +129,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
       where: { primaryId: product.id },
       orderBy: { score: "desc" },
       take: 3,
-      include: { secondary: { include: { images: { take: 1 }, variants: true } } },
+      include: { secondary: { include: { images: { orderBy: { sortOrder: "asc" } }, variants: true } } },
     }).catch(() => []),
     prisma.setting.findMany({
       where: { key: { in: ["free_shipping_above"] } },
@@ -144,7 +144,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
             product: {
               select: {
                 id: true, name: true, slug: true, price: true,
-                images: { take: 1, orderBy: { sortOrder: "asc" } },
+                images: { orderBy: { sortOrder: "asc" } },
                 variants: true,
               },
             },

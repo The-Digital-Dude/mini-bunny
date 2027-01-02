@@ -1,3 +1,4 @@
+import { withLinePhotos } from "@/lib/variantImage"
 import { PageHeader } from "@/components/admin/ui/AdminPageHeader"
 import { StatusBadge } from "@/components/admin/ui/StatusBadge"
 import prisma from "@/lib/prisma"
@@ -10,10 +11,10 @@ export default async function AdminGiftsPage() {
   const [giftOrders, settings] = await Promise.all([
     prisma.order.findMany({
       where: { giftWrap: true },
-      include: { items: { include: { product: true } }, user: true },
+      include: { items: { include: { product: { include: { images: { orderBy: { sortOrder: "asc" } } } } } }, user: true },
       orderBy: { createdAt: "desc" },
       take: 2000,
-    }).catch(() => []),
+    }).then((rows) => rows.map(withLinePhotos)).catch(() => []),
     prisma.setting.findMany({
       where: { key: { in: ["gift_wrap_enabled", "gift_wrap_charge"] } },
     }).catch(() => []),

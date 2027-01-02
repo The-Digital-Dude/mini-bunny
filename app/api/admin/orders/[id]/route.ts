@@ -1,3 +1,4 @@
+import { withLinePhotos } from "@/lib/variantImage"
 import { NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
 import { requireAdmin } from "@/lib/adminAuth"
@@ -23,7 +24,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       },
     })
     if (!order) return NextResponse.json({ error: "Order not found" }, { status: 404 })
-    return NextResponse.json(order)
+    return NextResponse.json(withLinePhotos(order))
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 500 })
   }

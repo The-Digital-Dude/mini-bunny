@@ -1,3 +1,4 @@
+import { withLinePhotos } from "@/lib/variantImage"
 import { NextResponse } from "next/server"
 import { auth } from "@/lib/auth"
 import prisma from "@/lib/prisma"
@@ -12,12 +13,12 @@ export async function GET() {
       where: { userId: (session.user as any).id },
       include: {
         items: {
-          include: { product: { include: { images: { take: 1 } } } },
+          include: { product: { include: { images: { orderBy: { sortOrder: "asc" } } } } },
         },
       },
       orderBy: { createdAt: "desc" },
     })
-    return NextResponse.json({ orders })
+    return NextResponse.json({ orders: orders.map(withLinePhotos) })
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 500 })
   }

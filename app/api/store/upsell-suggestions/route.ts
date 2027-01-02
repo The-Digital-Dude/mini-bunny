@@ -8,7 +8,7 @@ export async function GET() {
     orderBy: { createdAt: "desc" },
     take: 6,
     include: {
-      images: { take: 1 },
+      images: { orderBy: { sortOrder: "asc" } },
       variants: { where: { stock: { gt: 0 } }, take: 1 },
     },
   })

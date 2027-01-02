@@ -1,3 +1,4 @@
+import { withLinePhotos } from "@/lib/variantImage"
 import prisma from "@/lib/prisma"
 import { auth } from "@/lib/auth"
 import { notFound, redirect } from "next/navigation"
@@ -22,10 +23,11 @@ export default async function PackingSlipPage({ params }: { params: Promise<{ id
   const order = await prisma.order.findUnique({
     where: { id },
     include: {
-      items: { include: { product: { include: { images: { take: 1 } } } } },
+      items: { include: { product: { include: { images: { orderBy: { sortOrder: "asc" } } } } } },
     },
   })
   if (!order) notFound()
+  withLinePhotos(order)
 
   const settings = await prisma.setting.findMany({ where: { key: { in: ["store_name", "support_phone"] } } })
   const map = Object.fromEntries(settings.map(s => [s.key, s.value]))

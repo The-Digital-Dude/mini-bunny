@@ -1,5 +1,6 @@
 "use client"
 
+import { variantImage } from "@/lib/variantImage"
 import Image from "next/image"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
@@ -31,7 +32,7 @@ export default function FrequentlyBoughtTogether({ primary, suggestions }: Props
   function addAll() {
     all.forEach((p) => {
       const variant = p.variants.find((v) => v.stock > 0)
-      if (variant) addItem({ id: variant.id, productId: p.id, productSlug: p.slug, variantId: variant.id, name: p.name, price: p.price, size: variant.size, color: variant.color, image: p.images[0]?.url ?? "", quantity: 1 })
+      if (variant) addItem({ id: variant.id, productId: p.id, productSlug: p.slug, variantId: variant.id, name: p.name, price: p.price, size: variant.size, color: variant.color, image: variantImage(p.images, variant.size, variant.color) ?? "", quantity: 1 })
     })
   }
 

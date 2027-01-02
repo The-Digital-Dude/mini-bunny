@@ -1,3 +1,4 @@
+import { withLinePhotos } from "@/lib/variantImage"
 import prisma from "@/lib/prisma"
 import { pageSize } from "@/lib/pageSize"
 import OrdersFilters from "./OrdersFilters"
@@ -56,12 +57,13 @@ export default async function OrdersPage({
         where,
         include: {
           user: true,
-          items: { select: { id: true, productName: true, size: true, color: true, quantity: true, product: { select: { images: { take: 1, orderBy: { sortOrder: "asc" }, select: { url: true } } } } } },
+          items: { select: { id: true, productName: true, size: true, color: true, quantity: true, product: { select: { images: { orderBy: { sortOrder: "asc" }, select: { url: true, alt: true } } } } } },
         },
         orderBy: [{ createdAt: "desc" }, { id: "desc" }],
         skip,
         take: PAGE_SIZE,
       })
+      .then((rows) => rows.map(withLinePhotos))
       .catch(() => []),
     prisma.order.count({ where }).catch(() => 0),
   ])

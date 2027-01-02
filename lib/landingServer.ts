@@ -1,3 +1,4 @@
+import { variantImage } from "@/lib/variantImage"
 import prisma from "@/lib/prisma"
 import { LANDING_PREFIX, parseLanding, validSlug, type Landing } from "@/lib/landing"
 import { priceItems } from "@/lib/pricing"
@@ -20,7 +21,7 @@ export async function landingProduct(id: string) {
     name: p.name,
     slug: p.slug,
     images: p.images.map((i) => i.url),
-    variants: p.variants.map((v, n) => ({ id: v.id, label: [v.size, v.color].filter((x) => x && x !== "Default").join(" / "), size: v.size, color: v.color, stock: v.stock, price: lines[n].price })),
+    variants: p.variants.map((v, n) => ({ id: v.id, label: [v.size, v.color].filter((x) => x && x !== "Default").join(" / "), size: v.size, color: v.color, stock: v.stock, price: lines[n].price, image: variantImage(p.images, v.size, v.color) ?? "" })),
   }
 }
 export type LandingProduct = NonNullable<Awaited<ReturnType<typeof landingProduct>>>

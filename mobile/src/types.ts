@@ -1,4 +1,4 @@
-export type Variant = { id: string; size: string; color: string; sku: string; stock: number; price: number }
+export type Variant = { id: string; size: string; color: string; sku: string; stock: number; price: number; image?: string }
 export type Product = { id: string; name: string; price: number; comparePrice: number | null; isActive: boolean; category: string; images: string[]; variants: Variant[] }
 
 /** "M / Blue", leaving out the placeholders for products without sizes or colours. */

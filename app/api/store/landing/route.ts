@@ -15,8 +15,8 @@ import { rememberMatch, sendMetaEvent } from "@/lib/metaConversionsApi"
 
 const bad = (error: string, status = 400, more: object = {}) => NextResponse.json({ error, ...more }, { status })
 const PHONE = /^01[3-9]\d{8}$/
-type Line = { productId: string; variantId: string; name: string; size: string; color: string; price: number }
-const line = (p: LandingProduct, v: LandingProduct["variants"][number], price: number): Line => ({ productId: p.id, variantId: v.id, name: p.name, size: v.size, color: v.color, price })
+type Line = { productId: string; variantId: string; name: string; size: string; color: string; price: number; image: string }
+const line = (p: LandingProduct, v: LandingProduct["variants"][number], price: number): Line => ({ productId: p.id, variantId: v.id, name: p.name, size: v.size, color: v.color, price, image: v.image })
 
 /** What the buyer has chosen, priced here from the page's settings. Never from the browser. */
 async function basket(page: Landing, body: any) {
@@ -122,7 +122,7 @@ export async function POST(req: Request) {
 
   if (body.action === "lead") {
     // the usual unfinished-cart reminders and WhatsApp button then work for this shopper too
-    const items = JSON.stringify(b.lines.map((l) => ({ ...l, quantity: 1, id: l.variantId, slug: b.product.slug, image: b.product.images[0] ?? "" })))
+    const items = JSON.stringify(b.lines.map((l) => ({ ...l, quantity: 1, id: l.variantId, slug: b.product.slug, image: l.image || b.product.images[0] || "" })))
     const sessionId = `lp-${slug}-${sid}`
     await prisma.abandonedCart.upsert({
       where: { sessionId },

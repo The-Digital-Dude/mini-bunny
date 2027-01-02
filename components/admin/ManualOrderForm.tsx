@@ -1,5 +1,6 @@
 "use client"
 
+import { variantImage } from "@/lib/variantImage"
 import Link from "next/link"
 import { statusLabel } from "@/components/admin/ui/StatusBadge"
 import { useState, useEffect, useRef } from "react"
@@ -136,7 +137,7 @@ export default function ManualOrderForm({ defaultChannel = "FACEBOOK" }: { defau
       if (!hit || hit.v.stock < 1) { missed.push(hit ? `${code} (out of stock)` : code); continue }
       const { p, v } = hit
       const take = Math.min(quantity, v.stock)
-      setItems((all) => [...all.filter((i) => i.variantId !== v.id), { productId: p.id, variantId: v.id, name: p.name, size: v.size, color: v.color, price: Number(v.price ?? p.price), quantity: take, stock: v.stock, image: p.images[0]?.url }])
+      setItems((all) => [...all.filter((i) => i.variantId !== v.id), { productId: p.id, variantId: v.id, name: p.name, size: v.size, color: v.color, price: Number(v.price ?? p.price), quantity: take, stock: v.stock, image: variantImage(p.images, v.size, v.color) }])
     }
     setReading(false)
     if (missed.length) toast.error(`Add by hand: ${missed.join(", ")}`)
@@ -155,7 +156,7 @@ export default function ManualOrderForm({ defaultChannel = "FACEBOOK" }: { defau
           productId: product.id,
           variantId: variant.id,
           name: product.name,
-          image: product.images[0]?.url,
+          image: variantImage(product.images, variant.size, variant.color),
           size: variant.size,
           color: variant.color,
           price: Number(variant.price ?? product.price),

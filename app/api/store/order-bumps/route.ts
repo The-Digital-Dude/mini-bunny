@@ -11,7 +11,7 @@ export async function GET(req: NextRequest) {
     },
     include: {
       product: {
-        select: { id: true, name: true, slug: true, price: true, isActive: true, images: { take: 1 }, variants: { where: { stock: { gt: 0 } }, take: 1 } },
+        select: { id: true, name: true, slug: true, price: true, isActive: true, images: { orderBy: { sortOrder: "asc" } }, variants: { where: { stock: { gt: 0 } }, take: 1 } },
       },
     },
     orderBy: { sortOrder: "asc" },
