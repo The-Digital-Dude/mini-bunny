@@ -25,6 +25,8 @@ function insideIncludes(args: any): any {
 }
 
 export function hideArchived(model: string | undefined, operation: string, args: any): any {
+  // raw SQL has no model; copying its query object would empty it
+  if (!model) return args
   const next = insideIncludes(args)
   if (!LISTS.has(operation)) return next
   if (model === "ProductVariant") return { ...next, where: next?.where ? { AND: [next.where, live] } : live }
