@@ -30,6 +30,8 @@ export function formatPrice(amount: number): string {
 
 /** The crossed-out price, whether it was typed on the product or on one of its sizes. */
 export function oldPrice(p: { price: unknown; comparePrice?: unknown; variants?: { comparePrice?: unknown }[] }): number | null {
-  const best = Math.max(Number(p.comparePrice) || 0, ...(p.variants ?? []).map((v) => Number(v.comparePrice) || 0))
+  // a size with its own sale price has its own regular price, which is not the product's
+  const atPrice = (p.variants ?? []).filter((v: any) => v.price == null || Number(v.price) === Number(p.price))
+  const best = Number(p.comparePrice) || Math.max(0, ...atPrice.map((v) => Number(v.comparePrice) || 0))
   return best > Number(p.price) ? best : null
 }

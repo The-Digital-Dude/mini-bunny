@@ -7,7 +7,7 @@ import { Card, colors, day, Header, Icon, IconName, money, Problem, RoundButton,
 
 type Data = { toConfirm: number; oldest: string | null; toBook: number; held: number; onRoad: number; sales?: number; orders?: number; lowStock?: number; unread?: number; inbox?: number; week?: { date: string; total: number }[]; cards?: Cards }
 
-export default function Today({ admin, reload, onOrders, onStock, onAlerts, onNewOrder, onNewProduct, onInbox, onMoney, onProducts, onStockRoom, onProduct }: { admin: boolean; reload: number; onOrders: (f: OrderFilter) => void; onStock: () => void; onAlerts: () => void; onNewOrder: () => void; onNewProduct: () => void; onInbox: () => void; onMoney: (tab: "sales" | "cod" | "dues") => void; onProducts: () => void; onStockRoom: () => void; onProduct: (id: string) => void }) {
+export default function Today({ admin, reload, onOrders, onStock, onAlerts, onNewOrder, onNewProduct, onInbox, onMoney, onProducts, onStockRoom, onProduct, onCarts }: { onCarts: () => void; admin: boolean; reload: number; onOrders: (f: OrderFilter) => void; onStock: () => void; onAlerts: () => void; onNewOrder: () => void; onNewProduct: () => void; onInbox: () => void; onMoney: (tab: "sales" | "cod" | "dues") => void; onProducts: () => void; onStockRoom: () => void; onProduct: (id: string) => void }) {
   const [data, setData] = useState<Data | null>(null)
   const [error, setError] = useState("")
   const [busy, setBusy] = useState(false)
@@ -90,7 +90,7 @@ export default function Today({ admin, reload, onOrders, onStock, onAlerts, onNe
                 </View>
               </Card>
             )}
-            {data.cards && <HomeCards cards={data.cards} onMoney={onMoney} onProducts={onProducts} onStockRoom={onStockRoom} onProduct={onProduct} onReturns={() => onOrders({ status: "RETURNED" })} />}
+            {data.cards && <HomeCards onCarts={onCarts} cards={data.cards} onMoney={onMoney} onProducts={onProducts} onStockRoom={onStockRoom} onProduct={onProduct} onReturns={() => onOrders({ status: "RETURNED" })} />}
             <Pressable accessibilityRole="button" onPress={() => onOrders({ status: "SHIPPED" })}>
               <Card>
                 <View style={{ flexDirection: "row", justifyContent: "space-between" }}><T w="bold">On the road</T><T w="display">{data.onRoad} {data.onRoad === 1 ? "parcel" : "parcels"}</T></View>

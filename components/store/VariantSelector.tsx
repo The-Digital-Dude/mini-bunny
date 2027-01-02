@@ -93,7 +93,8 @@ export default function VariantSelector({
   const isOutOfStock = stock === 0
   const isLowStock = stock > 0 && stock <= 5
   const variantEffectivePrice = Number(activeVariant?.price ?? product.price) || 0
-  const variantComparePriceRaw = activeVariant?.comparePrice ? Number(activeVariant.comparePrice) : null
+  // a size with no crossed-out price of its own uses the product's, if it sells at the product's price
+  const variantComparePriceRaw = Number(activeVariant?.comparePrice ?? (activeVariant?.price == null || Number(activeVariant.price) === Number(product.price) ? product.comparePrice : 0)) || null
   const variantComparePrice = variantComparePriceRaw && variantComparePriceRaw > variantEffectivePrice ? variantComparePriceRaw : null
 
   // Delivery estimate: order before 3pm -> ships today
@@ -105,8 +106,8 @@ export default function VariantSelector({
 
   // Tells the price and photo gallery which option is showing
   useEffect(() => {
-    window.dispatchEvent(new CustomEvent("variant-select", { detail: { label: optionLabel, price: variantEffectivePrice } }))
-  }, [optionLabel, variantEffectivePrice])
+    window.dispatchEvent(new CustomEvent("variant-select", { detail: { label: optionLabel, price: variantEffectivePrice, was: variantComparePrice } }))
+  }, [optionLabel, variantEffectivePrice, variantComparePrice])
 
   const prepareCartItem = () => {
     if (!activeVariant) {
@@ -379,16 +380,6 @@ export default function VariantSelector({
               )
             })}
           </div>
-        </div>
-      )}
-
-      {/* Sale / Compare Price Callout */}
-      {variantComparePrice && activeVariant && (
-        <div className="flex items-center gap-2 pt-1">
-          <span className="text-sm text-[#55636F] line-through">৳{variantComparePrice.toLocaleString()}</span>
-          <span className="text-xs bg-[var(--c-pink-soft,#FFF0F3)] text-[var(--c-pink,#C4336A)] font-extrabold px-2.5 py-0.5 rounded-full border border-[var(--c-pink-light,#F3849B)]/20">
-            Save {Math.round((1 - Number(activeVariant.price ?? product.price) / variantComparePrice) * 100)}%
-          </span>
         </div>
       )}
 

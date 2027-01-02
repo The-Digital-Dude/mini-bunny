@@ -43,6 +43,8 @@ export interface InventoryVariant {
   sku: string
   stock: number
   price: number | null
+  regularPrice: number | null
+  regularEdited?: boolean
   costPrice: number
   product: {
     id: string
@@ -153,10 +155,10 @@ export default function InventoryBulkClient({
   // Update cell field
   const updateRow = (
     id: string,
-    field: "stock" | "price" | "costPrice" | "sku",
+    field: "stock" | "price" | "regularPrice" | "costPrice" | "sku",
     value: any
   ) => {
-    edit(id, () => (field === "price" ? { price: value, effectivePrice: value, isPriceOverridden: true } : { [field]: value }))
+    edit(id, () => (field === "price" ? { price: value, effectivePrice: value, isPriceOverridden: true } : field === "regularPrice" ? { regularPrice: value, regularEdited: true } : { [field]: value }))
   }
 
   // Quick increment/decrement modifiers
@@ -189,6 +191,7 @@ export default function InventoryBulkClient({
         stock: r.stock,
         costPrice: r.costPrice,
         price: r.isPriceOverridden ? r.effectivePrice : null,
+        ...(r.regularEdited ? { comparePrice: r.regularPrice } : {}),
         sku: r.sku,
       }))
 
@@ -423,7 +426,8 @@ export default function InventoryBulkClient({
                 <th className="py-3.5 px-3">Color</th>
                 <th className="py-3.5 px-3 w-52">Stock & Modifiers</th>
                 <th className="py-3.5 px-3 w-36">Purchase Cost</th>
-                <th className="py-3.5 px-3 w-36">Selling Price</th>
+                <th className="py-3.5 px-3 w-36">Sale Price</th>
+                <th className="py-3.5 px-3 w-36">Regular Price</th>
                 <th className="py-3.5 px-3 text-center">Margin</th>
                 <th className="py-3.5 pr-5 pl-3 text-right">Status</th>
               </tr>
@@ -431,7 +435,7 @@ export default function InventoryBulkClient({
             <tbody className="divide-y divide-border bg-card text-xs text-foreground">
               {rows.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="p-0">
+                  <td colSpan={10} className="p-0">
                     <EmptyState
                       icon={Package}
                       title="No inventory variants found"
@@ -626,6 +630,22 @@ export default function InventoryBulkClient({
                                 ? "border-border bg-secondary"
                                 : "border-border bg-muted/70"
                             )}
+                          />
+                        </div>
+                      </td>
+
+                      <td data-label="Regular Price" className="py-3.5 px-3">
+                        <div className="relative flex items-center">
+                          <span className="absolute left-2.5 text-xs font-semibold text-muted-foreground">৳</span>
+                          <input
+                            type="number"
+                            min={0}
+                            step="0.01"
+                            placeholder="None"
+                            aria-label={`Regular price of ${row.product.name} ${row.size} ${row.color}`}
+                            value={row.regularPrice ?? ""}
+                            onChange={(e) => updateRow(row.id, "regularPrice", parseFloat(e.target.value) || null)}
+                            className="h-8 w-full rounded-lg border border-border bg-muted/70 pl-6 pr-2 text-xs font-bold font-heading text-foreground focus:bg-card focus:outline-none focus:ring-1 focus:ring-ring transition-all"
                           />
                         </div>
                       </td>

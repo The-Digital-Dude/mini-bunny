@@ -2,10 +2,11 @@ import { withStoreRevalidate } from "@/lib/revalidateStore"
 import { logStockAdjustment } from "@/lib/stock"
 import { NextRequest, NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
+import { settlePrices } from "@/lib/prices"
 import { requireAdmin } from "@/lib/adminAuth"
 import { notifyStockAlerts } from "@/lib/stockAlert"
 
-// PATCH body: { updates: [{ variantId, stock?, price?, costPrice?, sku? }] }
+// PATCH body: { updates: [{ variantId, stock?, price?, comparePrice?, costPrice?, sku? }] }
 async function PATCH_handler(req: NextRequest) {
   const { error } = await requireAdmin()
   if (error) return error
@@ -19,7 +20,7 @@ async function PATCH_handler(req: NextRequest) {
     // Fetch current stock levels to detect 0→positive transitions
     const currentVariants = await prisma.productVariant.findMany({
       where: { id: { in: updates.map((u: any) => u.variantId) } },
-      select: { id: true, stock: true },
+      select: { id: true, stock: true, productId: true },
     })
     const currentStockMap = Object.fromEntries(currentVariants.map((v) => [v.id, v.stock]))
 
@@ -29,12 +30,14 @@ async function PATCH_handler(req: NextRequest) {
           variantId,
           stock,
           price,
+          comparePrice,
           costPrice,
           sku,
         }: {
           variantId: string
           stock?: number
           price?: number | null
+          comparePrice?: number | null
           costPrice?: number
           sku?: string
         }) =>
@@ -42,13 +45,22 @@ async function PATCH_handler(req: NextRequest) {
             where: { id: variantId },
             data: {
               ...(stock !== undefined ? { stock: Math.max(0, Math.floor(stock)) } : {}),
-              ...(price !== undefined ? { price: price === null ? null : price } : {}),
+              ...(price !== undefined ? { price: price && price > 0 ? price : null } : {}),
+              ...(comparePrice !== undefined ? { comparePrice: comparePrice && comparePrice > 0 ? comparePrice : null } : {}),
               ...(costPrice !== undefined ? { costPrice: Math.max(0, costPrice) } : {}),
               ...(sku !== undefined && sku.trim() ? { sku: sku.trim().toUpperCase() } : {}),
             },
           })
       )
     )
+
+    // prices: one rule for every screen
+    for (const productId of new Set(currentVariants.map((v) => v.productId))) {
+      const cleared = updates.some((u: any) => u.comparePrice !== undefined && !u.comparePrice && currentVariants.some((v) => v.id === u.variantId && v.productId === productId))
+      // clearing the regular price of an only size clears the product's too
+      if (cleared && (await prisma.productVariant.count({ where: { productId } })) === 1) await prisma.product.update({ where: { id: productId }, data: { comparePrice: null } })
+      await settlePrices(prisma, productId)
+    }
 
     // Record each manual stock change in the movement log
     for (let i = 0; i < updates.length; i++) {

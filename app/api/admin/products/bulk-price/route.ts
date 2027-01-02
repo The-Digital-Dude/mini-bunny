@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
+import { settlePrices } from "@/lib/prices"
 import { requireAdmin } from "@/lib/adminAuth"
 import { logAudit } from "@/lib/auditLog"
 import { withStoreRevalidate } from "@/lib/revalidateStore"
@@ -65,6 +66,7 @@ async function POST_handler(req: Request) {
           prisma.product.update({ where: { id: c.id }, data: { price: c.next, ...(c.nextCompare ? { comparePrice: c.nextCompare } : {}) } })
         )
       )
+      for (const c of changes.slice(i, i + CHUNK)) await settlePrices(prisma, c.id, { price: c.old, comparePrice: c.cmp })
     }
     await logAudit({
       action: "BULK_PRICE_CHANGE",

@@ -1,6 +1,7 @@
 import { withStoreRevalidate } from "@/lib/revalidateStore"
 import { NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
+import { settlePrices } from "@/lib/prices"
 import { requireAdmin } from "@/lib/auth"
 
 // POST /api/admin/products/import
@@ -82,6 +83,8 @@ async function POST_handler(req: Request) {
           price: row.variantPrice ? Number(row.variantPrice) : null,
         },
       })
+
+      await settlePrices(prisma, product.id)
 
       results.push({ row: i + 1, status: "ok", message: `Created: ${row.name} — ${row.sku}` })
       created++

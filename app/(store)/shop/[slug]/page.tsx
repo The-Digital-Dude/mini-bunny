@@ -296,21 +296,13 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
                 </div>
               )}
               <div className="flex items-center gap-4">
-                <PriceTag price={Number(product.price)} sale={flashSale ? serialize(flashSale) : null} />
-                {(hasCompareDiscount || (flashSale && Number(product.price) !== displayPrice)) && (
-                  <span className="font-mono text-lg text-bunny-text-muted line-through">
-                    ৳{(wasPrice ?? Number(product.price)).toLocaleString()}
-                  </span>
-                )}
+                <PriceTag price={Number(product.price)} was={wasPrice} sale={flashSale ? serialize(flashSale) : null} />
                 {flashSale && (
                   <span className="bg-bunny-error text-white px-2 py-1 text-xs font-bold rounded uppercase tracking-widest">
                     {flashSale.discountType === "PERCENTAGE"
                       ? `${flashSale.discountValue}% off`
                       : `৳${flashSale.discountValue} off`}
                   </span>
-                )}
-                {!flashSale && hasCompareDiscount && (
-                  <span className="bg-bunny-error/10 text-bunny-error px-2 py-1 text-xs font-bold rounded uppercase tracking-widest">Sale</span>
                 )}
               </div>
               {flashSale && (

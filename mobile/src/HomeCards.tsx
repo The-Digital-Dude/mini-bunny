@@ -12,9 +12,9 @@ export type Cards = {
   missing: { noPhoto: number; noCost: number }
 }
 
-type Props = { cards: Cards; onMoney: (tab: "sales" | "cod" | "dues") => void; onProducts: () => void; onStockRoom: () => void; onProduct: (id: string) => void; onReturns: () => void }
+type Props = { cards: Cards; onMoney: (tab: "sales" | "cod" | "dues") => void; onProducts: () => void; onStockRoom: () => void; onProduct: (id: string) => void; onReturns: () => void; onCarts: () => void }
 
-export default function HomeCards({ cards, onMoney, onProducts, onStockRoom, onProduct, onReturns }: Props) {
+export default function HomeCards({ cards, onMoney, onProducts, onStockRoom, onProduct, onReturns, onCarts }: Props) {
   const tile = (title: string, value: string, sub: string, onPress: () => void, color = colors.ink) => (
     <Pressable key={title} accessibilityRole="button" onPress={onPress} style={({ pressed }) => [{ width: "48.8%" }, pressed && { opacity: 0.6 }]}>
       <Card style={{ gap: 0, minHeight: 92 }}>
@@ -56,7 +56,10 @@ export default function HomeCards({ cards, onMoney, onProducts, onStockRoom, onP
       {list(`Reorder now (${cards.reorder.count})`, cards.reorder.rows, (r) => [r.name, `${r.stock} left, order ${r.suggested}`], onStockRoom, onStockRoom)}
       {cards.carts.rows.length > 0 && (
         <Card>
-          <T w="bold">Unfinished carts ({cards.carts.count})</T>
+          <Pressable accessibilityRole="button" onPress={onCarts} style={{ flexDirection: "row", justifyContent: "space-between" }}>
+            <T w="bold">Unfinished carts ({cards.carts.count})</T>
+            <T size={13} color={colors.muted}>See all</T>
+          </Pressable>
           {cards.carts.rows.map((c) => (
             <View key={c.id} style={{ gap: 6, paddingTop: 8, borderTopWidth: 1, borderColor: colors.line }}>
               <T size={14} numberOfLines={1}>{c.name}, {money(c.total)}, {c.phone}</T>

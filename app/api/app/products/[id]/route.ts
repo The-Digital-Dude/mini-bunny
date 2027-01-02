@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
+import { settlePrices } from "@/lib/prices"
 import { requireAdmin } from "@/lib/adminAuth"
 import { listProducts } from "@/lib/appProducts"
 import { logStockAdjustment } from "@/lib/stock"
@@ -30,15 +31,20 @@ async function PATCH_handler(req: Request, { params }: Params) {
   const body = await req.json().catch(() => null)
   if (!body) return NextResponse.json({ error: "Nothing to change" }, { status: 400 })
 
-  const before = await prisma.product.findUnique({ where: { id }, select: { price: true, images: { select: { sortOrder: true } } } })
+  const before = await prisma.product.findUnique({ where: { id }, select: { price: true, comparePrice: true, images: { select: { sortOrder: true } } } })
   if (!before) return NextResponse.json({ error: "Not found" }, { status: 404 })
 
-  const data: { name?: string; price?: number; isActive?: boolean } = {}
+  const data: { name?: string; price?: number; comparePrice?: number | null; isActive?: boolean } = {}
   if (typeof body.name === "string" && body.name.trim()) data.name = body.name.trim()
   if (body.price !== undefined) {
     const price = Number(body.price)
     if (!Number.isFinite(price) || price <= 0) return NextResponse.json({ error: "Enter a price above 0" }, { status: 400 })
     data.price = price
+  }
+  if (body.comparePrice !== undefined) {
+    const was = Number(body.comparePrice) || 0
+    if (was && was <= (data.price ?? Number(before.price))) return NextResponse.json({ error: "Regular price must be above the sale price, or empty" }, { status: 400 })
+    data.comparePrice = was || null
   }
   if (typeof body.isActive === "boolean") data.isActive = body.isActive
 
@@ -80,6 +86,7 @@ async function PATCH_handler(req: Request, { params }: Params) {
     if (e instanceof Changed) return NextResponse.json({ error: "Stock changed while you were editing. Open the product again." }, { status: 409 })
     throw e
   }
+  await settlePrices(prisma, id, before)
 
   for (const v of stock) if (v.was === 0 && v.stock > 0) notifyStockAlerts(v.id).catch(() => {})
   if (data.price) notifyPriceDrop(id, Number(before.price), data.price).catch(() => {})

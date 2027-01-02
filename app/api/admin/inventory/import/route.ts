@@ -1,6 +1,7 @@
 import { withStoreRevalidate } from "@/lib/revalidateStore"
 import { NextRequest, NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
+import { settlePrices } from "@/lib/prices"
 import { requireAdmin } from "@/lib/adminAuth"
 
 export const dynamic = "force-dynamic"
@@ -69,6 +70,7 @@ async function POST_handler(req: NextRequest) {
 
     let updatedCount = 0
     let failedCount = 0
+    const priced = new Set<string>()
 
     for (let i = 1; i < lines.length; i++) {
       const row = parseCsvRow(lines[i])
@@ -98,22 +100,26 @@ async function POST_handler(req: NextRequest) {
 
       try {
         if (variantId) {
-          await prisma.productVariant.update({
+          const saved = await prisma.productVariant.update({
             where: { id: variantId },
             data: updateData,
           })
+          if (updateData.price !== undefined) priced.add(saved.productId)
           updatedCount++
         } else if (sku) {
-          await prisma.productVariant.update({
+          const saved = await prisma.productVariant.update({
             where: { sku: sku.trim().toUpperCase() },
             data: updateData,
           })
+          if (updateData.price !== undefined) priced.add(saved.productId)
           updatedCount++
         }
       } catch (err) {
         failedCount++
       }
     }
+
+    for (const productId of priced) await settlePrices(prisma, productId)
 
     return NextResponse.json({
       success: true,

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { revalidatePath } from "next/cache"
 import prisma from "@/lib/prisma"
+import { settlePrices } from "@/lib/prices"
 import { requireAdmin } from "@/lib/adminAuth"
 
 export async function GET(req: Request) {
@@ -82,6 +83,7 @@ export async function POST(req: Request) {
       }
     })
 
+    await settlePrices(prisma, product.id)
     revalidatePath("/")
     revalidatePath("/shop")
     revalidatePath(`/shop/${product.slug}`)

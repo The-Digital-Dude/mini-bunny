@@ -122,6 +122,7 @@ export default async function InventoryPage({
     sku: v.sku,
     stock: v.stock,
     price: v.price !== null ? Number(v.price) : null,
+    regularPrice: Number(v.comparePrice ?? (v.price === null || Number(v.price) === Number(v.product.price) ? v.product.comparePrice ?? 0 : 0)) || null,
     costPrice: Number(v.costPrice || 0),
     product: {
       id: v.product.id,

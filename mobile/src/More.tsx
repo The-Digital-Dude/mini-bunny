@@ -10,7 +10,7 @@ import { Button, Card, Chip, colors, Header, Icon, IconName, T, useToast } from 
 
 export type CatalogPage = "categories" | "bundles" | "giftCards" | "discounts" | "blog" | "messages"
 
-export default function More({ me, onTheme, onPage, alertProblem, onSignOut, onCustomers, onInbox, onStock, onMoney, onMarketing, onHomepage, onSettings }: { me: Me; onTheme: () => void; onPage: (name: CatalogPage) => void; alertProblem: string; onSignOut: () => void; onCustomers: () => void; onInbox: (tab: InboxTab) => void; onStock: () => void; onMoney: () => void; onMarketing: () => void; onHomepage: () => void; onSettings: () => void }) {
+export default function More({ me, onCarts, onTheme, onPage, alertProblem, onSignOut, onCustomers, onInbox, onStock, onMoney, onMarketing, onHomepage, onSettings }: { me: Me; onCarts: () => void; onTheme: () => void; onPage: (name: CatalogPage) => void; alertProblem: string; onSignOut: () => void; onCustomers: () => void; onInbox: (tab: InboxTab) => void; onStock: () => void; onMoney: () => void; onMarketing: () => void; onHomepage: () => void; onSettings: () => void }) {
   const toast = useToast()
   const [checking, setChecking] = useState(false)
 
@@ -52,6 +52,7 @@ export default function More({ me, onTheme, onPage, alertProblem, onSignOut, onC
             {row("package", "Stock", "Reorder, purchases, suppliers, history", onStock)}
             {row("users", "Customers", "History, notes, call or WhatsApp", onCustomers)}
             {row("inbox", "Inbox", "Messages and product questions", () => onInbox("messages"))}
+            {row("shopping-cart", "Abandoned carts", "Call or WhatsApp people who did not order", onCarts)}
             {row("star", "Reviews", "Approve before they show in the shop", () => onInbox("reviews"))}
             {row("rotate-ccw", "Returns", "Approve, receive and refund", () => onInbox("returns"))}
             {row("grid", "Categories", "Names, photos, menu order", () => onPage("categories"))}

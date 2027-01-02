@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { addStock } from "@/lib/stock"
 import prisma from "@/lib/prisma"
+import { withStoreRevalidate } from "@/lib/revalidateStore"
 import { requireAdmin } from "@/lib/adminAuth"
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -26,7 +27,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
 
 // Marks a PO as RECEIVED — stocks the inventory and updates each variant's
 // current cost basis. Marking as CANCELLED is a no-op on inventory.
-export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
+async function PATCH_handler(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { error } = await requireAdmin()
   if (error) return error
   try {
@@ -66,3 +67,6 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     return NextResponse.json({ error: error.message }, { status: 500 })
   }
 }
+
+// received stock shows on the product pages straight away
+export const PATCH = withStoreRevalidate(PATCH_handler)

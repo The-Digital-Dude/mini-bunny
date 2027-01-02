@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
+import { settlePrices } from "@/lib/prices"
 import { requireAdmin } from "@/lib/adminAuth"
 import { logAudit } from "@/lib/auditLog"
 import { withStoreRevalidate } from "@/lib/revalidateStore"
@@ -42,6 +43,7 @@ async function POST_handler(req: Request) {
         ])
       )
     }
+    for (const c of changes) await settlePrices(prisma, c.id)
     await logAudit({ action: end ? "SALE_ENDED" : "SALE_STARTED", entityType: "Product", after: { mode, amount: end ? null : amount, productsChanged: changes.length, products: changes.map((c) => ({ id: c.id, was: c.old, now: c.change.price })) } })
     return NextResponse.json({ applied: true, ...preview })
   } catch (e: any) {

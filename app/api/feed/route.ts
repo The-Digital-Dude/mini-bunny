@@ -44,7 +44,7 @@ export async function GET() {
       const label = [size, color].filter(Boolean).join(" / ")
       const image = p.images.find((i) => i.alt === label) ?? p.images[0]
       const price = Number(v.price ?? p.price)
-      const was = Number(v.comparePrice ?? p.comparePrice ?? 0)
+      const was = Number(v.comparePrice ?? (price === Number(p.price) ? p.comparePrice : 0) ?? 0)
       const link = `${SITE_URL}/shop/${encodeURIComponent(p.slug)}${p.variants.length > 1 ? `?v=${v.id}` : ""}`
 
       return `    <item>

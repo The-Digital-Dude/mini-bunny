@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { api } from "./api"
 import PhotoRow from "./PhotoRow"
 import { Product, variantLabel } from "./types"
-import { Button, Card, colors, Field, Header, Icon, Problem, Skeleton, Stepper, T, useToast } from "./ui"
+import { money, Button, Card, colors, Field, Header, Icon, Problem, Skeleton, Stepper, T, useToast } from "./ui"
 
 type Added = { size: string; color: string; stock: string }
 
@@ -13,6 +13,7 @@ export default function ProductEdit({ id, onBack }: { id: string; onBack: () => 
   const [error, setError] = useState("")
   const [name, setName] = useState("")
   const [price, setPrice] = useState("")
+  const [regular, setRegular] = useState("")
   const [active, setActive] = useState(true)
   const [stock, setStock] = useState<Record<string, number>>({})
   const [added, setAdded] = useState<Added[]>([])
@@ -27,6 +28,7 @@ export default function ProductEdit({ id, onBack }: { id: string; onBack: () => 
       setProduct(p)
       setName(p.name)
       setPrice(String(p.price))
+      setRegular(p.comparePrice ? String(p.comparePrice) : "")
       setActive(p.isActive)
       setStock(Object.fromEntries(p.variants.map((v) => [v.id, v.stock])))
       setAdded([])
@@ -56,6 +58,7 @@ export default function ProductEdit({ id, onBack }: { id: string; onBack: () => 
         // only what was changed is sent
         ...(name !== product!.name ? { name } : {}),
         ...(Number(price) !== product!.price ? { price: Number(price) } : {}),
+        ...(Number(regular) !== (product!.comparePrice ?? 0) ? { comparePrice: Number(regular) || null } : {}),
         ...(active !== product!.isActive ? { isActive: active } : {}),
         variants,
         addVariants: added.map((a) => ({ size: a.size, color: a.color, stock: Number(a.stock) || 0 })),
@@ -94,7 +97,8 @@ export default function ProductEdit({ id, onBack }: { id: string; onBack: () => 
           setProduct((p) => (p ? { ...p, images: [...p.images, ...urls] } : p))
         }} />
         <Field label="Name" value={name} onChangeText={setName} multiline />
-        <Field label="Price (৳)" value={price} onChangeText={setPrice} keyboardType="number-pad" />
+        <Field label="Sale price (৳)" value={price} onChangeText={setPrice} keyboardType="number-pad" />
+        <Field label="Regular price (৳), crossed out in the shop" value={regular} onChangeText={setRegular} keyboardType="number-pad" />
         <Card style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
           <View><T w="bold">Show in shop</T><T size={13} color={colors.muted}>{active ? "Customers can see it" : "Hidden from customers"}</T></View>
           <Switch value={active} onValueChange={setActive} trackColor={{ true: colors.blue }} accessibilityLabel="Show in shop" />
@@ -103,7 +107,7 @@ export default function ProductEdit({ id, onBack }: { id: string; onBack: () => 
           <T w="bold">Stock</T>
           {product.variants.map((v) => (
             <View key={v.id} style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-              <View style={{ flex: 1 }}><T>{variantLabel(v)}</T><T size={11} color={colors.muted} numberOfLines={1}>{v.sku}</T></View>
+              <View style={{ flex: 1 }}><T>{variantLabel(v)}{v.price !== product.price ? `, ${money(v.price)}` : ""}</T><T size={11} color={colors.muted} numberOfLines={1}>{v.sku}</T></View>
               <Stepper label={`stock for ${variantLabel(v)}`} value={stock[v.id] ?? 0} onChange={(n) => setStock((s) => ({ ...s, [v.id]: n }))} />
               <Pressable accessibilityRole="button" accessibilityLabel={`Remove ${variantLabel(v)}`} onPress={() => removeSize(v.id, variantLabel(v))} hitSlop={8}><Icon name="trash-2" size={18} color={colors.muted} /></Pressable>
             </View>

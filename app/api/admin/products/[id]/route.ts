@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 import { notifyPriceDrop } from "@/lib/priceDrop"
 import { revalidatePath } from "next/cache"
 import prisma from "@/lib/prisma"
+import { settlePrices } from "@/lib/prices"
 import { removeProduct, removeVariant } from "@/lib/removeProduct"
 import { logAudit } from "@/lib/auditLog"
 import { requireAdmin } from "@/lib/adminAuth"
@@ -36,7 +37,7 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
     const body = await req.json()
     const { name, slug, description, price, comparePrice, categoryId, tags, isActive, isFeatured, seoTitle, seoDescription, seoKeywords, videoUrl, sizeChartImage, images, variants } = body
 
-    const before = await prisma.product.findUnique({ where: { id }, select: { price: true } })
+    const before = await prisma.product.findUnique({ where: { id }, select: { price: true, comparePrice: true } })
 
     // Update product fields
     const product = await prisma.product.update({
@@ -115,6 +116,8 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
     revalidatePath("/shop")
     revalidatePath("/shop/[slug]", "page")
     revalidatePath(`/shop/${product.slug}`)
+    await settlePrices(prisma, id, before ?? undefined)
+
     return NextResponse.json(product)
   } catch (error: any) {
     if (error.code === "P2002") {
